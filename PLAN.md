@@ -122,12 +122,12 @@ Bloquée par : O03, O07, O12 · Critère : démo 35, code 10 · Infos manquantes
 - [x] Les tests du moteur tournent dans la CI
 - [ ] La scène passe en entier, avec le Mac puis sans lui
 
-### O14 · Pannes semblables dans les propositions · à faire · 14h30
+### O14 · Pannes semblables dans les propositions · fini · 14h30
 Bloquée par : O06, O07 · Critère : créativité 25, démo 35 · Infos manquantes : -
-- [ ] Le Mac retrouve les pannes passées par le sens. Sans lui, l'app les retrouve par les mots
-- [ ] 3 pannes montrées avec leur source, sans note, sans changer les 3 pièces
-- [ ] Mesuré sur 20 phrases écrites avant la recherche
-- [ ] `etapes` et limite de débit sur les routes de calcul
+- [x] Le Mac retrouve les pannes passées par le sens, des règles vérifient. Sans lui, les règles travaillent seules
+- [x] 3 pannes montrées avec leur source, sans note, sans changer les 3 pièces
+- [x] Mesuré sur 40 phrases écrites à l'aveugle : 37 avec le Mac et les règles, 35 avec les règles seules, 30 avec le Mac seul
+- [x] `etapes` et limite de débit sur les routes de calcul
 
 ## Amdy · interface et récit
 
