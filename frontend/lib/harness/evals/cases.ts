@@ -74,7 +74,6 @@ const report = (
 // Machines of the dictations, all from the parc.
 const FRIDGE = "EQ-166809"; // Armoire réfrigérée Inoxa
 const COLD_ROOM = "EQ-100193"; // Chambre froide négative Inoxa
-const OVEN = "EQ-153795"; // Four mixte Inoxa
 const DISHWASHER = "EQ-117160"; // Lave-vaisselle Inoxa
 const ICE_MACHINE = "EQ-242112"; // Machine à glaçons Frigonord
 
