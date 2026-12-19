@@ -259,6 +259,11 @@ export function findClients(nom: string, ville?: string, limit = 5): ClientCandi
 
 // ---------- lookups ----------
 
+/** Every client file of both sites. Read only: do not modify. */
+export function getClients(): Client[] {
+  return load().clients;
+}
+
 export function getClient(id: string): Client | null {
   return load().clientById.get(id) ?? null;
 }

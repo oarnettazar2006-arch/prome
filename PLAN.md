@@ -129,6 +129,14 @@ Bloquée par : O06, O07 · Critère : créativité 25, démo 35 · Infos manquan
 - [x] Mesuré sur 40 phrases écrites à l'aveugle : 37 avec le Mac et les règles, 35 avec les règles seules, 30 avec le Mac seul
 - [x] `etapes` et limite de débit sur les routes de calcul
 
+### O15 · L'appel solide · fini · 14h00
+Bloquée par : O03 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] Une question plutôt qu'un mauvais client : nom entier, ville connue ou non, machine nommée
+- [x] Gravité : températures, négations, simples questions, danger et blessés
+- [x] Un texte piégé ne bloque plus l'app
+- [x] 40 phrases écrites avant le code, et tout le fichier clients, passés dans les tests
+- [ ] Essai avec de vraies voix dans l'amphi (Amdy)
+
 ### O16 · Le harness : ce qui entoure le modèle · à faire · 14h30
 Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
 - [x] Les outils : une liste, les lignes comptées, les outils prévus jamais présentés comme branchés
