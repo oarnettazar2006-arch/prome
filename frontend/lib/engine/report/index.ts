@@ -1,14 +1,16 @@
-// One dictation, two readers. The Mac runs the local model. Without it, rules read the same words online.
+// One dictation, three readers: the local model of the Mac, then Claude when the Mac does not answer, then rules.
 // The report is never saved here: the technician validates it first (`statut: "a_valider"`).
 import { getMachine, getVisitsOfMachine } from "../../data/index.ts";
 import type { Machine } from "../../data/index.ts";
-import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape, MoteurDetail } from "../../api/types.ts";
+import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape } from "../../api/types.ts";
 import { CallError } from "../call/errors.ts";
-import { isMacReachable, placeOf, transcribeOnMac } from "../call/mac.ts";
+import { placeOf, transcribeOnMac } from "../call/mac.ts";
+import { askModels } from "../readers.ts";
 import { EXPORT_DAY } from "../severity.ts";
 import { familleDe, pieceRepetee, refsChangees } from "../recurrence.ts";
 import { durationSaid, durationsSaid, sayDuration } from "./duration.ts";
 import { ReportError } from "./errors.ts";
+import { readByClaude } from "./claude.ts";
 import { readByMac, type ModelReport } from "./mac.ts";
 import { groupsSaid, refSaid, resolvePiece } from "./pieces.ts";
 import { causeSaid, clauses, isAction, missingSaid, resultSaid, withoutNegated, withoutOrders, writeText } from "./rules.ts";
@@ -113,14 +115,9 @@ export function buildReport({ text, machine, model }: Pick<ReportInput, "text" |
 }
 
 async function reportOf(text: string, machine: Machine, transcribedOnMac: boolean, etapes: Etape[]): Promise<ComptesRendusResponse> {
-  let model: ModelReport | null = null;
-  const start = performance.now();
-  if (await isMacReachable()) {
-    model = await readByMac(withoutOrders(text).clean || text);
-    if (model) etapes.push({ source: "Compte rendu", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
-    // Otherwise the Mac stopped during the request: the rules take over.
-  }
-  // O06 plugs the online model in here: after the Mac, before the rules.
+  const dictated = withoutOrders(text).clean || text;
+  const models = { mac: readByMac, claude: readByClaude };
+  const { answer: model, reader, askedClaude } = await askModels(dictated, models, "Compte rendu", etapes);
   const rulesStart = performance.now();
   const { compteRendu, signalements } = buildReport({ text, machine, model });
   etapes.push({
@@ -129,9 +126,8 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
     lignes: null,
     dureeMs: round(performance.now() - rulesStart),
   });
-  const moteurDetail: MoteurDetail = model ? "modele_local" : "regles";
-  const moteur = await placeOf(moteurDetail, transcribedOnMac);
-  return { moteur, moteurDetail, statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
+  const moteur = await placeOf({ reader, askedClaude, transcribedOnMac });
+  return { moteur, moteurDetail: reader, statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
 }
 
 function machineOf(machineId: unknown): Machine {
@@ -152,7 +148,6 @@ export async function reportFromText(input: string, machineId: unknown): Promise
 export async function reportFromAudio(audio: Uint8Array<ArrayBuffer>, machineId: unknown): Promise<ComptesRendusResponse> {
   const machine = machineOf(machineId);
   if (audio.length === 0) throw new CallError("audio_illisible");
-  if (!(await isMacReachable())) throw new CallError("mac_injoignable");
   const start = performance.now();
   const heard = await transcribeOnMac(audio);
   const etape: Etape = {

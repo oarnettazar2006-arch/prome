@@ -6,7 +6,7 @@ import { editDistance } from "../call/vocabulary.ts";
 import { resultsSupported, type Resultat } from "./rules.ts";
 
 const REPORT_TIMEOUT_MS = 8_000;
-const RESULTS = new Set<string>(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]);
+export const RESULTS = new Set<string>(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]);
 
 export interface ModelReport {
   resultat: Resultat | null;
@@ -46,10 +46,20 @@ export function checkReport(text: string, raw: Record<string, unknown>): ModelRe
   return {
     // A result is kept when the dictation has words that point to it.
     resultat: resultat && resultsSupported(text).includes(resultat) ? resultat : null,
-    cause: cause && shareSaid(cause, text) >= 0.8 ? cause : null,
+    cause: cause && shareSaid(cause, text) >= 0.8 && deniesNothingNew(cause, text) ? cause : null,
     // A sentence is kept when each of its words was said, or belongs to the fixed phrases.
-    texte: texte && sentenceIsFaithful(texte, text) ? texte : null,
+    texte: texte && sentenceIsFaithful(texte, text) && deniesNothingNew(texte, text) ? texte : null,
   };
+}
+
+const DENIALS = new Set("pas non ni jamais sans aucun aucune rien".split(" "));
+
+/** « Pompe pas changée », when the technician said « pompe changée »: one short word, and the report says the opposite. */
+function deniesNothingNew(written: string, text: string): boolean {
+  const said = ` ${norm(text)} `;
+  const words = norm(written).split(" ");
+  // The same denial of the same word must have been said.
+  return words.every((w, i) => !DENIALS.has(w) || said.includes(` ${[w, ...words.slice(i + 1, i + 2)].join(" ")} `));
 }
 
 function sentenceIsFaithful(sentence: string, text: string): boolean {

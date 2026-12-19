@@ -4,6 +4,7 @@
 import type { OutilHarness } from "../api/types.ts";
 import { countRows } from "../data/index.ts";
 import { isMacReachable } from "../engine/call/mac.ts";
+import { isClaudeReady } from "../engine/claude.ts";
 
 type Connected = Omit<OutilHarness, "etat" | "droit">;
 
@@ -82,6 +83,15 @@ function connected(macAnswers: boolean): Connected[] {
       lignes: null,
       usage: `Écrire la voix, lire l'appel et la dictée, retrouver des pannes dites autrement. ${
         macAnswers ? "Le Mac répond en ce moment." : "Le Mac ne répond pas en ce moment : le secours prend le relais."
+      }`,
+    },
+    {
+      id: "claude",
+      nom: "Claude, le secours en ligne",
+      systeme: "Service d'Anthropic, hors de l'entreprise",
+      lignes: null,
+      usage: `Lire un appel fini ou une dictée, seulement quand le Mac est éteint ou injoignable. Il reçoit ces mots, rien d'autre. ${
+        isClaudeReady() ? "Il est disponible en ce moment." : "Il n'est pas disponible en ce moment : des règles simples répondent."
       }`,
     },
   ];

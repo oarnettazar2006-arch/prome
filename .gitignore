@@ -14,3 +14,7 @@ coverage/
 mac/.venv/
 mac/index/
 __pycache__/
+# Dossiers acceptés et certificat du réseau local : créés sur le Mac, jamais partagés
+mac/dossiers*.json
+mac/dossiers.tmp
+mac/certificat/
