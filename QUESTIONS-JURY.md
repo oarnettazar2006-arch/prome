@@ -7,7 +7,7 @@ Tenu par la zone Récit. Réponse en 2 phrases. « À compléter » : la répons
 |---|---|---|---|
 | 1 | Je l'installe lundi chez un autre client : qu'est-ce qui est réutilisable ? | L'écoute, la fiche, la recherche de cas semblables et la boucle marchent pour toute entreprise de dépannage. Les pièces, les marques et les formats de fichiers sont propres à Brévane. | Oscar |
 | 2 | Faut-il changer les outils de l'entreprise ? | Non, Prome lit leurs fichiers et n'écrit pas dedans. La personne au téléphone répond comme avant. | Amdy |
-| 3 | Que se passe-t-il quand Prome se trompe ? | Il propose 3 pièces à vérifier, et un humain décide. La bonne pièce est dans ces 3 propositions 60 % du temps à l'automne 2026, donc on ne promet pas plus. | Oscar |
+| 3 | Que se passe-t-il quand Prome se trompe ? | Il propose 3 pièces à vérifier, et un humain décide. La pièce posée est dans ces 3 propositions 71 fois sur 100, contre 57 sans la leçon qu'il a trouvée seul. On ne promet pas plus. | Oscar |
 | 4 | Un client dicte un ordre à l'IA pendant l'appel ? | L'appel est traité comme du texte, jamais comme une consigne, et la sortie doit suivre un format fixe. À compléter avec le test. | Oscar |
 | 5 | Qui peut appeler votre API, et combien ça coûte si on la martèle ? | À compléter après O08. | Oscar |
 | 6 | Combien ça rapporte, et comment l'avez-vous mesuré ? | À compléter après X01. À Paris, une première visite sur quatre échoue faute de pièce : c'est là qu'on agit. | Amdy |

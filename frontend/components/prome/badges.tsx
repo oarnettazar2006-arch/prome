@@ -1,3 +1,4 @@
+import type { StatutLecon } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import {
   LIBELLE_ESPACE,
@@ -28,16 +29,26 @@ export function BadgeStatut({ statut }: { statut: StatutDecision }) {
   return <span className={cn(base, STATUT[statut])}>{LIBELLE_STATUT[statut]}</span>;
 }
 
-/** Night log verdict. Filled, so it reads on the dark theme (white on colour, 5:1 or more). */
-export function BadgeVerdict({ verdict }: { verdict: "gardee" | "rejetee" }) {
+const VERDICT: Record<StatutLecon, { libelle: string; style: string }> = {
+  gardee: { libelle: "GARDÉE", style: "bg-keep-fort text-white" },
+  rejetee: { libelle: "REJETÉE", style: "bg-reject text-white" },
+  pas_assez_de_cas: { libelle: "PAS ASSEZ DE CAS", style: "border border-steel text-texte" },
+  regle_humaine: { libelle: "RÈGLE HUMAINE", style: "border border-steel text-texte" },
+};
+
+/**
+ * Night log verdict. Kept and rejected are filled, so they read on the dark theme
+ * (white on colour, 5:1 or more). No verdict from the data yet: outlined.
+ */
+export function BadgeVerdict({ verdict }: { verdict: StatutLecon }) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 items-center rounded-md px-2.5 font-mono text-[13px] leading-none font-medium tracking-wide text-white",
-        verdict === "gardee" ? "bg-keep-fort" : "bg-reject",
+        "inline-flex min-h-7 items-center rounded-md px-2.5 font-mono text-[13px] leading-none font-medium tracking-wide",
+        VERDICT[verdict].style,
       )}
     >
-      {verdict === "gardee" ? "GARDÉE" : "REJETÉE"}
+      {VERDICT[verdict].libelle}
     </span>
   );
 }

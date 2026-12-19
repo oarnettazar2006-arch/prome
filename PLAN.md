@@ -124,14 +124,14 @@ Bloquée par : O03, O07, O12 · Critère : démo 35, code 10 · Infos manquantes
 
 ## Amdy · interface et récit
 
-### A01 · DESIGN.md et composants · à faire · 12h15
+### A01 · DESIGN.md et composants · fini · 12h15
 Bloquée par : - · Critère : démo 35 · Infos manquantes : -
-- [ ] Direction visuelle (fiche 03 du skill `kaoly`)
-- [ ] Composants de base, états vide, attente et erreur
+- [x] Direction visuelle (fiche 03 du skill `kaoly`)
+- [x] Composants de base, états vide, attente et erreur
 
-### A02 · Fausses données au format de docs/API.md · à faire · 12h30
+### A02 · Fausses données au format de docs/API.md · fini · 12h30
 Bloquée par : `docs/API.md` v1 · Critère : démo 35 · Infos manquantes : -
-- [ ] Une par route, sur la Boulangerie du Quartier
+- [x] Appel, propositions, brief et direction, copiés du moteur, sur Crêpes & Co (`EQ-242112`)
 
 ### A03 · Écran Appel · à faire · 13h15
 Bloquée par : A01, A02 · Critère : démo 35 · Infos manquantes : -
@@ -150,7 +150,8 @@ Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -
 
 ### A06 · Écran « Ce que Prome a appris » · à faire · 15h30
 Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
-- [ ] La courbe et le journal des leçons
+- [x] Le journal et la courbe lisent le moteur, en tableau
+- [ ] Dessin de la courbe
 
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch

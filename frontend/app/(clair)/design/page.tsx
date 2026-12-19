@@ -89,7 +89,7 @@ export default function DesignPage() {
               interface de chat.
             </p>
             <p className="font-mono text-[14px] font-medium">
-              Données et références, JetBrains Mono 500 : EQ-242112, POMPE-FRI-100, 9 931 €, 60 %
+              Données et références, JetBrains Mono 500 : EQ-242112, POMPE-FRI-100, 9 931 €, 71 %
             </p>
             <div data-echelle="scene" className="flex flex-wrap items-end gap-4">
               <span className="chiffre-cle">Environ 300</span>
@@ -116,6 +116,7 @@ export default function DesignPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <BadgeVerdict verdict="gardee" />
                 <BadgeVerdict verdict="rejetee" />
+                <BadgeVerdict verdict="pas_assez_de_cas" />
                 <PastilleGain type="mesure" />
                 <PastilleGain type="estime" />
                 <BadgeMoteur moteur="mac" />
@@ -123,8 +124,8 @@ export default function DesignPage() {
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <Chiffre
-                  valeur="60 %"
-                  source="2 137 dépannages de Paris jamais vus par le moteur (npm run test:engine)"
+                  valeur="71 %"
+                  source="3 865 pannes de Paris : leçon apprise sur l'année 1, vérifiée sur l'année 2 (GET /api/apprentissage)"
                 />
                 <span className="text-[14px] text-secondaire">
                   Un chiffre montre sa source au survol ou au clic.

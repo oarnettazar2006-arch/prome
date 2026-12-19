@@ -74,8 +74,8 @@ Rien n'est annoncé sans source. Les cases « à mesurer » se remplissent avant
 | Pièce vraiment à bord quand il la fallait, Paris, année 2 | 25 % (1 004 sur 3 996) | pièce citée, origine `vehicule` |
 | Durée d'un retour, Paris | 104 min, trajet compris | 4 201 retours en 12 mois, calcul d'Amdy |
 | Pièces ajoutées dans 44 camions | environ 10 000 € d'achat, puis autant de remplacements dans l'année | choisies sur l'année 1 |
-| Retours évités en un an | **environ 300** | Simulation mesurée sur l'année 2 : 387 si chaque pièce est remplacée tout de suite, environ 330 avec le taux de rupture réel |
-| Bonne pièce dans les 3 propositions | 60 % | 2 137 dépannages de Paris jamais vus avant le test |
+| Retours évités en un an | **environ 300** | Simulation mesurée sur l'année 2 : 398 si chaque pièce est remplacée tout de suite, 337 avec le taux de rupture réel |
+| Pièce posée dans les 3 propositions | 57 % sans la leçon, **71 % avec** | Appris sur l'année 1, vérifié sur 3 865 pannes de Paris de l'année 2 |
 | Coût par appel | à mesurer | Compté par l'app, Mac et secours |
 | Prix du contrat | à fixer | Idée d'Amdy : rien à l'entrée, un pourcentage de l'argent retrouvé |
 

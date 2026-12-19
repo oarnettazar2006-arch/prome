@@ -43,7 +43,7 @@
 
   /* Statuts sémantiques */
   --status-keep: #1E8E5A;     /* Accepter, règle gardée, gain mesuré */
-  --status-edit: #D97706;     /* Modifier, pièce probable (59 %), risque moyen */
+  --status-edit: #D97706;     /* Modifier, pièce probable (71 %), risque moyen */
   --status-reject: #C81E1E;   /* Refuser, règle rejetée, machine critique (56 %+) */
 }
 ```
@@ -55,7 +55,7 @@
 * **Titres & Décisions :** `Inter` ou `Space Grotesk`, Bold (700), `24px` à `32px`, letter-spacing `-0.02em`.
 * **Corps & Lecture :** `Inter`, Regular (400) / Medium (500), `15px` à `16px`, line-height `1.5`.
 * **Données, Références & Logs :** `JetBrains Mono`, Medium (500), `12px` à `14px` (ex. `EQ-242112`, `POMPE-FRI-100`, horodatages du journal de nuit).
-* **Règle numérique obligatoire :** Appliquer `font-variant-numeric: tabular-nums;` sur tous les chiffres, prix (`9 990 €`), pourcentages (`59 %`) et compteurs.
+* **Règle numérique obligatoire :** Appliquer `font-variant-numeric: tabular-nums;` sur tous les chiffres, prix (`9 931 €`), pourcentages (`71 %`) et compteurs.
 
 ---
 
@@ -87,7 +87,7 @@ type Decision = {
 * **Les 5 blocs empilés (ordre fixe) :**
   1. **Contexte :** Puces cliquables vers les documents sources (`EQ-242112`, `Crêpes & Co`, `Sans contrat`).
   2. **Détection :** 1 phrase courte mise en avant, bordure gauche `3px solid #E84524` si panne répétée critique.
-  3. **Preuve :** Liste compacte chiffrée (`9 pannes · 13 visites · 3 pompes en 6 mois`).
+  3. **Preuve :** Liste compacte chiffrée (`9 pannes · 13 déplacements · 3 pompes en 6 mois`).
   4. **Recommandation :** Action concrète + impact en gros chiffres + pastille **Mesuré** (fond plein `#1E8E5A`) ou **Estimé** (contour `#9BA3AA`).
   5. **Suivi :** Critère de vérification à date.
 * **Barre d'actions fixe (Human-in-the-loop) :**
@@ -119,12 +119,12 @@ type Decision = {
   * **Un seul gros bouton pleine largeur** fixé en bas d'écran (`Valider et envoyer`).
 
 ### C. Logistique & Direction (Desktop, Mode Clair `#F5F2EB`)
-* **Focus unique :** Une seule grande Carte de Décision centrée (ex. `9 990 €` de pièces dans 44 camions → `387 retours évités`).
+* **Focus unique :** Une seule grande Carte de Décision centrée (ex. `9 931 €` de pièces dans 44 camions → `environ 300 retours évités`).
 * **Indicateurs globaux :** Masqués par défaut derrière un bouton secondaire *« Voir les chiffres »* (jamais en page d'accueil).
 
 ### D. Journal de nuit (Grand écran, Mode Sombre `#0B0B0C`)
 * **Typographie :** 100 % `JetBrains Mono`.
-* **Contenu :** Flux continu de vraies lignes horodatées, règles testées sur 2 ans avec badges `GARDÉE` (`#1E8E5A`) et `REJETÉE` (`#C81E1E`). Cliquer sur une règle ouvre les cas testés.
+* **Contenu :** Flux continu de vraies lignes horodatées, règles testées sur 2 ans avec badges `GARDÉE` (`#1E8E5A`), `REJETÉE` (`#C81E1E`) et `PAS ASSEZ DE CAS` (contour `#9BA3AA`). Cliquer sur une règle ouvre les cas testés.
 
 ---
 
