@@ -62,11 +62,11 @@ Bloquée par : O01, devis accepté · Critère : démo 35 · Infos manquantes : 
 - [ ] Client et machine retrouvés, case vide si doute
 - [ ] Gravité avec ses raisons
 
-### O04 · Propositions : pièces, endroit, technicien · à faire · 14h00
+### O04 · Propositions : pièces, endroit, technicien · fini · 14h00
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
-- [ ] 3 pièces à vérifier, d'après les cas semblables
-- [ ] Où elles sont : magasin, camion d'un collègue, autre site
-- [ ] Technicien : présent ce jour, pièce à bord, niveau
+- [x] 3 pièces à vérifier, d'après les cas semblables
+- [x] Où elles sont : magasin, camion d'un collègue, autre site
+- [x] Technicien : présent ce jour, pièce à bord, niveau
 
 ### O05 · Brief du technicien et information manquante · fini · 14h30
 Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
