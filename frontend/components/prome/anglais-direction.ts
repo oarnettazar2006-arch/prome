@@ -4,6 +4,7 @@
 // and a sentence nobody knows stays in French. A figure is never changed.
 
 import { en } from "./anglais";
+import { noter } from "./langue-memoire";
 
 const PHRASES: Record<string, string> = {
   // Lessons (GET /api/apprentissage).
@@ -129,5 +130,6 @@ const PHRASES: Record<string, string> = {
 export function enD(texte: string | null | undefined): string {
   if (!texte) return "";
   const cle = texte.replace(/[\u202f\u00a0]/g, " ").trim();
-  return PHRASES[cle] ?? en(texte);
+  const phrase = PHRASES[cle];
+  return phrase === undefined ? en(texte) : noter(phrase, texte);
 }

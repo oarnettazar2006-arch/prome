@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Langue } from "@/components/prome/Langue";
 import "./globals.css";
 
 // Self-hosted so that builds never depend on reaching Google Fonts.
@@ -53,7 +54,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${barlowCondensed.variable} ${chiffres.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Langue />
+      </body>
     </html>
   );
 }

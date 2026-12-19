@@ -258,6 +258,11 @@ Bloquée par : A11 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [x] `/appel` : un appel d'exemple en un clic, trois techniciens comparés critère par critère, binôme mentor et second (proposition C, choisie par Amdy)
 - [x] Graphiques : traits fins et grand chiffre clé (mélange des propositions A et C), dans le journal et la direction
 
+### A13 · Bouton FR/EN · fini · 16h55
+Bloquée par : A12 · Critère : démo 35 · Infos manquantes : -
+- [x] Un bouton FR/EN sur l'accueil et sur chaque écran (demande d'Amdy, 16h20) ; l'anglais reste la langue par défaut
+- [x] En FR, l'écran reprend la phrase française du moteur et un lexique par écran (`frontend/components/prome/fr/`) ; un texte inconnu reste en anglais
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle

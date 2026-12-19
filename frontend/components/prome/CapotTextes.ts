@@ -4,6 +4,7 @@
 // en(), and stays as the engine wrote it if en() does not know it either.
 
 import { en } from "./anglais";
+import { noter } from "./langue-memoire";
 
 /** Whole labels and sentences, matched as they are. */
 const PHRASES: Record<string, string> = {
@@ -275,9 +276,12 @@ function phrase(texte: string): string {
 /** One harness text in English: whole first, then sentence by sentence. */
 export function capotEn(texte: string): string {
   const propre = prome(texte).trim();
-  if (PHRASES[propre] !== undefined) return PHRASES[propre];
-  return propre
-    .split(/(?<=[.!?])\s+/)
-    .map(phrase)
-    .join(" ");
+  if (PHRASES[propre] !== undefined) return noter(PHRASES[propre], texte);
+  return noter(
+    propre
+      .split(/(?<=[.!?])\s+/)
+      .map(phrase)
+      .join(" "),
+    texte,
+  );
 }

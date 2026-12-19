@@ -3,6 +3,9 @@
 // at the moment they are shown. A figure, a name or a reference is never changed.
 // A sentence it does not know stays as the engine wrote it.
 // What a customer says on the phone is never translated: it is shown as heard.
+// Each pair is kept (`noter`), so that the FR/EN switch can show the French sentence again.
+
+import { noter } from "./langue-memoire";
 
 const MOIS: Record<string, string> = {
   janvier: "January",
@@ -121,10 +124,10 @@ const MOTIFS: Motif[] = [
 export function en(texte: string | null | undefined): string {
   if (!texte) return "";
   const exact = EXACT[texte];
-  if (exact) return exact;
+  if (exact) return noter(exact, texte);
   let t = texte;
   for (const [motif, vers] of MOTIFS) t = t.replace(motif, vers);
-  return t;
+  return noter(t, texte);
 }
 
 /** A list of sentences of the engine, in English. */

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Embleme, Picto } from "./Embleme";
 import { ESPACES } from "./espaces";
+import { BoutonLangue } from "./Langue";
 import { Notifications } from "./Notifications";
 import { Portrait } from "./Portrait";
 import { SurvolFluide } from "./SurvolFluide";
@@ -122,6 +123,8 @@ export function Coquille({
             );
           })}
         </SurvolFluide>
+        {/* On a phone the switch sits at the end of the black strip. */}
+        <BoutonLangue className="ml-auto md:hidden" />
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -139,7 +142,9 @@ export function Coquille({
           ) : null}
           {/* One white capsule on the band: it reads on the red and on the grey alike.
               On a phone it gives way: a long label wraps on two lines instead of pushing the page. */}
-          <div className="ml-auto flex h-11 min-w-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)] sm:shrink-0">
+          {/* On a computer the FR/EN switch sits on the band, left of the capsule. */}
+          <BoutonLangue className="ml-auto hidden md:grid" />
+          <div className="ml-auto flex h-11 min-w-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)] sm:shrink-0 md:ml-0">
             <p role="note" title={simule} className="etiquette min-w-0 pr-1 text-balance max-sm:leading-[1.2]">
               {mention}
             </p>
