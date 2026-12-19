@@ -281,6 +281,11 @@ Bloquée par : X06 · Critère : démo 35 · Infos manquantes : ouverture du lie
 Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -
 - [x] Fiche 09 du skill `kaoly`
 
+### X08 · README aligné sur les écrans, étiquettes justes · fini · 16h35
+Bloquée par : A11, X02 · Critère : code 10, démo 35 · Infos manquantes : -
+- [x] Le README décrit ce que le téléphone montre vraiment
+- [x] Journal et capot : « live calculations », car le moteur calcule à chaque ouverture
+
 ### X03 · Vidéo et soumission · à faire · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
 - [ ] Vidéo de 60 à 120 s, aussi utile en secours

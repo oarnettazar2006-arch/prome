@@ -407,6 +407,7 @@ export default function CapotPage() {
       titre="Under the hood"
       pour="What frames the AI"
       simule="Fictional company, exam calculated live"
+      mention="Fictional company, live calculations"
     >
       <main className="flex flex-1 flex-col pb-12">
         <Tete
