@@ -77,6 +77,6 @@ Rien n'est annoncé sans source. Les cases « à mesurer » se remplissent avant
 | Retours évités en un an | **environ 300** | Simulation mesurée sur l'année 2 : 398 si chaque pièce est remplacée tout de suite, 337 avec le taux de rupture réel |
 | Pièce posée dans les 3 propositions | 57 % sans la leçon, **71 % avec** | Appris sur l'année 1, vérifié sur 3 865 pannes de Paris de l'année 2 |
 | Coût par appel | à mesurer | Compté par l'app, Mac et secours |
-| Prix du contrat | à fixer | Idée d'Amdy : rien à l'entrée, un pourcentage de l'argent retrouvé |
+| Prix du contrat | **20 € par camion et par mois** | Essai : 10 camions, 4 semaines, 200 €, pièces en plus. Puis 44 camions : 10 560 € par an. Payé par 62 visites de plus par an. Voir `docs/CONTRAT.md` |
 
 Limite à dire nous-mêmes : le temps gagné ne devient de l'argent que s'il sert à faire plus de visites.

@@ -209,7 +209,7 @@ Bloquée par : O16, A07 · Critère : code 10, valeur 30, créativité 25 · Inf
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
-- [ ] Contrat d'une page avec un prix et sa justification
+- [x] Contrat d'une page avec un prix et sa justification (`docs/CONTRAT.md`)
 - [ ] Cases « à mesurer » de `PROJET.md`
 
 ### X05 · Phrases et chiffres corrigés · fini · 15h00
