@@ -1,5 +1,7 @@
 # Ce qui existe dans le monde, et la place de Prome
 
+> Recherche du matin, certains chiffres ont été corrigés depuis : voir `PROJET.md`.
+
 Écrit par la session d'Amdy le 19.12 à 12h00.
 
 Recherche rapide, faite en vingt minutes. La plupart des sources sont des pages de vendeurs : leurs chiffres ne sont pas vérifiés. Reddit et X n'ont pas pu être lus directement : les avis de techniciens cités ici sont rapportés par d'autres sites.

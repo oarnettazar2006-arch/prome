@@ -4,7 +4,7 @@ Prome listens to every service call, prepares the technician, and learns from ev
 
 > **Status: work in progress (19 December 2026).** This page describes the target. Links and measured results are added as each part goes live.
 
-**Live app:** coming · **Demo:** coming · **Team:** Oscar Arnett-Azar and Amdy Bouviala
+**Live app:** https://prome-plum.vercel.app · **Demo:** coming · **Team:** Oscar Arnett-Azar and Amdy Bouviala
 
 Built at the Kaoly Hackathon, Paris, 19 December 2026.
 
@@ -12,7 +12,7 @@ Built at the Kaoly Hackathon, Paris, 19 December 2026.
 
 Brévane repairs commercial fridges and kitchen equipment in Paris and Lyon. Its memory lives in people's heads: two visits out of three are on a machine that was already repaired, and 97% of the time by a different technician.
 
-One crêperie's ice machine received 13 visits from 11 different technicians, and the same kind of pump was replaced three times in under six months (`data/interventions/interventions_idf.csv`, machine `EQ-242112`).
+One crêperie's ice machine took 13 trips by 11 different technicians, and the same kind of pump was replaced three times in under six months (`data/interventions/interventions_idf.csv`, machine `EQ-242112`).
 
 ## What it does
 
@@ -26,7 +26,7 @@ One crêperie's ice machine received 13 visits from 11 different technicians, an
 
 | Metric | Value | How it is measured |
 |---|---|---|
-| Right part within three suggestions | 21% in December 2024, 60% in autumn 2026 | 24 months of Paris visits replayed day by day, without seeing the future |
+| The part that was fitted is in Prome's three suggestions | 57% without the lesson Prome found by itself, 71% with it | Learned on year 1, checked on 3,865 Paris breakdowns of year 2 (`GET /api/apprentissage`) |
 | First visits that fail for a missing part, Paris | 24.5% | `interventions_idf.csv`, duplicates removed |
 
 ## AI workflow (target)
@@ -60,4 +60,4 @@ More diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Built with Claude Code. The people choose the idea, the priorities and the design; agents write code and documents through reviewed pull requests.
 - Dataset: [Kaoly Hackathon 2026](https://github.com/abhinxx/kaoly-hackathon-2026), 100% synthetic.
 - The working rules for our agents (`AGENTS.md`, `.claude/`, part of `scripts/`) were prepared before the event, from a kit by Josué Bonvin. All product code is written on the day.
-- Fonts: Geist, SIL Open Font License.
+- Fonts: Inter and JetBrains Mono, SIL Open Font License.
