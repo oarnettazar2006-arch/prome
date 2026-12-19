@@ -109,7 +109,7 @@ type Decision = {
   * **Modifier** : bouton contour encre, avec un crayon.
   * **Refuser** : texte souligné. **Comportement obligatoire :** ouvre un champ rapide « Pourquoi ? » pour que PROME apprenne du refus.
   * **Détail** : étiquette avec chevron. Ouvre la preuve chiffrée, le suivi et la règle.
-* **Après le clic :** « Ce que PROME retient », derrière un onglet de la couleur du statut. La même phrase part dans la cloche.
+* **Après le clic :** « Après ta décision », derrière un onglet de la couleur du statut. La même phrase part dans la cloche.
 * **La cloche (composant `Notifications`, barre haute) :** ce que PROME a appris ou retenu, au moment où ça arrive. Une nouveauté descend sous la barre quelques secondes (onglet vert : appris ou retenu ; onglet ambre : à tester), puis attend dans la liste. Exemple : « Une leçon a servi sur cet appel ». Les textes viennent du moteur.
 * **Bouton Micro flottant :** toujours accessible sur chaque espace (rond encre, pictogramme micro en braise, label : *« Dis ce que tu veux faire »*). Un clic ouvre le micro : l'orbe suit la vraie voix, mesurée dans le navigateur. Rien n'est enregistré ni envoyé tant que le moteur n'est pas branché, et l'écran le dit.
 
