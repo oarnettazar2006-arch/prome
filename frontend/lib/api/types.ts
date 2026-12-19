@@ -475,6 +475,62 @@ export interface DecisionDirectionResponse {
   limites: string[];
 }
 
+// ---------- GET /api/harness ----------
+
+/** One tool of the company. `branche`: read today, from the files of the event. `prevu`: not connected, nothing is read. */
+export interface OutilHarness {
+  id: string;
+  nom: string;
+  /** The system it comes from at Brévane, and the file read today. */
+  systeme: string;
+  etat: "branche" | "prevu";
+  droit: "lecture";
+  /** Rows counted now. `null`: not a table, or not connected. */
+  lignes: number | null;
+  usage: string;
+}
+/** `seul`: Prome does it. `humain`: only a person decides. `jamais`: no route can do it. */
+export type NiveauDroit = "seul" | "humain" | "jamais";
+export interface DroitHarness {
+  action: string;
+  niveau: NiveauDroit;
+  raison: string;
+}
+export interface ControleHarness {
+  id: string;
+  nom: string;
+  empeche: string;
+}
+export interface EchecExamen {
+  id: string;
+  famille: string;
+  /** The words of the case. */
+  dit: string;
+  /** What was expected, and what came back. */
+  ecart: string;
+}
+/** The standing exam, sat again at each request. */
+export interface ExamenHarness {
+  /** ISO date and time. */
+  faitLe: string;
+  dureeMs: number;
+  cas: number;
+  justes: number;
+  /** Calls where a client was given although it is another one, or nobody can tell. */
+  mauvaisClients: number;
+  /** Parts in a report that were not changed nor ordered, or are not in the catalogue. */
+  piecesInventees: number;
+  familles: { nom: string; cas: number; justes: number }[];
+  /** Every case that failed. */
+  echecs?: EchecExamen[];
+}
+export interface HarnessResponse {
+  outils: OutilHarness[];
+  droits: DroitHarness[];
+  controles: ControleHarness[];
+  examen: ExamenHarness;
+}
+
 // ---------- POST /api/comptes-rendus ----------
 
 export type ResultatCompteRendu = "resolu" | "piece_a_commander" | "non_resolu" | "devis_a_faire";
