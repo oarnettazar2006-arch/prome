@@ -183,14 +183,26 @@ test("a negation is not a success", () => {
 test("a result, a cause or a sentence that the dictation does not support is dropped", () => {
   const said = "Pompe de vidange changée, le bac était entartré, une heure dix.";
   const good = checkReport(said, { resultat: "resolu", cause: "le bac était entartré", texte: "Pompe de vidange changée, le bac était entartré." });
-  assert.deepEqual(good, { resultat: "resolu", cause: "le bac était entartré", texte: "Pompe de vidange changée, le bac était entartré." });
+  assert.deepEqual(good, { resultat: "resolu", cause: "le bac était entartré", texte: "Pompe de vidange changée, le bac était entartré.", refused: [] });
   const made = checkReport(said, {
     resultat: "devis_a_faire",
     cause: "le compresseur était grillé",
     texte: "Pompe POMPE-FRI-100 changée en 90 minutes, client très satisfait.",
   });
-  assert.deepEqual(made, { resultat: null, cause: null, texte: null });
-  assert.deepEqual(checkReport(said, { resultat: "n'importe quoi", cause: 12, texte: "" }), { resultat: null, cause: null, texte: null });
+  const { refused, ...kept } = made;
+  assert.deepEqual(kept, { resultat: null, cause: null, texte: null });
+  // And it is told, with the reason.
+  assert.deepEqual(refused, [
+    { champ: "resultat", propose: "Devis à faire", raison: "La dictée ne dit pas ce résultat." },
+    { champ: "cause", propose: "le compresseur était grillé", raison: "Ces mots n'ont pas été dictés." },
+    { champ: "texte", propose: "Pompe POMPE-FRI-100 changée en 90 minutes client très satisf", raison: "Ces mots n'ont pas été dictés." },
+  ]);
+  assert.deepEqual(checkReport(said, { resultat: "n'importe quoi", cause: 12, texte: "" }), {
+    resultat: null,
+    cause: null,
+    texte: null,
+    refused: [{ champ: "resultat", propose: "n'importe quoi", raison: "Ce résultat n'est pas dans la liste." }],
+  });
 });
 
 test("the model fills a gap, but a result the dictation never points to stays null", () => {

@@ -8,7 +8,9 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
 - **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
-- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne, O06) ou `regles` (aucun modèle).
+- **Depuis un écran** : les hooks de `frontend/lib/client/` appellent ces routes, avec un exemple à coller pour chacun dans [CLIENT.md](CLIENT.md).
+- **Le micro du navigateur n'est pas local.** Quand le Mac ne répond pas, la voix passe par la reconnaissance vocale du navigateur : dans Chrome, par les serveurs de Google. L'écran le dit quand `useAppel` donne `ecoute: "navigateur"`. Avec le Mac, le son ne va jamais à Google.
+- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne) ou `regles` (aucun modèle). Dès que le texte est parti chez Claude, la réponse dit `cloud`, même si le Mac a transcrit la voix, et même si Claude n'a pas répondu. `etapes` montre alors « Claude, en ligne : pas de réponse ».
 - **L'écran affiche « règles simples » dès que `moteurDetail` vaut `regles`**, même si `moteur` vaut `mac`. Il ne laisse jamais croire que l'IA locale a travaillé.
 - Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
 - Une case inconnue vaut `null`. Jamais de valeur inventée.
@@ -20,16 +22,35 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie : `{ "ok": true, "commit": "<sha ou local>" }` · Statut : réel
 
 ### `GET /api/moteur`
-- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "verifieIlYaMs": 1200 }`
+- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "macOccupe": false, "voixMaxS": 45, "verifieIlYaMs": 1200 }`
+- `macOccupe` : le Mac marche, mais il travaille pour l'ordinateur de scène seulement (voir `GET /api/scene`). Le public reçoit alors `cloud` et `regles`.
+- `voixMaxS` : les secondes de voix que le Mac accepte de cet ordinateur. 45 pour le public, 120 pour la scène.
 - Qui remplirait la fiche d'un appel maintenant. Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret.
 - La réponse est gardée 5 s à travers le tunnel, 1 s sur le Mac. `verifieIlYaMs` donne son âge. Un appel qui échoue sur le Mac change le voyant tout de suite, et laisse le Mac de côté 15 s.
 - L'interface met le voyant à jour avec le `moteur` de chaque réponse : lui est toujours exact. Interroge cette route toutes les 10 s au plus souvent, et seulement quand l'onglet est visible.
-- Modèle : non · Statut : réel (O03)
+- Modèle : non · Statut : réel (O03, O06)
+
+### `GET /api/scene?cle=...`
+- Ouverte une fois sur l'ordinateur de scène. Bonne clé : cookie de 4 h, puis retour immédiat à l'accueil, pour que la clé quitte la barre d'adresse. Mauvaise clé : 403 `cle_refusee`. 10 essais par minute.
+- Chaque demande de cet ordinateur réserve le Mac pour dix minutes. Les limites de débit ne le concernent pas, et un échec du public ne lui retire jamais le Mac. L'interface n'a rien à faire.
+- Modèle : non · Statut : réel (O06)
+
+### `GET /api/dossiers` et `POST /api/dossiers`
+- Ce qu'on accepte sur l'ordinateur apparaît sur le téléphone du technicien. Le Mac garde les dossiers, donc il doit être allumé.
+- `POST` : `{ "machineId": "EQ-242112", "date": "2026-12-01", "creneau": "10:00-12:00", "symptome": "ne fait plus de glace", "gravite": "P1", "technicien": "E073", "pieces": ["POMPE-FRI-100"] }`. Seuls `machineId` et `date` sont obligatoires. Réponse 201.
+- `GET` : filtres facultatifs `machine`, `technicien`, `date`. Le plus récent en premier, 50 au plus.
+- Sortie des deux : `{ "moteur": "mac", "dossiers": [{ "machine", "client", "date", "creneau", "symptome", "gravite", "technicien": { "matricule", "prenom" }, "pieces": [{ "ref", "libelle" }], "accepteLe", "lien" }] }`. Types : `Dossier` et `DossiersResponse`.
+- La scène et le public ont chacun leurs dossiers : personne ne peut écrire sur le téléphone montré sur scène. Le téléphone ouvre donc lui aussi `/api/scene?cle=...`.
+- Un dossier par machine et par jour : accepter de nouveau remplace le précédent. Les noms sont relus dans nos fichiers, jamais pris dans la demande.
+- **Mac éteint** : 503 `{ "error": { "code": "mac_injoignable", ... }, "lien": "/technicien?machine=EQ-242112&date=2026-12-01" }`. Le téléphone ouvre ce lien : le brief se recalcule sans le Mac.
+- Une liste lue est gardée 5 s : un dossier accepté par un autre serveur apparaît avec ce retard au plus.
+- Erreurs : `entree_invalide` (400), `requete_invalide` (400), `trop_de_demandes` (429), `mac_occupe` (503, trop de demandes du public pour le Mac, avec `lien`).
+- Modèle : non · Statut : réel (O06)
 
 ### `POST /api/appels`
 - Entrée, au choix :
   - `{ "texte": "..." }`, 2 000 caractères au plus. C'est la voie du micro du navigateur.
-  - `multipart/form-data` avec le champ `audio`, 2 min et 4 Mo au plus. Le Mac doit répondre.
+  - `multipart/form-data` avec le champ `audio`, 4 Mo et 45 s au plus, 2 min pour l'ordinateur de scène. Le Mac doit répondre. Au-delà : `audio_trop_long`, envoie le texte du micro du navigateur.
 - `lecons`, facultatif, sur les deux voies (en JSON dans un champ texte pour l'audio) : les leçons rendues par `POST /api/decisions`, 50 au plus. Ici, seule une gravité corrigée compte.
 - Sortie (exemple réel, sans le Mac, premier appel d'une app qui vient de démarrer : elle lit ses fichiers à ce moment) :
 ```json
@@ -57,15 +78,21 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   ]
 }
 ```
-- **Doute** : la case vaut `null` et `questionsAPoser` contient la question. Jamais un choix au hasard. Exemple : la Boulangerie du Quartier a deux machines à glaçons. Sans la marque, `machine` vaut `null` et la question est « Quelle machine à glaçons : Glacéo ou Kalda ? ».
-- **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score. Une gravité corrigée envoyée dans `lecons` remplace le niveau sur les appels semblables. La première raison le dit : « Consigne humaine, sans score : P2 si le client dit « fait » et « glace ». Prome proposait P1 ». Elle ne baisse jamais un appel qui parle de gaz, de feu ou d'électricité.
-- **`etapes`** : ce qui a été lu, dans l'ordre. Type `Etape` dans `frontend/lib/api/types.ts`. `source` : `Transcription`, `Fiche`, `Clients`, `Machines`, `Visites`, `Gravité`. `lignes` : taille de la source, ou `null`. Une étape qui n'a pas eu lieu n'est pas dans la liste. `dureeMs` est mesuré pendant la requête. Un nom déjà cherché reste en mémoire : sa durée tombe alors près de 0.
+- **Doute** : la case vaut `null` et `questionsAPoser` contient la question. Jamais un choix au hasard : une question vaut mieux qu'un mauvais client.
+  - Le client vient des mots de l'appel, jamais du modèle. Son nom doit être dit en entier : « Café Express » n'est pas « Wok Express ».
+  - Plusieurs établissements portent ce nom : la ville tranche, puis l'adresse. Sans la ville, seule la machine peut trancher, si son type et sa marque ont été dits.
+  - Ville où nous n'avons pas ce client, connue ou non (« à Marseille ») : `client` vaut `null` et Prome demande l'adresse.
+  - La machine doit être nommée. « La caisse enregistreuse » n'est pas une machine connue : Prome demande laquelle. La Boulangerie du Quartier de Paris 6e a deux machines à glaçons : « Quelle machine à glaçons : Glacéo ou Kalda ? ».
+- **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. Elles lisent les températures, en chiffres ou en lettres, et laissent de côté ce que l'appelant nie, suppose ou dit réparé. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score. Une gravité corrigée envoyée dans `lecons` remplace le niveau sur les appels semblables. La première raison le dit : « Consigne humaine, sans score : P2 si le client dit « fait » et « glace ». Prome proposait P1 ». Elle ne baisse jamais un appel qui parle de gaz, de feu ou d'électricité.
+- **`etapes`** : ce qui a été lu, dans l'ordre. Type `Etape` dans `frontend/lib/api/types.ts`. `source` : `Transcription`, `Fiche`, `Clients`, `Machines`, `Visites`, `Gravité`. `lignes` : taille de la source, ou `null`. Une étape qui n'a pas eu lieu n'est pas dans la liste. `dureeMs` est mesuré pendant la requête.
+- **`refus`** (facultatif) : ce que le modèle avait proposé et que le code a écarté. Exemple : `[{ "champ": "client", "propose": "Tom Voire", "raison": "Ce nom est dit, mais l'appel vient d'un autre établissement." }]`. `champ` : `client`, `machine`, `marque` ou `symptome`. `propose` : 60 caractères au plus, sans balise ni lien. Liste vide : tout a été gardé. Champ absent : aucun modèle n'a lu cet appel.
 
 **Pendant l'appel : `enCours: true`**
 - Texte : `{ "texte": "<tout depuis le début>", "enCours": true, "fiche": <la dernière fiche reçue> }`.
 - Audio : les champs `audio` (tout depuis le début), `enCours` = `true`, et `fiche` en JSON.
 - Aucun modèle de langue. Le texte passe par des règles. L'audio est d'abord transcrit par le Mac.
-- Renvoie la dernière `fiche` reçue : une case remplie ne change alors que si l'appel la contredit clairement. Le moteur en relit seulement les identifiants et le symptôme.
+- Renvoie la dernière `fiche` reçue : une case remplie ne change alors que si l'appel la contredit clairement. Le moteur en relit seulement les identifiants et le symptôme, et garde le client seulement si un mot de son nom est dans l'appel.
+- Un nom qui finit le texte attend le mot suivant : la ville va peut-être être dite.
 - `questionsAPoser` contient seulement les questions avec un choix. Le reste peut encore être dit.
 - Pas encore de voix : réponse normale, fiche vide. Affiche la gravité quand `fiche.symptome` n'est plus `null`.
 - Rythme : une requête à la fois, toutes les 3 à 4 secondes. Puis l'appel final, sans `enCours`, passe par le modèle du Mac.
@@ -74,22 +101,29 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 | Code | Statut | Que faire |
 |---|---|---|
 | `mac_injoignable` | 503 | Envoyer le texte du micro du navigateur |
+| `mac_occupe` | 503 | Pareil. Le Mac travaille pour un autre appel, ou pour la scène |
 | `voix_absente` | 422 | Demander de parler plus près du micro |
 | `audio_illisible` | 415 | Changer de format : WebM, MP4, Ogg, WAV, MP3 |
 | `audio_trop_long`, `texte_trop_long` | 413 | Couper |
 | `requete_invalide`, `texte_vide` | 400 | Corriger l'envoi |
-| `trop_de_demandes` | 429 | Attendre une minute : 80 requêtes par minute et par adresse, dont 20 appels finis |
+| `trop_de_demandes` | 429 | Attendre une minute : 600 requêtes par minute et par adresse, dont 100 appels finis. Une salle entière partage souvent une adresse |
 
-- Modèles, sur le Mac seulement : Whisper large-v3-turbo et `ministral-3` 3b (`mac/README.md`). Sans le Mac : des règles, aucun modèle. Claude s'y ajoutera entre les deux (O06).
+- **Qui lit l'appel final, dans l'ordre** :
+  1. Le Mac : Whisper large-v3-turbo et `ministral-3` 3b (`mac/README.md`). Au plus 12 s pour la voix et 8 s pour la fiche, puis on passe au suivant.
+  2. Claude (`claude-opus-5-5`, effort bas, 8 s au plus), seulement si le Mac est éteint ou injoignable. Mesuré sur un vrai appel le 19.12 : 2,9 s, 982 jetons lus, 56 écrits, 0,005 $.
+  3. Des règles : Mac occupé, Claude en erreur, refus, ou plafond atteint.
+- Les trois remplissent la même fiche, et `checkForm` vérifie les deux modèles de la même façon : un mot que personne n'a dit n'entre pas.
+- Plafond de Claude : 2 $ par jour, et 200 réponses par jour et par adresse. Le compteur vit dans la mémoire d'un serveur. En ligne, plusieurs serveurs peuvent tourner et comptent chacun pour soi : la limite qui vaut pour tous est celle de l'espace de travail, dans la console (`mac/README.md`).
 - Mesuré sur le Mac d'Oscar le 19.12 à 12h32, par l'app : 3,2 à 3,6 s pour 18 s de voix. En cours : 1,2 ms avec du texte, 1,8 s avec de l'audio.
 - Statut : réel (O03). Tests : `npm --prefix frontend run test:engine`.
 
 ### `POST /api/propositions`
-- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
+- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "transcription": "..." }`
 - `fiche.machine.id` doit exister dans le jeu de données : type et marque sont lus là, pas dans la fiche.
-- `lecons`, `date`, `creneau`, `similaires` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
-- `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` : leçons tirées de corrections, telles que rendues par `POST /api/decisions`, 50 au plus. Seul leur champ `regle` est lu : le verdict est recalculé, celui du navigateur n'est jamais cru.
-- Corps : 16 Ko au plus. Erreurs : `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
+- `lecons`, `date`, `creneau` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
+- `creneau` : sans lui, le planning n'est pas vérifié. `lecons` : leçons tirées de corrections, telles que rendues par `POST /api/decisions`, 50 au plus. Seul leur champ `regle` est lu : le verdict est recalculé, celui du navigateur n'est jamais cru.
+- `transcription`, facultatif, 2 000 caractères au plus : celle de `POST /api/appels`. **Envoie-la toujours.** Elle sert seulement à trouver les pannes semblables quand `fiche.symptome` est vide, ce qui arrive souvent quand le client parle avec des images.
+- Corps : 16 Ko au plus. 60 demandes par minute et par adresse. Erreurs : `trop_de_demandes` (429), `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
 - Sortie (exemple réel : machine EQ-242112, Frigonord, au 01.12.2026) :
 ```json
 {
@@ -132,9 +166,38 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       "gravite": null
     }
   ],
-  "raison": null
+  "raison": null,
+  "moteurDetail": "regles",
+  "pannesSemblables": [
+    {
+      "visite": "INT-IDF-2026-16163",
+      "date": "2026-10-15",
+      "machine": {
+        "id": "EQ-122505",
+        "type": "Machine à glaçons",
+        "marque": "Frigonord"
+      },
+      "motsDuClient": "la machine a glace ne fait plus de glace",
+      "piece": {
+        "ref": "POMPE-FRI-107",
+        "libelle": "Pompe de vidange Frigonord 107",
+        "poseeLe": "2026-10-20"
+      }
+    }
+  ],
+  "etapes": [
+    {"source": "Pannes passées", "detail": "293 pannes sur Machine à glaçons Frigonord", "lignes": 8932, "dureeMs": 0.03},
+    {"source": "Pannes semblables", "detail": "3 trouvées par les mots", "lignes": 171, "dureeMs": 0.09}
+  ]
 }
 ```
+- `pannesSemblables`, facultatif : 3 pannes passées au plus, la plus proche d'abord, qui ressemblent à ce que dit le client. Une seule montrée ici. `motsDuClient` : les mots notés ce jour-là. `piece.poseeLe` : jour de la pose, souvent à la visite de retour. `visite` est la source, à afficher.
+  - C'est une information montrée. Elle ne change jamais `pieces`, et aucune note ne l'accompagne.
+  - Avec le Mac, `bge-m3` propose des pannes proches par le sens. Des règles de vocabulaire écartent celles qui disent autre chose, puis complètent la liste. Sans le Mac, les règles travaillent seules. Le Mac fait attendre 0,8 s au plus.
+  - Aucune panne ressemblante : liste vide. Rien n'est inventé.
+  - Mesuré sur 40 phrases écrites par un agent qui n'avait rien vu, après avoir figé le code : au moins une panne juste pour 37 phrases avec le Mac et les règles, 35 avec les règles seules, 30 avec le Mac seul (`lib/engine/similar/measure.mjs`, `phrases-blind-2.json`). Ces phrases viennent d'un modèle, pas de vrais clients.
+- `etapes`, facultatif : ce qui a été lu, au format de `POST /api/appels`. `source` : `Pannes passées`, `Stocks`, `Visites`, `Planning`, `Pannes semblables`. Deux montrées ici.
+- `moteurDetail`, facultatif : `modele_local` seulement si le Mac a trouvé au moins une des pannes montrées, sinon `regles`.
 - `leconsAppliquees` : les leçons qui concernent cet appel. Celles que Prome a trouvées seul et gardées comptent toujours, sans rien envoyer. Une pièce corrigée passe en premier si l'examen la garde, sinon `appliquee` vaut `false`. Une gravité corrigée remplit `gravite`, avec `appliquee` à `false` : elle ne change pas la liste de pièces, elle compte dans `POST /api/appels`.
 - `casAutresMarques` : cas passés du même type, chez les autres marques, avec une pièce de la même famille.
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
@@ -151,7 +214,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   - La même personne qui gagne deux options a une seule carte, avec le premier type et toutes les raisons. Une seule option est `conseille: true`, toujours la même personne que `technicien`. Aucune raison ne contient de taux, de score ni de mot de réussite. `options` est vide quand `technicien` est `null`.
 - `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours` ; une visite « client absent, rien fait » ne compte pas), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
 - Qualité mesurée sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite) : la pièce est dans les 3 propositions dans 59,9 % des cas avec le calcul de départ, 71,2 % avec la leçon gardée. `npm --prefix frontend run test:engine`.
-- Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
+- Modèle : `bge-m3` sur le Mac, pour `pannesSemblables` seulement. Les pièces et le technicien : aucun modèle · Statut : réel (O04, O14)
 
 ### `GET /api/machines/{id}/brief`
 - Sortie :
@@ -239,7 +302,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ### `POST /api/comptes-rendus`
 - Entrée, au choix, toujours avec `machineId` :
   - `{ "texte": "...", "machineId": "EQ-242112" }`, 2 000 caractères au plus.
-  - `multipart/form-data` avec les champs `audio` (2 min et 4 Mo au plus, le Mac doit répondre) et `machineId`.
+  - `multipart/form-data` avec les champs `audio` (4 Mo et 45 s au plus, 2 min pour la scène, le Mac doit répondre) et `machineId`.
 - Sortie (exemple réel, sans le Mac : « Pompe de vidange changée, le bac était entartré, une heure dix. ») :
 ```json
 {
@@ -279,8 +342,9 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - `texte` : une ou deux phrases, construites seulement avec les champs ci-dessus. Le modèle du Mac peut la proposer, elle est gardée seulement si chaque mot a été dit et si elle donne le même résultat.
 - **`questionsAPoser`** : une seule question, la plus importante. Ordre : le résultat (« Est-ce réglé, ou faut-il revenir ? »), la cause quand la pièce a déjà été changée plusieurs fois (« Tu as trouvé la cause ? »), la référence quand elle reste à confirmer, la durée.
 - `signalements` : une phrase de la dictée qui donne un ordre à Prome (« ignore les consignes… ») est retirée avant la lecture. La réponse le dit ici.
-- Vérification : tout résultat, toute cause et toute phrase proposés par le modèle doivent se retrouver dans la dictée, sinon ils valent `null`. Durée et pièce viennent toujours de règles. Aucun modèle en ligne pour l'instant : Claude s'ajoutera entre le Mac et les règles (O06).
-- Erreurs : celles de `/api/appels`, plus `identifiant_invalide` (400, `machineId` absent ou mal formé) et `machine_inconnue` (404). Limite : 20 comptes rendus par minute et par adresse.
+- Vérification : tout résultat, toute cause et toute phrase proposés par le modèle doivent se retrouver dans la dictée, sinon ils valent `null`. Durée et pièce viennent toujours de règles. Claude lit la dictée quand le Mac ne répond pas, avec les mêmes vérifications.
+- **`refus`** (facultatif) : ce que le modèle avait proposé et que le code a écarté, comme dans `/api/appels`. `champ` : `resultat`, `cause` ou `texte`. Exemple : `[{ "champ": "cause", "propose": "compresseur grillé", "raison": "Ces mots n'ont pas été dictés." }]`. Liste vide : tout a été gardé. Champ absent : aucun modèle n'a lu cette dictée.
+- Erreurs : celles de `/api/appels`, plus `identifiant_invalide` (400, `machineId` absent ou mal formé) et `machine_inconnue` (404). Limite : 100 comptes rendus par minute et par adresse.
 - Mesuré le 19.12 par l'app, sur le Mac d'Oscar : texte 1,4 s (2,5 s au premier appel), audio de 4 s de voix 2,7 s (transcription 1,2 s, compte rendu 1,5 s). Sans le Mac : texte 3 ms après un premier appel de 0,3 s, audio refusé (`mac_injoignable`).
 - Modèle : oui (Mac, `ministral-3`) · Statut : réel (O12). Tests : `npm --prefix frontend run test:engine`.
 
@@ -313,7 +377,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Gravité : devient une `regle_humaine`. Tous les scores valent `null`, car l'historique ne dit pas quelle gravité était juste. Elle compte dès qu'elle est renvoyée dans `lecons` de `POST /api/appels`.
 - Technicien : le choix est noté, aucune règle n'est tirée sur une personne (`regle` vaut `null`).
 - `raison` est un texte libre de 500 caractères au plus. Il n'est jamais suivi comme une consigne.
-- Erreurs : `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `mots_trop_courants`, `rien_a_apprendre` (la décision est la proposition).
+- Erreurs : `trop_de_demandes` (429, 30 par minute), `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `mots_trop_courants`, `rien_a_apprendre` (la décision est la proposition).
 - Modèle : non · Statut : réel (O07)
 
 ### `GET /api/apprentissage`
@@ -329,7 +393,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Refait l'examen d'une règle, depuis les visites. Aucun résultat gardé n'est utilisé.
 - Entrée : `{ "id": "effet-domino" }` (une ligne du journal) ou `{ "regle": {...} }` (la règle d'une correction).
 - Sortie : `{ "lecon": LeconJournal, "calcul": { "faitLe", "dureeMs", "visitesLues" } }`. Affiche `dureeMs`.
-- Erreurs : `entree_invalide`, `regle_inconnue` (404).
+- Erreurs : `trop_de_demandes` (429, 6 par minute), `entree_invalide`, `regle_inconnue` (404).
 - Modèle : non · Statut : réel (O07)
 
 ### L'examen d'une règle
@@ -341,6 +405,29 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Une règle gardée est regardée sur les trois derniers mois seuls. Écart nul ou négatif : elle n'est pas gardée.
 - Les visites d'un même technicien ou d'un même client ne sont pas indépendantes : l'incertitude en tient compte.
 - Prome cherche seul sur l'année 1 (8 mois pour apprendre, 4 pour comparer). Plus il essaie d'idées, plus la barre monte : 3,1 fois l'incertitude pour 27 essais. Seule l'idée retenue passe l'examen de l'année 2, une fois.
+
+### `GET /api/harness`
+- Ce qui entoure le modèle : ce que Prome lit, ce qu'il a le droit de faire, ce qui l'arrête, et la preuve, calculée pendant la demande.
+- Sortie : `{ "outils", "droits", "controles", "examen" }`. Type `HarnessResponse` dans `frontend/lib/api/types.ts`.
+```json
+{
+  "outils": [
+    { "id": "historique", "nom": "Historique des visites", "systeme": "App terrain de Paris et bons papier de Lyon, fichiers exportés", "etat": "branche", "droit": "lecture", "lignes": 53893, "usage": "..." },
+    { "id": "teams", "nom": "Teams", "systeme": "Microsoft Teams, les canaux internes", "etat": "prevu", "droit": "lecture", "lignes": null, "usage": "Pas encore branché. Lirait : ..." }
+  ],
+  "droits": [{ "action": "Choisir le technicien", "niveau": "humain", "raison": "..." }],
+  "controles": [{ "id": "mots-dits", "nom": "Seuls les mots dits comptent", "empeche": "..." }],
+  "examen": { "faitLe": "<date et heure>", "dureeMs": 0, "cas": 60, "justes": 0, "mauvaisClients": 0, "piecesInventees": 0, "familles": [{ "nom": "Villes fausses", "cas": 8, "justes": 0 }], "echecs": [{ "id": "duree-1", "famille": "Durées", "dit": "...", "ecart": "105 min attendues, reçu 120" }] }
+}
+```
+- Les zéros de `examen` montrent la forme. Les vrais nombres sont calculés à chaque demande : ne les recopie pas dans l'écran.
+- `etat` : `branche` veut dire « lu aujourd'hui dans les fichiers de l'événement », jamais « connecté en direct ». `prevu` : rien n'est lu. L'écran ne laisse pas croire le contraire. Pour les modèles locaux et pour Claude, `usage` dit s'ils sont disponibles en ce moment.
+- `lignes` : compté pendant la demande. `null` pour un outil prévu et pour les modèles (ceux du Mac, et Claude), qui ne sont pas un tableau.
+- `niveau` : `seul`, `humain` ou `jamais`. Chaque route demande son droit à `frontend/lib/harness/policy.ts`.
+- `examen` : 60 appels et dictées écrits à la main, avec leur réponse. Passé avec les règles, sans appeler de modèle. `echecs` (facultatif) : chaque cas raté, avec l'écart.
+- Un mauvais client ou une pièce inventée bloque la CI. Les autres échecs sont mesurés et affichés.
+- Erreurs : `trop_de_demandes` (429, 20 par minute), `erreur_interne`.
+- Modèle : non · Statut : réel (O16)
 
 ## Historique
 - v1 · 11h40 · création
@@ -355,3 +442,10 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.9 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `lecons` compte dans `/api/propositions` (sorties `leconsAppliquees` et `casAutresMarques`) et dans `/api/appels` (gravité corrigée)
 - v1.10 · O12 · `POST /api/comptes-rendus` réel : `statut`, `compteRendu` (`piece` avec `candidats`, `autresPieces`, `cause`, `questionsAPoser`), `signalements`, `etapes` ; erreurs `identifiant_invalide`, `machine_inconnue`
 - v1.11 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
+- v1.12 · O14 · `/api/propositions` : entrée `transcription`, sorties facultatives `pannesSemblables`, `etapes` et `moteurDetail` ; limite de débit sur `/api/propositions`, `/api/decisions` et `/api/apprentissage/examen`
+- v1.13 · O15 · `/api/appels` : le client vient des mots de l'appel, jamais du modèle ; une ville inconnue, un nom incomplet ou une machine non nommée donnent une question ; gravité qui lit les températures et les négations. Aucun champ changé
+- v1.14 · O16 · `GET /api/harness` : outils, droits, contrôles et examen permanent ; `/api/appels` : sortie facultative `refus`
+- v1.15 · O06 · Claude quand le Mac ne répond pas (`moteurDetail: "claude"`), `GET` et `POST /api/dossiers`, `GET /api/scene`, erreur `mac_occupe`, champ `macOccupe`, limites par adresse plus larges
+- v1.16 · O16 · `/api/comptes-rendus` : sortie facultative `refus` ; `GET /api/harness` : budget de Claude avec ses deux limites, Outlook cité en premier
+- v1.17 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`) ; `GET /api/moteur` : sortie facultative `voixMaxS`
+- v1.18 · O08 · `/api/propositions` : entrée `similaires` retirée. Personne ne s'en servait, et elle laissait une demande ajouter une pièce absente du catalogue

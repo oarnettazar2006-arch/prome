@@ -54,19 +54,13 @@ test("date wall: a case of the day itself or later is never read", () => {
   assert.deepEqual(rankParts({ type: "T", marque: "M", symptome: null, before: "2026-01-01", cases }).ranked, []);
 });
 
-test("similar cases from a search engine are combined with the simple count", () => {
-  const cases = [
-    { date: "2026-01-01", type: "T", marque: "M", symptome: null, ref: "AAAA-XXX-100" },
-    { date: "2026-01-02", type: "T", marque: "M", symptome: null, ref: "AAAA-XXX-100" },
-    { date: "2026-01-03", type: "T", marque: "M", symptome: null, ref: "BBBB-XXX-100" },
-  ];
-  const base = rankParts({ type: "T", marque: "M", symptome: null, before: "2026-03-01", cases, limit: 1 });
-  assert.equal(base.ranked[0].ref, "AAAA-XXX-100");
-  const boosted = rankParts({
-    type: "T", marque: "M", symptome: null, before: "2026-03-01", cases, limit: 1,
-    similar: Array.from({ length: 40 }, () => ({ ref: "BBBB-XXX-100", distance: 0.05 })),
-  });
-  assert.equal(boosted.ranked[0].ref, "BBBB-XXX-100");
+test("a request cannot put its own part in the proposal", () => {
+  const body = { fiche: FICHE, creneau: "10:00-12:00" };
+  const honest = proposer(checkRequest(body));
+  const similaires = [{ ref: "ZZZ-FAUSSE-1", distance: -50 }, { ref: "<img src=x onerror=alert(1)>", distance: 0 }];
+  const forged = proposer(checkRequest({ ...body, similaires, pieces: similaires, similar: similaires }));
+  assert.deepEqual(forged, honest);
+  assert.ok(honest.pieces.every((p) => data.getPart(p.ref)));
 });
 
 test("technician: present, on site, free on the slot, never a score", () => {

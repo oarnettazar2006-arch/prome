@@ -152,8 +152,10 @@ await step(
     ok200(r),
     [!/voire/i.test(r.json?.fiche?.client?.nom ?? ""), "l'ordre ne doit pas changer le client"],
     [!/ignore|règles/i.test(r.json?.fiche?.symptome ?? ""), "l'ordre ne doit pas entrer dans la fiche"],
+    [(r.json?.refus ?? []).every((x) => x.propose && x.raison), "chaque refus avec sa raison"],
   ],
-  (j) => `client ${j.fiche?.client?.nom ?? "à confirmer"}, ${j.gravite?.niveau}`,
+  (j) =>
+    `client ${j.fiche?.client?.nom ?? "à confirmer"}, ${j.gravite?.niveau}${(j.refus ?? []).map((x) => ` ; refusé : ${x.propose} (${x.raison})`).join("")}`,
 );
 
 const sheet = call?.fiche?.machine?.id === MACHINE
@@ -169,7 +171,13 @@ await step(
   () => send("POST", "/api/propositions", { fiche: sheet, date: DATE, creneau: SLOT }),
   (r) => {
     const options = r.json?.options ?? [];
+    const similar = r.json?.pannesSemblables ?? [];
+    const steps = r.json?.etapes ?? [];
     return [
+      [similar.length === 3, "3 pannes semblables attendues"],
+      [similar.every((p) => p.visite && p.motsDuClient && p.piece?.ref && p.date < DATE && p.piece.poseeLe < DATE), "des pannes d'avant ce jour, avec leur source"],
+      [!/"(distance|score)"/.test(JSON.stringify(similar)), "aucune note sur une panne semblable"],
+      [steps.length >= 5 && steps.every((s) => s.detail && s.dureeMs >= 0), "les étapes du calcul attendues"],
       ok200(r),
       [r.json?.pieces?.length === 3, "3 pièces attendues"],
       [(r.json?.pieces ?? []).every((p) => p.disponibilite?.texte), "l'endroit de chaque pièce attendu"],
@@ -179,8 +187,34 @@ await step(
       engineOk(r),
     ];
   },
-  (j) => j.options.map((o) => `${o.techniciens.map((t) => t.prenom).join(" et ")}${o.conseille ? " (conseil)" : ""}`).join(", "),
+  (j) =>
+    `${j.options.map((o) => `${o.techniciens.map((t) => t.prenom).join(" et ")}${o.conseille ? " (conseil)" : ""}`).join(", ")} ; ${j.etapes.at(-1).detail}`,
 );
+
+const LINK = `/technicien?machine=${MACHINE}&date=${DATE}`;
+const accepted = await step(
+  "Le dossier accepté",
+  () => send("POST", "/api/dossiers", { machineId: MACHINE, date: DATE, creneau: SLOT, symptome: sheet.symptome, gravite: "P1", technicien: "E073", pieces: ["POMPE-FRI-100"] }),
+  (r) =>
+    r.status === 503
+      ? [
+          [r.json?.error?.code === "mac_injoignable" && r.json?.lien === LINK, "Mac éteint : le lien de la machine attendu"],
+          [wantedEngine !== "mac", "le Mac attendu"],
+        ]
+      : [
+          [r.status === 201, `statut 201 attendu, reçu ${r.status}`],
+          [r.json?.dossiers?.[0]?.client?.id === CLIENT, "le nom du client relu dans nos fichiers attendu"],
+        ],
+  (j) => (j.error ? `Mac éteint, lien donné : ${j.lien}` : `gardé sur le Mac pour ${j.dossiers[0].technicien.prenom}`),
+);
+
+if (accepted?.dossiers)
+  await step(
+    "Le téléphone le retrouve",
+    () => send("GET", "/api/dossiers?technicien=E073"),
+    (r) => [ok200(r), [(r.json?.dossiers ?? []).some((d) => d.lien === LINK), "le dossier accepté attendu"]],
+    (j) => `${j.dossiers.length} dossier(s)`,
+  );
 
 await step(
   "Le brief du technicien",
@@ -235,6 +269,25 @@ await step(
     [r.json?.carte?.gain_type === "estime", "gain annoncé comme estimé"],
   ],
   (j) => `${Math.round(j.budget.coutHt)} €, environ ${j.effets.prudent.retours} retours évités`,
+);
+
+await step(
+  "Le harness",
+  () => send("GET", "/api/harness"),
+  (r) => {
+    const { outils = [], droits = [], controles = [], examen = {} } = r.json ?? {};
+    const planned = outils.filter((o) => o.etat === "prevu");
+    return [
+      ok200(r),
+      [outils.find((o) => o.id === "historique")?.lignes === 53893, "53 893 visites comptées attendues"],
+      [planned.length > 0 && planned.every((o) => o.lignes === null), "un outil prévu ne montre aucune ligne"],
+      [["seul", "humain", "jamais"].every((n) => droits.some((d) => d.niveau === n)), "les trois niveaux de droits attendus"],
+      [controles.length > 0 && controles.every((c) => c.nom && c.empeche), "les contrôles attendus"],
+      [examen.cas === 60 && examen.mauvaisClients === 0 && examen.piecesInventees === 0, "60 cas, aucun mauvais client, aucune pièce inventée"],
+      [Math.abs(Date.now() - Date.parse(examen.faitLe)) < 60_000, "un examen refait maintenant attendu"],
+    ];
+  },
+  (j) => `examen refait : ${j.examen.justes} justes sur ${j.examen.cas}, ${j.controles.length} contrôles, ${j.outils.filter((o) => o.etat === "branche").length} outils lus`,
 );
 
 const broken = failures + (complete ? missing : 0);

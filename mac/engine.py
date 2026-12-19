@@ -49,7 +49,7 @@ class NoVoice(Exception):
 
 
 class AudioTooLong(Exception):
-    """More than MAX_SECONDS of audio."""
+    """More audio than this caller may send."""
 
 
 # ---------- prepared dataset ----------
@@ -111,6 +111,21 @@ def ollama(path: str, body: dict, timeout: float) -> dict:
         return json.load(response)
 
 
+def models_in_memory() -> set[str] | None:
+    """Names of the models Ollama holds right now. `None`: Ollama is closed."""
+    try:
+        with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=0.4) as response:
+            return {m["name"].removesuffix(":latest") for m in json.load(response)["models"]}
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def wake_models() -> None:
+    """Loads both models in Ollama and keeps them there. The first load reads 3 GB from the disk: it has its own limit."""
+    ollama("/api/generate", {"model": FORM_MODEL, "keep_alive": -1}, 120)
+    embed(["mise en route"])
+
+
 def embed(texts: list[str], timeout: float = 120) -> list[list[float]]:
     return ollama("/api/embed", {"model": EMBED_MODEL, "input": texts, "keep_alive": -1}, timeout)["embeddings"]
 
@@ -132,7 +147,7 @@ def audio_format(head: bytes) -> str | None:
     return None
 
 
-def decode(data: bytes) -> np.ndarray:
+def decode(data: bytes, max_seconds: int = MAX_SECONDS) -> np.ndarray:
     """Audio bytes to 16 kHz mono samples. The temporary file is deleted as soon as ffmpeg has read it."""
     kind = audio_format(data[:16])
     if kind is None:
@@ -143,14 +158,14 @@ def decode(data: bytes) -> np.ndarray:
         command = [
             "ffmpeg", "-nostdin", "-v", "error",
             "-protocol_whitelist", "file", "-f", kind, "-i", file.name,
-            "-vn", "-t", str(MAX_SECONDS + 2), "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "pipe:1",
+            "-vn", "-t", str(max_seconds + 2), "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "pipe:1",
         ]  # fmt: skip
         try:
-            result = subprocess.run(command, capture_output=True, timeout=20, check=False)
+            result = subprocess.run(command, capture_output=True, timeout=5, check=False)
         except subprocess.TimeoutExpired as error:
             raise UnreadableAudio("timeout") from error
     samples = np.frombuffer(result.stdout[: len(result.stdout) // 2 * 2], np.int16).astype(np.float32) / 32768
-    if len(samples) > (MAX_SECONDS + 1) * SAMPLE_RATE:
+    if len(samples) > (max_seconds + 1) * SAMPLE_RATE:
         raise AudioTooLong
     if len(samples) == 0:
         raise UnreadableAudio("empty")
@@ -185,29 +200,21 @@ class Engine:
         from chromadb.config import Settings
 
         self._whisper(np.zeros(SAMPLE_RATE, dtype=np.float32))
+        wake_models()
         self.form("Bonjour, mon four est en panne.")
-        embed(["mise en route"])
         client = chromadb.PersistentClient(str(INDEX_DIR), settings=Settings(anonymized_telemetry=False))
         if COLLECTION in {c.name for c in client.list_collections()}:
             self.collection = client.get_collection(COLLECTION)
         else:
             log.warning("No index yet: run mac/build_index.py. Similar cases are off.")
 
-    def unload(self) -> None:
-        """Give the memory back. Ollama itself keeps running."""
-        for path, model in (("/api/generate", FORM_MODEL), ("/api/embed", EMBED_MODEL)):
-            try:
-                ollama(path, {"model": model, "keep_alive": 0}, 5)
-            except OSError:
-                log.warning("Could not unload %s", model)
-
     # ----- voice to text -----
 
-    def _whisper(self, samples: np.ndarray) -> str:
-        """Two passes at most, so that a noisy room never makes the caller wait."""
+    def _whisper(self, samples: np.ndarray, passes: int = 2) -> str:
+        """A second pass only when the first one hears noise, so that a noisy room never makes the caller wait long."""
         import mlx_whisper
 
-        for temperature in (0.0, 0.4):
+        for temperature in (0.0, 0.4)[:passes]:
             result = mlx_whisper.transcribe(
                 samples,
                 path_or_hf_repo=WHISPER_MODEL,
@@ -223,9 +230,9 @@ class Engine:
         kept = [s["text"] for s in clear if not any(p in s["text"].lower() for p in PHANTOM)]
         return " ".join("".join(kept).split())
 
-    def transcribe(self, data: bytes) -> dict:
-        samples = decode(data)
-        text = self._whisper(samples)
+    def transcribe(self, data: bytes, max_seconds: int = MAX_SECONDS, passes: int = 2) -> dict:
+        samples = decode(data, max_seconds)
+        text = self._whisper(samples, passes)
         if sum(c.isalpha() for c in text) < 4 or text in self.vocabulary:
             raise NoVoice
         return {"transcription": text[:MAX_TEXT], "secondes": round(len(samples) / SAMPLE_RATE, 1)}
@@ -267,7 +274,7 @@ Marques : {", ".join(self.brands)}."""
                     {"role": "user", "content": f"Transcription de l'appel :\n<<<\n{spoken}\n>>>"},
                 ],
             },
-            timeout=25,
+            timeout=10,
         )
         return self._checked(json.loads(answer["message"]["content"]))
 

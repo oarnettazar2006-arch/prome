@@ -66,4 +66,14 @@ export const ESPACES: EspaceConfig[] = [
     picto: "journal",
     pret: true,
   },
+  {
+    href: "/capot",
+    chemin: "/capot",
+    nom: "Capot",
+    titre: "Sous le capot",
+    pour: "L'examen, les droits et les limites de PROME.",
+    format: "Ordinateur",
+    picto: "contrat",
+    pret: true,
+  },
 ];

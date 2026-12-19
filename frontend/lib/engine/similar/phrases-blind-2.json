@@ -1,0 +1,218 @@
+{
+  "about": "40 phone transcriptions written on 2026-12-19 by a second agent that had seen nothing. Opened only after senses.ts and the combined list were committed, measured once. Same judge as phrases-blind.json, plus « ne refroidit plus » and « est à 12° » for the loss of cold, two wordings of the history it wrongly refused.",
+  "before": "2026-12-01",
+  "senses": {
+    "fuite": "\\bfuit\\b|\\bfuite|\\bflaque",
+    "givre": "\\bgivre|bloc de glace|glace sur le ventilo",
+    "perte de froid": "\\bchauffe, |temperature monte|au lieu de \\d|affiche hi|ne descend plus|plus de froid|est a 1\\d|haute temperature|ne refroidit plus",
+    "porte": "joint de porte|ferme mal|porte ne tient plus",
+    "bruit": "\\bbruit\\b|\\bgrince|\\bvibre|\\bclaque",
+    "arrêt": "ne demarre plus|plus rien sur|ne s allume plus|disjoncte|ecran eteint",
+    "ne chauffe plus": "ne chauffe plus|reste froid|n atteint plus la temperature",
+    "lave mal": "lave mal|verres sales",
+    "vidange": "ne vidange plus|eau reste au fond",
+    "petits glaçons": "glacons? creux|\\bpetits\\b"
+  },
+  "phrases": [
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Y a de l'eau partout par terre devant la machine à la plonge, j'ai dû mettre des serpillères, c'est tous les soirs là.",
+      "sense": "fuite"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "Allô, euh, ça goutte sous le groupe, y a une flaque qui se forme dans le couloir, mon commis a failli glisser.",
+      "sense": "fuite"
+    },
+    {
+      "type": "Hotte d'extraction",
+      "said": "Ça coule du bas de la hotte, de l'eau grasse, ça tombe sur mon plan de travail, c'est dégueulasse.",
+      "sense": "fuite"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Elle perd de l'eau, une fuite en dessous, le carrelage est tout mouillé le matin quand j'arrive.",
+      "sense": "fuite"
+    },
+    {
+      "type": "Vitrine réfrigérée",
+      "said": "Dans ma vitrine à la boucherie, y a une couche de glace sur les parois du fond, on voit plus la viande.",
+      "sense": "givre"
+    },
+    {
+      "type": "Chambre froide négative",
+      "said": "Les cartons sont collés au mur, tout est blanc, on dirait une grotte, faut piocher pour sortir les caisses.",
+      "sense": "givre"
+    },
+    {
+      "type": "Saladette / table réfrigérée",
+      "said": "Mes bacs de garniture sont pris dans un bloc, y a plein de neige dessous le couvercle, je sais pas d'où ça vient.",
+      "sense": "givre"
+    },
+    {
+      "type": "Cellule de refroidissement",
+      "said": "Y a du givre partout à l'intérieur, une épaisseur de glace sur les grilles, j'arrive plus à glisser les bacs.",
+      "sense": "givre"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "Le lait est tiède ce matin, mon yaourt aussi, la chambre est à douze degrés, j'ai peur pour la marchandise.",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Vitrine réfrigérée",
+      "said": "Mes pâtisseries commencent à ramollir, la crème tient plus, on dirait qu'elle refroidit plus du tout la vitrine.",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Ça tient plus au frais, la viande est tiède au toucher, le chef m'a dit d'appeler vite avant le service.",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Chambre froide négative",
+      "said": "Les glaces ont ramolli, tout a décongelé à moitié, c'est plus assez froid là-dedans, j'ai perdu des trucs.",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Saladette / table réfrigérée",
+      "said": "La porte ferme plus, faut la tenir avec le pied, elle reste entrebâillée tout le temps.",
+      "sense": "porte"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "Le joint de la porte pend, il est tout déchiré, ça laisse passer l'air, on sent le chaud qui rentre.",
+      "sense": "porte"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Quand je la claque, elle rebondit et se rouvre toute seule, la poignée est toute molle aussi.",
+      "sense": "porte"
+    },
+    {
+      "type": "Cellule de refroidissement",
+      "said": "Euh, c'est la porte, elle pend de travers, les charnières ont lâché je crois, elle joue complètement.",
+      "sense": "porte"
+    },
+    {
+      "type": "Groupe de condensation",
+      "said": "Ça fait un boucan du diable dehors, ça cogne et ça vibre, les voisins vont râler.",
+      "sense": "bruit"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Y a un grincement horrible quand elle tourne, on entend plus rien en cuisine, c'est insupportable.",
+      "sense": "bruit"
+    },
+    {
+      "type": "Hotte d'extraction",
+      "said": "Ça siffle et ça tremble au plafond, on dirait un avion qui décolle, je peux plus parler au téléphone en cuisine.",
+      "sense": "bruit"
+    },
+    {
+      "type": "Chambre froide négative",
+      "said": "Un bruit de ferraille régulier, tac tac tac, depuis hier soir, et ça fait trembler la cloison.",
+      "sense": "bruit"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Rien, il s'allume plus du tout, l'écran est noir, j'ai trente couverts à midi, faut venir.",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Groupe de condensation",
+      "said": "Ça disjoncte à chaque fois que je remets le courant, le tableau saute, j'ose plus y toucher.",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Fourneau / plaque",
+      "said": "Ça démarre pas, j'appuie, j'appuie, y a rien qui se passe, c'est complètement mort.",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Elle est morte cette nuit, plus de lumière, plus de ronron, plus rien, j'ai vérifié la prise.",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Mes poulets sortent tièdes, crus à l'intérieur, le four monte pas en température, j'ai dû tout remettre.",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Fourneau / plaque",
+      "said": "Mes casseroles mettent une heure à bouillir, la plaque est à peine chaude, j'en peux plus.",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "L'eau est froide à la sortie, on sent pas la vapeur, ça chauffe plus ce truc je crois.",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Il chauffe plus, mon pain cuit pas, la température affichée bouge pas depuis ce matin.",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Les verres ressortent pleins de traces blanches, les assiettes ont encore du gras, les clients se plaignent.",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Je dois tout repasser à la main, y a des bouts de sauce collés sur les assiettes même après le cycle.",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Ça nettoie plus bien, les couverts sont sales, on voit les restes de riz, c'est la honte.",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Ma vaisselle sort grasse et pas propre, le plongeur est obligé de frotter, ça sert à rien de le lancer.",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "L'eau reste au fond, ça vide pas, on ouvre le capot y a un bain tout gris.",
+      "sense": "vidange"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Y a de l'eau qui stagne dans le fond après la cuisson, ça part pas, ça sent mauvais.",
+      "sense": "vidange"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Ça se vide plus, après chaque cycle faut que j'écope à la main, j'en ai marre.",
+      "sense": "vidange"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Le bas du four est plein d'eau, ça descend pas du tout, j'ai peur que ça déborde.",
+      "sense": "vidange"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Mes glaçons sont tout petits, tout fins, on dirait des copeaux, ils fondent direct dans le verre au bar.",
+      "sense": "petits glaçons"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Ils sont creux les glaçons, y a un trou au milieu, et ils sont minuscules, mes clients disent rien mais bon.",
+      "sense": "petits glaçons"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Ça fait des petits cubes, la moitié du format d'avant, j'en ai pas assez pour le service du soir.",
+      "sense": "petits glaçons"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Les glaçons sortent minces comme des pastilles et cassés, c'est plus comme avant, ça tient pas dans les cocktails.",
+      "sense": "petits glaçons"
+    }
+  ]
+}

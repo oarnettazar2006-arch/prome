@@ -2,7 +2,6 @@
 // Plain counting, no AI model: it runs the same on the Mac and in the cloud.
 //
 // The counting itself is in learning/model.ts, shared with the exam of the lessons.
-// Optionally combined with similar past cases from a search engine (`similar`).
 // Date wall: only cases strictly before `before` are read.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,19 +14,12 @@ import type { Infos, PartCase, Settings } from "./learning/model.ts";
 export { symptomWords };
 export type { PartCase };
 
-/** A past case returned by a search engine: the part used, and the cosine distance (0 = identical). */
-export interface SimilarCase {
-  ref: string;
-  distance: number;
-}
-
 export interface RankInput {
   type: string;
   marque: string;
   symptome: string | null;
   /** Day of the proposal. Cases dated this day or later are never read. */
   before: string;
-  similar?: SimilarCase[];
   /** Past cases. Default: every finished breakdown of the dataset. */
   cases?: PartCase[];
   limit?: number;
@@ -41,7 +33,7 @@ export interface RankInput {
 
 export interface RankedPart {
   ref: string;
-  /** Relative weight, 0 to 2 (simple + search). Not shown to users. */
+  /** Relative weight, 0 to 1. Not shown to users. */
   score: number;
   /** Past cases of this type and brand where this part was used. */
   casSemblables: number;
@@ -53,10 +45,9 @@ export interface RankResult {
   ranked: RankedPart[];
   /** Past cases of this type and brand. */
   nbCas: number;
+  /** Every past case the count was learned from, all machines. */
+  nbLues: number;
 }
-
-/** Number of similar cases read from the search engine. */
-export const SIMILAR_K = 40;
 
 // ---------- cases from the dataset ----------
 
@@ -109,31 +100,13 @@ function modelFor(cases: PartCase[], before: string, settings: Settings): PartMo
   return m;
 }
 
-/** Part weights from similar cases: (1 - distance)^4, normalised. */
-function fromSimilar(similar: SimilarCase[]): Map<string, number> {
-  const out = new Map<string, number>();
-  let sum = 0;
-  for (const c of similar.slice(0, SIMILAR_K)) {
-    const w = Math.max(1 - c.distance, 0) ** 4;
-    out.set(c.ref, (out.get(c.ref) ?? 0) + w);
-    sum += w;
-  }
-  if (sum === 0) sum = 1;
-  for (const [ref, v] of out) out.set(ref, v / sum);
-  return out;
-}
-
-/**
- * Parts to check, best first. Empty when nothing similar was seen before `before`.
- * Without `similar`: counts and symptom words. With it: both added, as in the measured method.
- */
+/** Parts to check, best first. Empty when nothing was seen on this machine type and brand before `before`. */
 export function rankParts(input: RankInput): RankResult {
   const model = modelFor(input.cases ?? casesFromData(), input.before, input.settings ?? BASE);
   const nbCas = model.casesOf(input.type, input.marque);
+  const nbLues = model.size;
   const total = model.probabilities(input);
-  if (total.size === 0) return { ranked: [], nbCas };
-  if (input.similar && input.similar.length > 0)
-    for (const [ref, v] of fromSimilar(input.similar)) total.set(ref, (total.get(ref) ?? 0) + v);
+  if (total.size === 0) return { ranked: [], nbCas, nbLues };
   const limit = input.limit ?? 3;
   const list = model.best(input, total, limit);
   const first = input.first ?? [];
@@ -145,7 +118,7 @@ export function rankParts(input: RankInput): RankResult {
     casSemblables: model.casesWith(input.type, input.marque, ref),
     casAutresMarques: model.otherBrandCases(input.type, input.marque, ref),
   }));
-  return { ranked, nbCas };
+  return { ranked, nbCas, nbLues };
 }
 
 // ---------- machines of the dataset ----------

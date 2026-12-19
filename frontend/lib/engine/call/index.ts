@@ -1,16 +1,21 @@
-// One call, two engines. The Mac runs the models. Without it, rules compute the same form online.
+// One call, three readers: the models of the Mac, then Claude when the Mac does not answer, then plain rules.
 // Nothing is ever read from a recorded answer.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
-import type { AppelsResponse, Etape, Moteur, MoteurDetail, MoteurResponse, RegleLecon } from "../../api/types.ts";
+import type { AppelsResponse, Etape, Moteur, MoteurDetail, RegleLecon } from "../../api/types.ts";
+import { refusedInCall } from "../../harness/refusals.ts";
 import { withHumanSeverity } from "../learning/correction.ts";
+import { askModels } from "../readers.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
+import { readByClaude } from "./claude.ts";
 import { CallError } from "./errors.ts";
-import { healthAge, isMacReachable, placeOf, readByMac, transcribeOnMac } from "./mac.ts";
+import { placeOf, readByMac, transcribeOnMac } from "./mac.ts";
 import { matchClient, matchMachine } from "./match.ts";
+import { listen } from "./listen.ts";
 import { readByRules, type Heard } from "./rules.ts";
+import { isNamed } from "./shops.ts";
 import { editDistance, plain } from "./vocabulary.ts";
 
 export const MAX_TEXT = 2000;
@@ -76,17 +81,19 @@ export function buildAnswer(
     if (m?.question && (m.isChoice || !live)) questions.push(m.question);
   };
 
-  let client: Client | null = null;
-  if (heard.names.length > 0) {
-    const match = measured(etapes, "Clients", () => matchClient(heard.names, text), (m) => ({
-      detail: `${plural(m.near, "fiche proche", "fiches proches")} sur ${thousands(countClients())}`,
-      lignes: countClients(),
-    }));
-    client = match.found;
-    if (!client && !before?.clientId) ask(match);
-  } else if (!live) ask(matchClient([], text));
-  // A cell on screen changes only when another client is clearly named.
-  client ??= before?.clientId ? getClient(before.clientId) : null;
+  // A cell on screen changes only when another client is clearly named. The sender gives an id:
+  // it counts only if a word of that client's name is in the call, so an id alone reveals nothing.
+  const onScreen = before?.clientId ? getClient(before.clientId) : null;
+  const kept = onScreen && isNamed(onScreen, listen(text)) ? onScreen : null;
+
+  const search: Etape[] = [];
+  const match = measured(search, "Clients", () => matchClient(heard, text, live), (m) => ({
+    detail: `${plural(m.near, "fiche proche", "fiches proches")} sur ${thousands(countClients())}`,
+    lignes: countClients(),
+  }));
+  if (heard.names.length > 0 || match.near > 0) etapes.push(...search);
+  const client: Client | null = match.found ?? kept;
+  if (!client) ask(match);
 
   let machine: Machine | null = null;
   if (client) {
@@ -97,9 +104,10 @@ export function buildAnswer(
       lignes: getMachinesOfClient(id).length,
     }));
     const shown = before?.machineId ? getMachine(before.machineId) : null;
+    // Two machines said: which one is a question, now and at the end of the call.
     const stillFits =
       shown?.clientId === id &&
-      (heard.types.length === 0 || heard.types.includes(shown.type ?? "")) &&
+      (heard.types.length === 0 || (heard.types.length === 1 && heard.types[0] === shown.type)) &&
       (heard.brands.length === 0 || heard.brands.includes(shown.marque ?? ""));
     machine = match.found ?? (stillFits ? shown : null);
     if (!machine) ask(match);
@@ -122,7 +130,7 @@ export function buildAnswer(
     "Gravité",
     () => {
       const underContract = client?.sousContrat ?? false;
-      const proposed = proposeSeverity({ text, symptom, type, visitsIn12Months: visits, underContract });
+      const proposed = proposeSeverity({ text, symptom, type, typesSaid: heard.types, visitsIn12Months: visits, underContract });
       return withHumanSeverity(proposed, { type, symptom }, rules);
     },
     (g) => ({ detail: `${g.niveau}, ${plural(g.raisons.length, "raison")}` }),
@@ -140,6 +148,7 @@ export function buildAnswer(
     },
     gravite,
     questionsAPoser: questions,
+    ...(heard.model && { refus: refusedInCall(heard.model, client, match.near) }),
     etapes,
   };
 }
@@ -154,32 +163,18 @@ function steadySymptom(shown: string | null, now: string | null, text: string): 
 
 // ---------- engines ----------
 
-/** Who would fill the form of a call right now, in the same order as `read`. */
-export async function engineNow(): Promise<MoteurResponse> {
-  const macJoignable = await isMacReachable();
-  const moteurDetail: MoteurDetail = macJoignable ? "modele_local" : "regles";
-  return { moteur: await placeOf(moteurDetail), moteurDetail, macJoignable, verifieIlYaMs: healthAge() };
-}
-
-/** Who reads the text, in order: the Mac, then the rules. */
-async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; reader: MoteurDetail }> {
-  if (!live && (await isMacReachable())) {
-    const start = performance.now();
-    const heard = await readByMac(text);
-    if (heard) {
-      etapes.push({ source: "Fiche", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
-      return { heard, reader: "modele_local" };
-    }
-    // The Mac stopped during the call: the next reader takes over.
-  }
-  // O06 plugs the online model in here: after the Mac, before the rules.
+/** A finished call goes to a model first. While the caller talks: the rules only, in a few milliseconds. */
+async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; reader: MoteurDetail; askedClaude: boolean }> {
+  const models = { mac: readByMac, claude: readByClaude };
+  const asked = live ? null : await askModels(text, models, "Fiche", etapes);
+  if (asked?.answer) return { heard: asked.answer, reader: asked.reader, askedClaude: asked.askedClaude };
   const heard = measured(etapes, "Fiche", () => readByRules(text), () => ({ detail: "Règles, sans modèle" }));
-  return { heard, reader: "regles" };
+  return { heard, reader: "regles", askedClaude: asked?.askedClaude ?? false };
 }
 
 async function answer(text: string, options: CallOptions, transcribedOnMac: boolean, etapes: Etape[]): Promise<AppelsResponse> {
-  const { heard, reader } = await read(text, options.live ?? false, etapes);
-  const moteur = await placeOf(reader, transcribedOnMac);
+  const { heard, reader, askedClaude } = await read(text, options.live ?? false, etapes);
+  const moteur = await placeOf({ reader, askedClaude, transcribedOnMac });
   return buildAnswer({ moteur, moteurDetail: reader, text, heard }, options, etapes);
 }
 
@@ -192,7 +187,6 @@ export async function answerText(input: string, options: CallOptions = {}): Prom
 
 export async function answerAudio(audio: Uint8Array<ArrayBuffer>, options: CallOptions = {}): Promise<AppelsResponse> {
   if (audio.length === 0) throw new CallError("audio_illisible");
-  if (!(await isMacReachable())) throw new CallError("mac_injoignable");
   const start = performance.now();
   const heard = await transcribeOnMac(audio).catch((error: unknown) => {
     // The first seconds of a call may be silent: the form stays as it is.

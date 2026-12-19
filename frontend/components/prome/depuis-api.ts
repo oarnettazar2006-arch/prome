@@ -48,6 +48,6 @@ export function decisionDirectionDepuisApi(r: DecisionDirectionResponse): Decisi
     raison_du_refus: carte.raison_du_refus,
     regle_source: carte.regle_source,
     effet_mesure: carte.effet_mesure,
-    retient: `Décision notée. PROME suivra l'essai et comparera le résultat à l'estimation : environ ${milliers(effets.prudent.retours)} retours évités par an.`,
+    retient: `Décision prise sur cet écran : rien n'est encore commandé. Après l'essai, le résultat se compare à l'estimation, environ ${milliers(effets.prudent.retours)} retours évités par an.`,
   };
 }

@@ -33,26 +33,27 @@ Les jalons changent seulement avec l'accord des deux.
 
 ## Oscar · moteur
 
-### O00 · Mise en ligne sur Vercel · cédée à A · 14h30
-Bloquée par : - · Critère : démo 35 · Infos manquantes : adresse en ligne
-- [ ] Amdy : projet Vercel créé par la ligne de commande, première mise en ligne (étapes dans le Tableau)
+### O00 · Mise en ligne sur Vercel · cédée à A · en ligne depuis 12h49
+Bloquée par : - · Critère : démo 35 · Infos manquantes : jeton Vercel, pour la mise en ligne automatique
+- [x] Amdy : projet Vercel créé par la ligne de commande, première mise en ligne (https://prome-plum.vercel.app)
 - [ ] Oscar : jeton et identifiants du projet rangés dans les secrets GitHub, en privé
 - [ ] Chaque fusion sur `main` part en ligne par la CI
-- [ ] Adresse dans `AGENTS.md`, partie 11, puis `node scripts/prod.mjs`
+- [x] Adresse dans `AGENTS.md`, partie 11, puis `node scripts/prod.mjs`
 
 ### O01 · Données préparées et client de l'API · fini · 12h30
 Bloquée par : - · Critère : démo 35 · Infos manquantes : -
 - [x] Script qui lit `data/`, retire les 326 doublons et réunit Paris et Lyon
 - [x] Petits fichiers pour l'app : clients, machines, visites, pièces, stocks, techniciens
-- [ ] Une fonction par route de `docs/API.md`, avec les fausses données si `NEXT_PUBLIC_USE_MOCKS=1` (après A02)
+- [x] Les routes prêtes à l'emploi côté écran : faites dans O17 (`frontend/lib/client/`)
 - [x] Types de l'API (`frontend/lib/api/types.ts`) et lecture typée (`frontend/lib/data/index.ts`), testées par `npm --prefix frontend run test:data`
 
 ### O02 · Essai des modèles locaux · fini
 Mesuré le 19.12 entre 11h46 et 11h53 sur le Mac d'Oscar (M4, 16 Go).
 - [x] Transcription d'un appel de 18 s, avec du bruit : 1,5 s (Whisper large-v3-turbo)
 - [x] Fiche remplie par `ministral-3` 3b : 3 s, machine et marque justes dans 10 appels écrits sur 10. Le 8b était plus lent et moins juste : écarté
-- [x] Cas semblables avec bge-m3 et ChromaDB : 62 % de bonne pièce dans les 3, contre 60 % par le calcul simple
-- [ ] Même essai avec de vraies voix dans l'amphi (Amdy)
+- [x] Cas semblables avec bge-m3 et ChromaDB : 62 % de bonne pièce dans les 3, contre 60 % par le calcul simple du matin. Depuis la boucle (O07), plus de gain net : ils servent à retrouver des pannes dites autrement (O14)
+- [x] Vraie voix d'Oscar : 3 appels sur 3 justes, 3 s chacun, dont un de loin
+- [ ] Même essai dans l'amphi, avec d'autres voix (Amdy)
 
 ### O03 · Appel, fiche et gravité, sur le Mac ou en ligne · fini · 13h15
 Bloquée par : O01 · Critère : démo 35 · Infos manquantes : -
@@ -61,7 +62,7 @@ Bloquée par : O01 · Critère : démo 35 · Infos manquantes : -
 - [x] Client et machine retrouvés, case vide et question si doute
 - [x] Gravité avec ses raisons, d'après la procédure de Brévane
 - [x] Fiche qui se remplit pendant l'appel (`enCours`), étapes mesurées (`etapes`)
-- [ ] Essai avec de vraies voix dans l'amphi (Amdy)
+- [ ] Essai dans l'amphi, avec d'autres voix (Amdy)
 
 ### O04 · Propositions : pièces, endroit, technicien · fini · 14h00
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
@@ -74,13 +75,15 @@ Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
 - [x] Qui est venu, pour quoi, ce qui a été changé
 - [x] Une seule demande : l'information qui manque le plus
 
-### O06 · Tunnel, secours Claude et voyant · à faire · 14h15
-Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : clé Anthropic posée par Oscar
-- [ ] Le site passe par le Mac s'il répond, sinon par Claude, sinon par des règles simples
-- [ ] Tunnel à adresse fixe, secret partagé, une seule porte exposée
-- [ ] Voyant toujours vrai : « Mac » ou « Cloud »
-- [ ] Dépense comptée et plafonnée
-- [ ] Essai sans Internet, par un réseau local
+### O06 · Tunnel, secours Claude et voyant · fini · 14h15
+Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : quatre variables à poser sur Vercel (`mac/README.md`)
+- [x] Le site passe par le Mac s'il répond, sinon par Claude, sinon par des règles simples
+- [x] Tunnel à adresse fixe, secret partagé, une seule porte exposée
+- [x] Voyant toujours vrai : « Mac » ou « Cloud », et qui a lu le texte
+- [x] Dépense comptée et plafonnée
+- [x] Dossiers acceptés partagés avec le téléphone, et Mac réservé à la scène
+- [x] Essai sans Internet sur une seule machine, par l'adresse du réseau local
+- [ ] Le même essai avec l'ordinateur d'Amdy
 
 ### O07 · Boucle d'apprentissage et journal · fini · 14h45
 Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : -
@@ -90,9 +93,10 @@ Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : 
 - [x] Courbe sur 24 mois
 - [x] Prome cherche seul sur l'année 1, une leçon gardée sert aux propositions
 
-### O08 · Relecture et sécurité · à faire · 16h00
-Bloquée par : O03, O06, O07 · Critère : code 10 · Infos manquantes : -
-- [ ] Un agent neuf relit l'appel et la boucle et cherche les erreurs
+### O08 · Relecture et sécurité · en cours · 16h00
+Bloquée par : - · Critère : code 10 · Infos manquantes : -
+- [x] Un agent neuf pour chaque gros morceau : la boucle, l'appel, le tunnel. Défauts corrigés, attaques rejouées
+- [ ] Un dernier agent neuf relit l'ensemble
 - [ ] Fiche 10 du skill `kaoly`
 
 ### O09 · Décision de la présidente · fini · 13h30
@@ -109,18 +113,53 @@ Bloquée par : O05 · Critère : créativité 25 · Infos manquantes : -
 Demandée par Amdy (A), acceptée par Oscar à 12h10 · Critère : valeur 30 · Infos manquantes : -
 - [x] `options` dans `POST /api/propositions` : pièce à bord, habitude, niveau, une seule conseillée
 - [x] Mêmes filtres que le conseillé, une carte par personne, jamais de taux ni de mot de réussite
-- [ ] Duo : plus tard. `etapes` : le type `Etape` n'est pas sur `main` (O03)
+- [x] `etapes` dans cette route (O14)
+- [ ] Duo : plus tard, aucune donnée ne dit si cela marche
 
 ### O12 · Compte rendu dicté · fini · 14h00
 Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : -
 - [x] Une phrase du technicien devient un compte rendu, qu'il valide (`POST /api/comptes-rendus`, `statut: a_valider`)
 - [x] La pièce retrouvée par la machine, la durée comprise, rien d'inventé : chaque mot du modèle se retrouve dans la dictée, sinon `null`
 
-### O13 · Essai complet de la scène · à faire · 15h00
-Bloquée par : O03, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
+### O13 · Essai complet de la scène · fini · 15h00
+Bloquée par : - · Critère : démo 35, code 10 · Infos manquantes : -
 - [x] Une commande joue toute la scène, en local ou en ligne : `npm --prefix frontend run scene -- --url <adresse>`
 - [x] Les tests du moteur tournent dans la CI
-- [ ] La scène passe en entier, avec le Mac puis sans lui
+- [x] La scène passe en entier, avec le Mac puis sans lui : 14 étapes et 13 étapes
+
+### O14 · Pannes semblables dans les propositions · fini · 14h30
+Bloquée par : O06, O07 · Critère : créativité 25, démo 35 · Infos manquantes : -
+- [x] Le Mac retrouve les pannes passées par le sens, des règles vérifient. Sans lui, les règles travaillent seules
+- [x] 3 pannes montrées avec leur source, sans note, sans changer les 3 pièces
+- [x] Mesuré sur 40 phrases écrites à l'aveugle : 37 avec le Mac et les règles, 35 avec les règles seules, 30 avec le Mac seul
+- [x] `etapes` et limite de débit sur les routes de calcul
+
+### O15 · L'appel solide · fini · 14h00
+Bloquée par : O03 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] Une question plutôt qu'un mauvais client : nom entier, ville connue ou non, machine nommée
+- [x] Gravité : températures, négations, simples questions, danger et blessés
+- [x] Un texte piégé ne bloque plus l'app
+- [x] 40 phrases écrites avant le code, et tout le fichier clients, passés dans les tests
+- [ ] Essai dans l'amphi, avec d'autres voix (Amdy)
+
+### O16 · Le harness : ce qui entoure le modèle · fini · 14h30
+Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
+- [x] Les outils : une liste, les lignes comptées, les outils prévus jamais présentés comme branchés
+- [x] Les droits : chaque route demande avant d'agir, un test échoue si une route sort de la liste
+- [x] Les contrôles : chacun relié à sa fonction et à son test
+- [x] L'examen permanent : 60 cas écrits à la main, dans la CI et dans `GET /api/harness`, échecs compris
+- [x] Les refus visibles dans l'appel (`refus[]`) : ce que le modèle proposait, et pourquoi le code l'a écarté
+- [x] Les trois défauts trouvés par l'examen, corrigés sans changer une réponse attendue : durées soustraites, machine qui lâche, pièce manquante à commander
+- [x] Les refus visibles dans le compte rendu, et chaque ligne sur Claude, le Mac et les dossiers reliée à son test
+
+### O17 · Du micro à la fiche, prêt à afficher · fini · 14h20
+Bloquée par : O03, O04, O05, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] `useAppel` : micro, envoi toutes les 3 s, raccroché, propositions (`docs/CLIENT.md`)
+- [x] Sans le Mac, même au milieu de l'appel : le micro du navigateur prend le relais, ou un texte tapé
+- [x] `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`
+- [x] L'écoute s'arrête seule avant la limite du Mac (45 s, 2 min pour la scène), et dit pourquoi
+- [x] Essayé dans Chrome avec une voix de synthèse, puis avec trois vrais appels enregistrés d'Oscar : 3 sur 3
+- [ ] Reconnaissance vocale de Chrome et iPhone : à essayer à la main
 
 ## Amdy · interface et récit
 
@@ -133,15 +172,18 @@ Bloquée par : - · Critère : démo 35 · Infos manquantes : -
 Bloquée par : `docs/API.md` v1 · Critère : démo 35 · Infos manquantes : -
 - [x] Appel, propositions, brief et direction, copiés du moteur, sur Crêpes & Co (`EQ-242112`)
 
-### A03 · Écran Appel · à faire · 13h15
+### A03 · Écran Appel · fini · 15h00
 Bloquée par : A01, A02 · Critère : démo 35 · Infos manquantes : -
-- [ ] Micro, texte qui s'écrit, fiche qui se remplit, gravité et raisons
-- [ ] Voyant « Mac » ou « Cloud »
+- [x] Micro, texte qui s'écrit, fiche qui se remplit, gravité et raisons (`useAppel`)
+- [x] Quand Prome doute : une question en grand, et la réponse relance le calcul
+- [x] Qui écoute et qui lit l'appel, dit à l'écran
+- [x] Champ de texte et deux appels d'exemple, lus par le vrai moteur
 
-### A04 · Écran Planning · à faire · 14h00
+### A04 · Écran Planning · fini · 15h00
 Bloquée par : A03 · Critère : valeur 30 · Infos manquantes : -
-- [ ] 3 pièces, où elles sont, technicien proposé
-- [ ] Accepter ou corriger en un geste
+- [x] 3 pièces, où elles sont, 3 techniciens au choix (dans l'écran Appel)
+- [x] Accepter en un geste : le dossier part vers la page du technicien
+- [x] Corriger une pièce : la règle est testée tout de suite sur les pannes passées
 
 ### A05 · Écran Camion, sur téléphone · à faire · 14h45
 Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -
@@ -153,11 +195,27 @@ Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
 - [x] Le journal et la courbe lisent le moteur, en tableau
 - [ ] Dessin de la courbe
 
+### A07 · Nouveau design des écrans · fini · 14h35
+Bloquée par : A01 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] Écrans blancs, rail, logo animé, pictogrammes et orbe (`DESIGN.md`)
+- [x] Raisonnement de Prome, étape par étape, à côté de chaque décision
+- [x] Images de démonstration générées par IA, dites à l'écran
+
+### A08 · Écran « Sous le capot » · fini · 14h50
+Bloquée par : O16, A07 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
+- [x] `/capot` : l'examen refait à chaque ouverture, les droits, les contrôles et les outils
+- [x] Un outil prévu est gris et dit « Prévu »
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
 - [ ] Contrat d'une page avec un prix et sa justification
 - [ ] Cases « à mesurer » de `PROJET.md`
+
+### X05 · Phrases et chiffres corrigés · fini · 15h00
+Bloquée par : - · Critère : valeur 30 · Infos manquantes : -
+- [x] Les phrases signalées par Oscar à 14h32 et 14h37 : machine jamais vue, pompe de vidange, type de pièce
+- [x] Après un clic, l'écran ne dit plus qu'une décision est enregistrée
 
 ### X02 · README et schéma des agents IA · à faire · 16h15
 Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -

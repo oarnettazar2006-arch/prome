@@ -27,6 +27,10 @@ export interface MoteurResponse {
   moteur: Moteur;
   moteurDetail?: MoteurDetail;
   macJoignable: boolean;
+  /** The Mac works, but for the stage computer only. */
+  macOccupe?: boolean;
+  /** Seconds of voice the Mac accepts from this caller: more for the stage computer. */
+  voixMaxS?: number;
   /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
   verifieIlYaMs?: number;
 }
@@ -71,6 +75,15 @@ export interface Fiche {
   machine: FicheMachine | null;
   symptome: string | null;
 }
+/** One answer of a model that the code did not keep. */
+export interface Refus {
+  /** The first four in a call, the last three in a report. */
+  champ: "client" | "machine" | "marque" | "symptome" | "resultat" | "cause" | "texte";
+  /** What the model had written: 60 characters at most, without tags nor links. */
+  propose: string;
+  /** One short French sentence, ready to display. */
+  raison: string;
+}
 export interface GraviteProposee {
   niveau: Gravite;
   raisons: string[];
@@ -86,6 +99,8 @@ export interface AppelsResponse {
   gravite: GraviteProposee;
   /** One question for each empty cell. During the call, only the questions that offer a choice. */
   questionsAPoser: string[];
+  /** What the model proposed and the code dropped. Empty: everything was kept. Absent: no model read this call. */
+  refus?: Refus[];
   /** What was read to answer, in order. */
   etapes: Etape[];
 }
@@ -94,6 +109,8 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
+  /** `transcription` of `POST /api/appels`, 2 000 characters at most. Only read to find similar breakdowns when `fiche.symptome` is empty. */
+  transcription?: string;
   /** Lessons drawn from corrections. Only `regle` is read: the verdict is computed again. */
   lecons?: Lecon[];
   /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
@@ -180,6 +197,23 @@ export interface PropositionsResponse {
   leconsAppliquees: LeconAppliquee[];
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
+  /** Who found `pannesSemblables`: the Mac by meaning ("modele_local"), or the words of the client ("regles"). */
+  moteurDetail?: MoteurDetail;
+  /** Past breakdowns that sound like what the caller says, 3 at most, closest first. Shown as facts: they do not change `pieces`. */
+  pannesSemblables?: PanneSemblable[];
+  /** What was read to answer, in order. Same format as `POST /api/appels`. */
+  etapes?: Etape[];
+}
+/** One breakdown of the past, settled by changing a part. */
+export interface PanneSemblable {
+  /** Visit number in the dataset. */
+  visite: string;
+  date: string;
+  machine: FicheMachine;
+  /** The words of that client, as they were written down. */
+  motsDuClient: string;
+  /** The part that settled it. `poseeLe`: the same day, or the day of the return visit when it had to be ordered. */
+  piece: { ref: string; libelle: string; poseeLe: string };
 }
 export interface LeconAppliquee {
   id: string;
@@ -256,6 +290,46 @@ export interface BriefResponse {
   aDemander: BriefADemander | null;
   /** At most 60 words, built from the facts without any AI model. */
   texteALire: string;
+}
+
+// ---------- GET and POST /api/dossiers ----------
+
+/** What the planner accepted. Every id must exist in the dataset. */
+export interface DossierRequest {
+  machineId: string;
+  /** "YYYY-MM-DD". One file per machine and day: accepting again replaces it. */
+  date: string;
+  creneau?: string | null;
+  symptome?: string | null;
+  gravite?: Gravite | null;
+  /** Employee number, for example "E073". */
+  technicien?: string | null;
+  /** Part references, 3 at most. */
+  pieces?: string[];
+}
+export interface Dossier {
+  machine: FicheMachine;
+  client: FicheClient | null;
+  date: string;
+  creneau: string | null;
+  symptome: string | null;
+  gravite: Gravite | null;
+  technicien: { matricule: string; prenom: string } | null;
+  pieces: { ref: string; libelle: string }[];
+  /** ISO date and time. */
+  accepteLe: string;
+  /** Opens the technician screen on this machine, with or without the Mac. */
+  lien: string;
+}
+export interface DossiersResponse {
+  /** Always "mac": the files live there. Without it, the route answers 503 `mac_injoignable`. */
+  moteur: "mac";
+  /** Newest first. One file after a POST. */
+  dossiers: Dossier[];
+}
+/** The body of the 503. `lien` is `null` when the request names no machine and date. */
+export interface DossiersIndisponibles extends ApiError {
+  lien: string | null;
 }
 
 // ---------- POST /api/decisions ----------
@@ -456,6 +530,62 @@ export interface DecisionDirectionResponse {
   limites: string[];
 }
 
+// ---------- GET /api/harness ----------
+
+/** One tool of the company. `branche`: read today, from the files of the event. `prevu`: not connected, nothing is read. */
+export interface OutilHarness {
+  id: string;
+  nom: string;
+  /** The system it comes from at Brévane, and the file read today. */
+  systeme: string;
+  etat: "branche" | "prevu";
+  droit: "lecture";
+  /** Rows counted now. `null`: not a table, or not connected. */
+  lignes: number | null;
+  usage: string;
+}
+/** `seul`: Prome does it. `humain`: only a person decides. `jamais`: no route can do it. */
+export type NiveauDroit = "seul" | "humain" | "jamais";
+export interface DroitHarness {
+  action: string;
+  niveau: NiveauDroit;
+  raison: string;
+}
+export interface ControleHarness {
+  id: string;
+  nom: string;
+  empeche: string;
+}
+export interface EchecExamen {
+  id: string;
+  famille: string;
+  /** The words of the case. */
+  dit: string;
+  /** What was expected, and what came back. */
+  ecart: string;
+}
+/** The standing exam, sat again at each request. */
+export interface ExamenHarness {
+  /** ISO date and time. */
+  faitLe: string;
+  dureeMs: number;
+  cas: number;
+  justes: number;
+  /** Calls where a client was given although it is another one, or nobody can tell. */
+  mauvaisClients: number;
+  /** Parts in a report that were not changed nor ordered, or are not in the catalogue. */
+  piecesInventees: number;
+  familles: { nom: string; cas: number; justes: number }[];
+  /** Every case that failed. */
+  echecs?: EchecExamen[];
+}
+export interface HarnessResponse {
+  outils: OutilHarness[];
+  droits: DroitHarness[];
+  controles: ControleHarness[];
+  examen: ExamenHarness;
+}
+
 // ---------- POST /api/comptes-rendus ----------
 
 export type ResultatCompteRendu = "resolu" | "piece_a_commander" | "non_resolu" | "devis_a_faire";
@@ -509,5 +639,7 @@ export interface ComptesRendusResponse {
   compteRendu: CompteRendu;
   /** Orders hidden in the dictation, ignored. Empty most of the time. */
   signalements: string[];
+  /** What the model proposed and the code dropped. Empty: everything was kept. Absent: no model read this dictation. */
+  refus?: Refus[];
   etapes: Etape[];
 }
