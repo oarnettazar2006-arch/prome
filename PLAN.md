@@ -344,6 +344,11 @@ Bloquée par : X07 · Critère : démo 35 · Infos manquantes : -
 - [x] Le code ouvre `/appel` : chacun joue un vrai calcul sur son téléphone (proposé par Oscar, choisi par Amdy)
 - [x] Le texte sous le code, la notice et le PDF suivent
 
+### X11 · README : la journée du technicien est calculée en direct · fini · 17h15
+Bloquée par : O22 · Critère : démo 35 · Infos manquantes : -
+- [x] Étape 2 de « Try it » : le lien ouvre `/tournee`, la page que « Send Charlotte » ouvre vraiment
+- [x] « Real or simulated » : ce qui est calculé, ce qui reste sur le téléphone, et le premier écran dit comme exemple enregistré
+
 ### X03 · Démo en images et soumission · en cours · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
 - [x] Page de démo en images, `docs/captures/README.md`, à la place de la vidéo (choix d'Amdy, 16h13)
