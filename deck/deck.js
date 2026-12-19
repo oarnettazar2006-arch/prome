@@ -1,13 +1,12 @@
 /* Deck Prome, finale du 19.12.2026. Moteur repris du skill deck-oscar : une timeline GSAP par slide, un clic par étape.
    Touches : voir LISEZMOI.md. ?shot=1 : chaque slide à son état final. ?lang=fr : français. */
 
-/* ===== PRIX, fixé par Oscar le 19.12. Vide = rien ne s'affiche. ===== */
+/* ===== PRIX, le même que docs/CONTRAT.md et le devis. Vide = rien ne s'affiche. ===== */
 const A_REMPLIR = {
-  prixEssai: { fr: '200 €', en: '€200' },   // 4 semaines : 10 camions x 20 €, pièces en plus
+  prixEssai: { fr: '1\u00a0000\u00a0€', en: '€1,000' },   // 4 semaines, 10 camions, installation comprise, pièces en plus
   prixMois:  { fr: '20 €', en: '€20' },     // ensuite, par camion et par mois. 44 camions de Paris : 880 € par mois, 10 560 € par an
   raison:    { fr: '62 visites de plus par an suffisent à le payer, sur environ 300 créneaux libérés. Estimé, pour 44 camions.',
                en: '62 extra visits a year pay for it, out of about 300 freed slots. Estimated, for 44 vans.' },
-  coutHoraire: null,                        // 26.5 ajoute « about €13,800 in wages » sous les 520 heures. Laissé dans les notes : un chiffre de moins à l'écran
 };
 /* Les quatre fuites, du 01.12.2025 au 30.11.2026, aux tarifs de Brévane. LE SEUL ENDROIT où changer ces montants : le total se calcule. */
 const FUITES = [
@@ -17,17 +16,25 @@ const FUITES = [
   { m: 96310, en: 'work done, never invoiced', fr: 'de travail fait, jamais facturé' },     // 472 visites
 ];   // total 806 596. Les deux premières : 591 428, soit 73 %. Une seule cause : revenir
 const HEURES = 520;                 // 300 retours x 104,4 min / 60 = 522 h, estimé (calculs/calcul_retours.py)
+const JOURS = Math.round(HEURES / 7); // 74 jours de 7 h, soit 15 semaines de 35 h
+/* Ce que Prome coûte, ce qui revient. Source : docs/CHIFFRES.md, parties 1, 2 et 4. Un billet = 100 €. LE SEUL ENDROIT où changer ces montants. */
+const CAISSE = [
+  { m: 10560, pal: 'acier', x: 120 },   // 44 camions x 20 € x 12 mois
+  { m: 9931, pal: 'acier', x: 385 },    // 484 pièces pour 44 camions
+  { m: 51300, pal: 'vert', x: 720 },    // 300 créneaux x 171 €, si tous sont remplis. Estimé
+  { m: 61211, pal: 'vert', x: 985 },    // 293 visites encore facturables au 01.12.2026 : GET /api/pertes, aFaireLundi
+];
 const APP = 'https://prome-plum.vercel.app/appel';
 
 /* ===== TOUS LES TEXTES ===== */
 const TEXTES = {
 fr: {
-  nav1: 'Le problème', nav2: 'Prome', nav3: 'La démo', nav4: 'Pourquoi acheter', nav5: 'Le contrat',
+  nav1: 'Le problème', nav2: 'Prome', nav3: 'La démo', navB: 'La boucle', nav4: 'Ce qui vous revient', nav5: 'Le contrat', nav6: 'Vos questions', 's6.kaoly': 'Conçu pour Kaoly',
   's1.b1': 'Il vous faut 1 million', 's1.b2': 'd\u2019euros de plus par an.',
   's1.srcB': 'Comité de direction de Brévane, 19 novembre 2026 : environ 1 M€ de résultat par an de mieux.',
-  's1.legA': 'Chaque point est un camion qui revient chez un client.', 's1.legB': 'par an s\u2019échappent, à vos propres prix',
+  's1.legA': 'Chaque billet est un camion qui revient : environ 106 €.', 's1.legB': 'par an s\u2019échappent, à vos propres prix',
   's1.c1': 'Les trois quarts ont une seule cause :', 's1.c2': 'revenir.',
-  's1.srcA': 'Un point : un retour, son déplacement et sa main-d\u2019œuvre offerte sous contrat. Fichiers et tarifs de Brévane, 01.12.2025 au 30.11.2026. Ce qui s\u2019échappe, pas ce que Prome promet.',
+  's1.srcA': 'Un billet : un retour, son déplacement et sa main-d\u2019œuvre offerte sous contrat. Fichiers et tarifs de Brévane, 01.12.2025 au 30.11.2026. Ce qui s\u2019échappe, pas ce que Prome promet.',
   's1.cite': '« Je n\u2019ai pas de chiffre pour chacune. »', 's1.qui': 'Le directeur financier de Brévane, sur les causes',
   's1.voici': 'Maintenant, vous en avez un.',
   's1.titre': 'Tout commence par une machine à glaçons',
@@ -37,30 +44,37 @@ fr: {
   's2.slogan': 'On n\u2019y revient pas.', 's2.lu': 'Ce qu\u2019un technicien apprend, le suivant le sait.',
   's3.bandeau': 'Service client et planning', 's3.titre': 'Un client appelle.', 's3.bouton': 'Ouvrir Prome',
   's3.secours': 'Capture réelle de l\u2019application, 19.12.2026 à 14h45. Données d\u2019exemple. Portrait et photo générés par IA.',
-  's4.titre': 'Ce que Prome y change',
-  's4.auj': 'Aujourd\u2019hui. Estimé, simulation sur l\u2019année passée', 's4.env': 'Environ', 's4.heuresN': '520', 's4.heures': 'heures',
-  's4.quoi': 'de route et de travail en moins, par an',
-  's4.effetN': '300', 's4.effet': 'retours évités par an, environ. Un retour prend 104 minutes, trajet compris.',
-  's4.achatN': '9 931 €', 's4.achat': 'de pièces, pour 44 camions.',
-  's4.euros': v => `, soit environ ${v} de salaires`,
-  's4.ensuite': 'Ensuite. Prévu, pas encore en service',
-  's4.n1': 'Reproposer les contrats échus', 's4.n1d': 'Prome signale les clients qui appellent encore sans contrat.',
-  's4.n2': 'Facturer le travail déjà fait', 's4.n2d': 'Prome signale les visites terminées sans facture.',
+  'sb.titre': 'Un cerveau nourri par chaque réparation',
+  'sb.e1': 'Prome propose trois pièces', 'sb.e2': 'Une personne décide', 'sb.e3': 'Le technicien raconte', 'sb.e4': 'Prome teste la leçon',
+  'sb.idees': '14 idées testées sur votre passé. Une gardée.',
+  'sb.mesure': 'Sur 100 pannes, la pièce posée était dans ses trois propositions',
+  'sb.n1': 'fois, son premier mois', 'sb.n2': 'fois, après un an de réparations', 'sb.n3': 'fois, avec une leçon trouvée seul',
+  'sb.src': 'Rejoué sur l\u2019historique de Brévane. 22 : décembre 2024, 252 pannes. 57 et 71 : 3 865 pannes de l\u2019année suivante, jamais vues pendant l\u2019apprentissage.',
+  's4.titre': 'Ce qui vous revient',
+  's4.env': 'Environ', 's4.heures': 'heures',
+  's4.quoi': 'de route et de travail rendues chaque année',
+  's4.effetN': '300', 's4.effet': 'retours évités par an, environ', 's4.dureeN': '104', 's4.duree': 'minutes par retour, trajet compris',
+  's4.lecture': '15 semaines de travail d\u2019un technicien. Un carré : un jour.',
+  's4.srcT': 'Estimé : simulation sur les visites de Paris, du 01.12.2025 au 30.11.2026. 520 heures, en journées de 7 heures.',
+  's4.paye': 'Vous payez', 's4.recoit': 'Cela peut rapporter',
+  's4.P': [['', 'Prome pour 44 camions, chaque année'], ['', 'de pièces pour les camions, la première année'], ['jusqu\u2019à', 'par an, si chaque créneau libéré est rempli. Estimé'], ['', '293 visites finies, encore à facturer. Une partie partirait de toute façon']],
+  's4.rappel': '+ 520 heures', 's4.rappelD': '15 semaines de technicien par an',
+  's4.srcA': 'Un billet : 100 €, hors taxes. L\u2019essai à 1 000 € s\u2019ajoute. Créneaux : 300 x 171 €, la visite la moins chère à Paris. Visites à facturer : liste de Prome au 01.12.2026.',
   's4.essai': 'Essayez 4 semaines, sur 10 camions',
   's5.titre': 'L\u2019essai : 4 semaines, 10 camions', 's5.parties': 'Entre Brévane Froid & Cuisine et Prome',
   's5.recoit': 'Ce que Brévane reçoit', 's5.regles': 'Nos règles',
   's5.L1': ['La fiche et la gravité, proposées à chaque appel', 'Trois pièces probables, et où elles sont', 'Le brief du technicien, avant sa visite', 'Le compte rendu, à partir d\u2019une phrase dictée'],
-  's5.L2': ['Prome lit vos fichiers, il n\u2019y écrit rien', 'Prome propose, une personne valide', 'Aucune note sur un technicien', 'À la fin, on compte les retours ensemble'],
-  's5.prixEssai': 'L\u2019essai de 4 semaines, pièces en plus', 's5.prixMois': 'Ensuite, par camion et par mois',
+  's5.L2': ['Prome lit vos fichiers, il n\u2019y écrit rien', 'Prome propose, une personne valide', 'Aucune note sur un technicien', 'À la fin, on compte les pièces qui étaient à bord'],
+  's5.prixEssai': 'L\u2019essai : installation comprise, pièces en plus', 's5.prixMois': 'Ensuite, par camion et par mois',
   's5.pourB': 'Pour Brévane', 's5.pourP': 'Pour Prome, Oscar Arnett-Azar et Amdy Bouviala',
 },
 en: {
-  nav1: 'The problem', nav2: 'Prome', nav3: 'The demo', nav4: 'Why buy', nav5: 'The contract',
+  nav1: 'The problem', nav2: 'Prome', nav3: 'The demo', navB: 'The loop', nav4: 'What you get back', nav5: 'The contract', nav6: 'Your questions', 's6.kaoly': 'Built for Kaoly',
   's1.b1': 'Your board needs', 's1.b2': '€1 million more a year.',
   's1.srcB': 'Brévane management committee, 19 November 2026: about €1 million a year of better results.',
-  's1.legA': 'Every dot is a van going back to a customer.', 's1.legB': 'a year is leaking, at your own prices',
+  's1.legA': 'Every note is a van going back: about €106.', 's1.legB': 'a year is leaking, at your own prices',
   's1.c1': 'Three quarters of it has one cause:', 's1.c2': 'going back.',
-  's1.srcA': 'One dot: one return visit, its travel and the labour given free under contract. Brévane\u2019s own files and rates, 1 Dec 2025 to 30 Nov 2026. What leaks, not what Prome promises.',
+  's1.srcA': 'One note: one return visit, its travel and the labour given free under contract. Brévane\u2019s own files and rates, 1 Dec 2025 to 30 Nov 2026. What leaks, not what Prome promises.',
   's1.cite': '\u201cI don\u2019t have a figure for each.\u201d', 's1.qui': 'Brévane\u2019s CFO, on the causes',
   's1.voici': 'Now you have one.',
   's1.titre': 'It starts with one ice machine',
@@ -70,21 +84,28 @@ en: {
   's2.slogan': 'No going back.', 's2.lu': 'What one technician learns, the next one knows.',
   's3.bandeau': 'Customer service and planning', 's3.titre': 'A customer calls.', 's3.bouton': 'Open Prome',
   's3.secours': 'Real screenshot of the app, 19 December 2026, 2:45 pm. Example data. Portrait and photo are AI-generated.',
-  's4.titre': 'What Prome does about it',
-  's4.auj': 'Today. Estimated, simulated on last year', 's4.env': 'About', 's4.heuresN': '520', 's4.heures': 'hours',
-  's4.quoi': 'of driving and work saved a year',
-  's4.effetN': '300', 's4.effet': 'return visits avoided a year, roughly. Each one takes 104 minutes, travel included.',
-  's4.achatN': '€9,931', 's4.achat': 'of parts, for 44 vans.',
-  's4.euros': v => `, or about ${v} in wages`,
-  's4.ensuite': 'Next. Planned, not live yet',
-  's4.n1': 'Offer the lapsed contracts again', 's4.n1d': 'Prome flags the customers who still call without one.',
-  's4.n2': 'Invoice the work already done', 's4.n2d': 'Prome flags the completed visits with no invoice.',
+  'sb.titre': 'A brain fed by every repair',
+  'sb.e1': 'Prome suggests three parts', 'sb.e2': 'A person decides', 'sb.e3': 'The technician reports', 'sb.e4': 'Prome tests the lesson',
+  'sb.idees': '14 ideas tested on your past. One kept.',
+  'sb.mesure': 'Out of 100 failures, the part fitted was one of its three suggestions',
+  'sb.n1': 'times, in its first month', 'sb.n2': 'times, after one year of repairs', 'sb.n3': 'times, with a lesson it found by itself',
+  'sb.src': 'Replayed on Brévane\u2019s own history. 22: December 2024, 252 failures. 57 and 71: 3,865 failures from the following year, never seen while learning.',
+  's4.titre': 'What you get back',
+  's4.env': 'About', 's4.heures': 'hours',
+  's4.quoi': 'of driving and work, given back every year',
+  's4.effetN': '300', 's4.effet': 'return visits avoided a year, roughly', 's4.dureeN': '104', 's4.duree': 'minutes for each one, travel included',
+  's4.lecture': '15 weeks of a technician\u2019s work. One square: one day.',
+  's4.srcT': 'Estimated: simulated on the Paris visits, 1 Dec 2025 to 30 Nov 2026. 520 hours, in 7-hour days.',
+  's4.paye': 'You pay', 's4.recoit': 'It can bring back',
+  's4.P': [['', 'Prome for 44 vans, every year'], ['', 'of parts for the vans, the first year'], ['up to', 'a year, if every freed slot is filled. Estimated'], ['', '293 finished visits, still to invoice. Some would go out anyway']],
+  's4.rappel': '+ 520 hours', 's4.rappelD': '15 technician weeks, every year',
+  's4.srcA': 'One note: €100, before tax. The €1,000 trial comes on top. Slots: 300 x €171, the lowest price of a visit in Paris. Visits to invoice: listed by Prome on 1 Dec 2026.',
   's4.essai': 'Try it for 4 weeks, on 10 vans',
   's5.titre': 'The trial: 4 weeks, 10 vans', 's5.parties': 'Between Brévane Froid & Cuisine and Prome',
   's5.recoit': 'What Brévane gets', 's5.regles': 'Our rules',
   's5.L1': ['Job sheet and urgency, suggested on every call', 'Three likely parts, and where they are', 'The technician\u2019s brief, before the visit', 'The report, from one dictated sentence'],
-  's5.L2': ['Prome reads your files and writes nothing in them', 'Prome suggests, a person approves', 'No technician is ever scored', 'At the end, we count return visits together'],
-  's5.prixEssai': 'The 4-week trial, parts not included', 's5.prixMois': 'Then, per van and per month',
+  's5.L2': ['Prome reads your files and writes nothing in them', 'Prome suggests, a person approves', 'No technician is ever scored', 'At the end, we count the parts that were on board'],
+  's5.prixEssai': 'The trial: set-up included, parts not included', 's5.prixMois': 'Then, per van and per month',
   's5.pourB': 'For Brévane', 's5.pourP': 'For Prome, Oscar Arnett-Azar and Amdy Bouviala',
 }};
 
@@ -107,18 +128,22 @@ const VISITES = [
 
 const NOTES = {
 en: {
-  's-oubli': 'Your board needs one million euros more a year. [CLICK] Brévane\u2019s CFO lists the causes, and writes: I don\u2019t have a figure for each. [CLICK] Every dot is a van going back to a customer. Five thousand five hundred and sixty times in one year. [CLICK] Now you have one. More than eight hundred thousand euros a year is leaking, at your own prices. Three quarters of it has one cause: going back. [CLICK] It starts with one ice machine. Thirteen visits, eleven technicians, and the drain pump replaced three times.',
+  's-oubli': 'Your board needs one million euros more a year. [CLICK] Brévane\u2019s CFO lists the causes, and writes: I don\u2019t have a figure for each. [CLICK] Every note is a van going back to a customer. Five thousand five hundred and sixty times in one year. [CLICK] Now you have one. More than eight hundred thousand euros a year is leaking, at your own prices. Three quarters of it has one cause: going back. [CLICK] It starts with one ice machine. Thirteen visits, eleven technicians, and the drain pump replaced three times.',
   's-prome': 'Every repair teaches something. Then the company forgets it. So we built Prome. No going back. What one technician learns, the next one knows.',
   's-app': 'Let\u2019s call. I will call in French, because Brévane\u2019s customers do. [ENTER opens the app. No network: S shows the screenshot, and we say so.]',
-  's-acheter': 'Prome will not win all of that back. Today, it takes the first step: about three hundred return visits avoided a year, or five hundred and twenty hours, for nine thousand nine hundred and thirty-one euros of parts. That is an estimate. [CLICK] Next, it flags the contracts to offer again, and the work not yet invoiced.',
-  's-contrat': 'So here is the contract. Four weeks, ten vans. Prome suggests, your people decide. Two hundred euros for the trial, then twenty euros per van and per month. Sixty-two extra visits a year pay for it.',
+  's-boucle': 'That call feeds the next one. Its first month, the part fitted was in its three suggestions twenty-two times out of a hundred. After one year, fifty-seven. [CLICK] Then it tested fourteen ideas by itself, on your past. It kept one. Seventy-one.',
+  's-acheter': 'What do you get back? About five hundred and twenty hours a year: fifteen weeks of a technician. [CLICK] Fill those slots, and it is up to fifty-one thousand euros a year, for ten thousand. And sixty-one thousand euros of finished visits still have no invoice. Prome lists them today.',
+  's-contrat': 'So here is the contract. Four weeks, ten vans. Prome suggests, your people decide. One thousand euros for the trial, set-up included, then twenty euros per van and per month. Sixty-two extra visits a year pay for it.',
+  's-fin': 'Thank you. [Questions. This slide stays on.]',
 },
 fr: {
-  's-oubli': 'Il vous faut un million d\u2019euros de plus par an. [CLIC] Le directeur financier de Brévane cite les causes, et écrit : je n\u2019ai pas de chiffre pour chacune. [CLIC] Chaque point est un camion qui revient chez un client. Cinq mille cinq cent soixante fois en un an. [CLIC] Maintenant, vous en avez un. Plus de huit cent mille euros par an s\u2019échappent, à vos propres prix. Les trois quarts ont une seule cause : revenir. [CLIC] Tout commence par une machine à glaçons. Treize visites, onze techniciens, et la pompe de vidange changée trois fois.',
+  's-oubli': 'Il vous faut un million d\u2019euros de plus par an. [CLIC] Le directeur financier de Brévane cite les causes, et écrit : je n\u2019ai pas de chiffre pour chacune. [CLIC] Chaque billet est un camion qui revient chez un client. Cinq mille cinq cent soixante fois en un an. [CLIC] Maintenant, vous en avez un. Plus de huit cent mille euros par an s\u2019échappent, à vos propres prix. Les trois quarts ont une seule cause : revenir. [CLIC] Tout commence par une machine à glaçons. Treize visites, onze techniciens, et la pompe de vidange changée trois fois.',
   's-prome': 'Chaque réparation apprend quelque chose. Puis l\u2019entreprise l\u2019oublie. On a créé Prome pour ça. On n\u2019y revient pas. Ce qu\u2019un technicien apprend, le suivant le sait.',
   's-app': 'Le plus simple, c\u2019est d\u2019appeler. [ENTRÉE ouvre l\u2019app. Pas de réseau : S montre la capture, et on le dit.]',
-  's-acheter': 'Prome ne récupère pas tout ça. Aujourd\u2019hui, il fait le premier pas : environ trois cents retours évités par an, soit cinq cent vingt heures, pour neuf mille neuf cent trente et un euros de pièces. C\u2019est une estimation. [CLIC] Ensuite, il signale les contrats à reproposer et le travail pas encore facturé.',
-  's-contrat': 'Voici donc le contrat. Quatre semaines, dix camions. Prome propose, vos équipes décident. Deux cents euros pour l\u2019essai, puis vingt euros par camion et par mois. Soixante-deux visites de plus par an suffisent à le payer.',
+  's-boucle': 'Cet appel nourrit le suivant. Le premier mois, la pièce posée était dans ses trois propositions vingt-deux fois sur cent. Après un an, cinquante-sept. [CLIC] Puis il a testé quatorze idées tout seul, sur votre passé. Il en a gardé une. Soixante et onze.',
+  's-acheter': 'Qu\u2019est-ce qui vous revient ? Environ cinq cent vingt heures par an : quinze semaines de technicien. [CLIC] Remplissez ces créneaux, et c\u2019est jusqu\u2019à cinquante et un mille euros par an, pour dix mille. Et soixante et un mille euros de visites finies n\u2019ont pas encore de facture. Prome en donne la liste aujourd\u2019hui.',
+  's-contrat': 'Voici donc le contrat. Quatre semaines, dix camions. Prome propose, vos équipes décident. Mille euros pour l\u2019essai, installation comprise, puis vingt euros par camion et par mois. Soixante-deux visites de plus par an suffisent à le payer.',
+  's-fin': 'Merci. [Questions. Cette slide reste à l\u2019écran.]',
 }};
 
 (() => {
@@ -130,8 +155,15 @@ gsap.registerPlugin(CustomEase);
 CustomEase.create('out', '0.23,1,0.32,1'); CustomEase.create('io', '0.77,0,0.175,1'); CustomEase.create('expo', '0.16,1,0.3,1');
 gsap.defaults({ ease: 'out' });
 
-let SC = 1;
-function fit() { SC = Math.min(innerWidth / 1920, innerHeight / 1080); STAGE.style.transform = `translate(${(innerWidth - 1920 * SC) / 2}px,${(innerHeight - 1080 * SC) / 2}px) scale(${SC})`; }
+let SC = 1, MX = 0, MY = 0, W = 1920, H = 1080;     // W x H : toute la fenêtre, à l'échelle de la scène. MX, MY : ce qui dépasse de chaque côté
+function fit() {
+  SC = Math.min(innerWidth / 1920, innerHeight / 1080); W = innerWidth / SC; H = innerHeight / SC; MX = (W - 1920) / 2; MY = (H - 1080) / 2;
+  const ph = Math.max(W / 1920, H / 1080), v = { pas: 480 / ((devicePixelRatio || 1) * SC), mx: MX, my: MY, w: W, h: H, pw: 1920 * ph, ph: 1080 * ph };
+  for (const k in v) STAGE.style.setProperty('--' + k, v[k] + 'px');
+  STAGE.style.transform = `translate(${MX * SC}px,${MY * SC}px) scale(${SC})`;
+}
+const bords = (d = -MX) => `inset(${-MY}px ${d}px ${-MY}px ${-MX}px)`;                       // toute la hauteur, depuis le bord gauche, jusqu'à d du bord droit de la scène
+const loin = (x, y) => 40 + Math.hypot(Math.max(x + MX, 1920 + MX - x), Math.max(y + MY, 1080 + MY - y));   // le rayon qui atteint le coin le plus éloigné
 addEventListener('resize', fit); fit();
 function R(el) { const r = el.getBoundingClientRect(), s = STAGE.getBoundingClientRect(); return { x: (r.left - s.left) / SC, y: (r.top - s.top) / SC, w: r.width / SC, h: r.height / SC }; }
 function stop(tl) { tl._stops.push(tl.duration()); tl.addPause(); }
@@ -141,54 +173,65 @@ let LANG = /[?&]lang=fr/.test(location.search) ? 'fr' : 'en';   // anglais par d
 const T = k => TEXTES[LANG][k];
 const euros = v => (LANG === 'fr' ? Math.round(v).toLocaleString('fr-FR').replace(/\s/g, '\u00a0') + '\u00a0€' : '€' + Math.round(v).toLocaleString('en-US'));
 
-/* ---------- la nuit des camions : 5 560 retours réels, un point chacun (points.js) ----------
+/* ---------- l'argent qui tombe : 5 560 retours réels, un billet chacun (points.js, billets.js) ----------
    L'état S est animé par GSAP ; l'image et le compteur sont redessinés depuis S à chaque tic. Donc toujours justes,
    même quand un clic saute l'animation ou qu'on revient en arrière.
-   ville : les points circulent dans le noir. annee : chacun tombe à sa date, dans son mois. eteint : tous s'éteignent sauf un. */
+   ville : quelques billets flottent dans le noir. annee : chacun tombe à sa date, sur la pile de son mois. eteint : tout s'éteint sauf un. */
 const S = { ville: 0, annee: 0, f3: 0, f4: 0, eteint: 0, grossit: 0, voile: 1 };
-const PAS_P = 9.5, COLS = 13, BAS = 966, VOL = .11, R_P = 3.65, BARRE_Y = 402;
-const MOIS = Array.from({ length: 12 }, (_, k) => ({ x: 120 + k * (1680 - COLS * PAS_P + 2) / 11, n: 0 }));
+const BAS = 966, VOL = .13, LP = 124, BARRE_Y = 402, EN_L_AIR = 11;     // EN_L_AIR : un billet sur 11 est dessiné en vol, tous sont comptés et posés
+const MOIS = Array.from({ length: 12 }, (_, k) => ({ x: 120 + k * (1680 - LP) / 11, n: 0 }));
 const PTS = (() => {
-  let g = 20261219; const al = () => ((g = (g * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const out = []; let i = 0, somme = 0;
+  const al = BILLETS.hasard(20261219), out = []; let i = 0, somme = 0;
   POINTS.n.forEach((n, j) => { const dt = new Date(Date.UTC(2025, 11, 1 + j)), mo = (dt.getUTCFullYear() - 2025) * 12 + dt.getUTCMonth() - 11;
-    for (let k = 0; k < n; k++, i++) { const M = MOIS[mo], r = M.n++, h = al() < .55;
-      somme += POINTS.v[i];
-      out.push({ j, t0: (j + k / n) / 365 * (1 - VOL), cumul: somme, x: M.x + (r % COLS) * PAS_P + PAS_P / 2, y: BAS - Math.floor(r / COLS) * PAS_P - PAS_P / 2,
-        h, rue: h ? (Math.floor(al() * 24) + .5) * 45 : (Math.floor(al() * 20) + .5) * 96, s: al() * (h ? 1960 : 1120), v: (al() < .5 ? -1 : 1) * (22 + al() * 52), vu: al() < .2 }); } });
+    for (let k = 0; k < n; k++, i++) { somme += POINTS.v[i]; out.push({ j, mo, r: MOIS[mo].n++, t0: (j + k / n) / 365 * (1 - VOL), cumul: somme, q: [al(), al(), al(), al()] }); } });
   return out; })();
+const DY = 424 / Math.max(...MOIS.map(m => m.n));                       // la plus haute pile s'arrête sous la phrase « going back »
+const LC = 190, BASC = 846, DYC = 396 / 612;                             // les piles de la slide des gains
 const DOTS_TOTAL = FUITES[0].m + FUITES[1].m, TOTAL = FUITES.reduce((s, f) => s + f.m, 0), ELU = PTS[POINTS.elu];
-const nuit = { cv: $('#nuit'), sale: true, sig: '' };
-function tailleNuit() { const k = SC * Math.min(2, devicePixelRatio || 1); nuit.k = k; nuit.cv.width = Math.round(1920 * k); nuit.cv.height = Math.round(1080 * k); nuit.sale = true; }
-addEventListener('resize', tailleNuit); tailleNuit();
+ELU.x = MOIS[ELU.mo].x; ELU.y = BAS - (ELU.r + 1) * DY;
+const ELU_W = 300, ELU_X = ELU.x + LP / 2 - ELU_W / 2, ELU_Y = 560;     // où le billet élu se tourne vers la salle
+const AMBIANCE = (() => { const al = BILLETS.hasard(77); return Array.from({ length: 30 }, (_, i) => { const d = i < 5 ? .8 + al() * .2 : al() * .55;   // d : 0 loin, 1 tout près
+  return { d, w: 70 + d * d * 420, x: (i % 10 + al()) * 192, s: al() * 1700, v: 26 + d * 74, a: al() * 6.28, b: al() * 6.28 }; }).sort((a, b) => a.d - b.d); })();
+const nuit = { cv: $('#nuit'), sale: true, sig: '', pret: false };
+function tailleNuit() {
+  const k = SC * Math.min(2, devicePixelRatio || 1); nuit.k = k; nuit.sale = true;
+  [nuit.cv, $('#caisse'), $('#flux')].forEach(c => { c.width = Math.round(W * k); c.height = Math.round(H * k); });
+  nuit.F = BILLETS.face('braise', 200, k); nuit.G = BILLETS.face('braise', ELU_W, k); nuit.loin = BILLETS.face('braise', 160, k, 1); nuit.pres = BILLETS.face('braise', 490, k / 2, 9);
+  MOIS.forEach((m, i) => { m.P = BILLETS.pile('braise', LP, m.n, DY, k, 500 + i); });
+  CAISSE.forEach((c, i) => { c.n = Math.round(c.m / 100); c.F = BILLETS.face(c.pal, 260, k); c.P = BILLETS.pile(c.pal, LC, c.n, DYC, k, 900 + i);
+    const al = BILLETS.hasard(60 + i); c.q = c.q || Array.from({ length: c.n }, () => [al(), al(), al(), al()]); });
+}
+function vider(c) { c.setTransform(nuit.k, 0, 0, nuit.k, MX * nuit.k, MY * nuit.k); c.globalAlpha = 1; c.clearRect(-MX, -MY, W, H); }   // la toile couvre la fenêtre, l'origine reste celle de la scène
+let relance; addEventListener('resize', () => { clearTimeout(relance); relance = setTimeout(tailleNuit, 120); });
 function dessinerNuit() {
-  if (!$('#s-oubli').classList.contains('on')) return;
-  const bouge = S.ville > 0 && S.annee < 1 && !REDUCED && !SHOT, sig = [S.ville, S.annee, S.f3, S.f4, S.eteint, S.grossit, S.voile, LANG].join();
+  if (!nuit.k || !$('#s-oubli').classList.contains('on')) return;
+  const fige = REDUCED || SHOT, bouge = S.ville > 0 && S.annee < 1 && !fige, sig = [S.ville, S.annee, S.f3, S.f4, S.eteint, S.grossit, S.voile, LANG].join();
   if (!bouge && !nuit.sale && sig === nuit.sig) return;
   nuit.sig = sig; nuit.sale = false;
-  const c = nuit.cv.getContext('2d'), T = REDUCED || SHOT ? 0 : performance.now() / 1000;
-  c.setTransform(nuit.k, 0, 0, nuit.k, 0, 0); c.clearRect(0, 0, 1920, 1080);
-  if (S.voile <= 0) return;
-  const lots = { rue: [], loin: [], vol: [], neuf: [], pose: [] };
-  let poses = 0, jour = 0;
-  for (const p of PTS) {
-    const u = S.annee <= 0 ? 0 : Math.min(1, Math.max(0, (S.annee - p.t0) / VOL));
-    if (u >= 1) { poses++; jour = p.j; if (S.eteint < 1 || p === ELU) (S.annee < 1 && S.annee - p.t0 < VOL + .018 ? lots.neuf : lots.pose).push(p.x, p.y, p === ELU ? 1 : 0); continue; }
-    if (u <= 0 && !p.vu) continue;
-    const L = p.h ? 1960 : 1120; let a = (p.s + p.v * T) % L; if (a < 0) a += L; a -= 20;
-    const X = p.h ? a : p.rue, Y = p.h ? p.rue : a;
-    if (u <= 0) { ((Y > 330 && Y < 720 && X < 1760) || Y > 985 || (S.annee > 0 && Y < 400) ? lots.loin : lots.rue).push(X, Y, 0); continue; }
-    const e = 1 - (1 - u) * (1 - u) * (1 - u * .2), q = 1 - e, cy = Math.min(Y, p.y) - 90;      // il remonte un peu, puis tombe dans son mois
-    lots.vol.push(q * q * X + 2 * q * e * p.x + e * e * p.x, q * q * Y + 2 * q * e * cy + e * e * p.y, 0);
-  }
-  const trace = (l, coul, al, r) => { if (!l.length || al <= 0) return; c.globalAlpha = al * S.voile; c.fillStyle = coul; c.beginPath();
-    for (let i = 0; i < l.length; i += 3) { if (l[i + 2] && S.eteint > 0) continue; c.moveTo(l[i] + r, l[i + 1]); c.arc(l[i], l[i + 1], r, 0, 6.2832); } c.fill(); };
-  trace(lots.rue, '#9ba3aa', .62 * S.ville, 3); trace(lots.loin, '#9ba3aa', .2 * S.ville, 3);
+  const c = nuit.cv.getContext('2d'), T = fige ? 9 : performance.now() / 1000;
+  vider(c);
   const reste = 1 - S.eteint;
-  trace(lots.vol, '#f5f2eb', .95, 3.2); trace(lots.neuf, '#ffb9a3', reste, R_P); trace(lots.pose, '#e84524', reste, R_P);
-  if (S.eteint > 0 && S.annee >= 1) { c.globalAlpha = S.voile; c.fillStyle = '#e84524'; c.beginPath(); c.arc(ELU.x, ELU.y, R_P + S.grossit * 14.3, 0, 6.2832); c.fill(); }
+  if (S.ville > 0 && S.annee < .12) for (const b of AMBIANCE) {            // l'ouverture : des billets tombent lentement, loin et tout près
+    const F = b.d > .7 ? nuit.pres : nuit.loin, haut = H + b.w * 1.4, y = (b.s + b.v * T) % haut - b.w * .7 - MY, e = b.w / F.l;
+    c.save(); c.globalAlpha = S.ville * (1 - S.annee / .12) * (b.d > .7 ? .34 : .3 + b.d * .5) * (y > 960 ? .4 : 1);
+    c.translate(b.x * W / 1920 - MX + Math.sin(T * .45 + b.a) * 46, y); c.rotate(b.b + Math.sin(T * .38 + b.a) * .55); c.scale(e, e * (.22 + .78 * Math.abs(Math.cos(T * .62 + b.b))));
+    c.drawImage(F, -F.l / 2 - F.marge, -F.l / 4 - F.marge, F.l + 2 * F.marge, F.l / 2 + 2 * F.marge); c.restore();
+  }
+  let poses = 0, jour = 0;
+  if (S.annee > 0) {
+    const h = new Array(12).fill(0), vol = [];
+    PTS.forEach((p, i) => { const u = (S.annee - p.t0) / VOL; if (u >= 1) { poses++; jour = p.j; h[p.mo]++; } else if (u > 0 && i % EN_L_AIR === 0) vol.push(p, u); });
+    if (reste > 0) {
+      c.globalAlpha = reste; MOIS.forEach((m, k) => BILLETS.poser(c, m.P, nuit.F, m.x, BAS, h[k]));
+      for (let i = vol.length - 2; i >= 0; i -= 2) { const p = vol[i], u = vol[i + 1]; BILLETS.tomber(c, nuit.F, LP, MOIS[p.mo].x, BAS - (p.r + 1) * DY, u, p.q, 1500, -120 - MY, true); }
+    }
+  }
+  if (S.eteint > 0 && S.voile > 0) {                // un seul billet reste : il sort de sa pile et se tourne vers la salle
+    const g = S.grossit, w = LP + (ELU_W - LP) * g, hh = LP * BILLETS.APLAT + (ELU_W / 2 - LP * BILLETS.APLAT) * g;
+    c.globalAlpha = S.voile; c.drawImage(nuit.G, ELU.x + (ELU_X - ELU.x) * g, ELU.y + (ELU_Y - ELU.y) * g, w, hh);
+  }
   const v = S.annee >= 1 ? DOTS_TOTAL : poses ? PTS[poses - 1].cumul : 0;
-  if (S.annee > 0 && reste > 0) {                // la barre : les points en braise, les deux autres fuites ensuite
+  if (S.annee > 0 && reste > 0) {                // la barre : les retours en braise, les deux autres fuites ensuite
     c.globalAlpha = reste * S.voile; let x = 120; const w = m => 1680 * m / TOTAL;
     c.fillStyle = '#e84524'; c.fillRect(x, BARRE_Y, w(v), 12); x += w(DOTS_TOTAL);
     c.fillStyle = '#9ba3aa'; c.fillRect(x + 4, BARRE_Y, Math.max(0, w(FUITES[2].m) * S.f3 - 4), 12); x += w(FUITES[2].m);
@@ -199,12 +242,62 @@ function dessinerNuit() {
 }
 gsap.ticker.add(dessinerNuit);
 
+/* ---------- ce qui revient : les heures, puis les piles (état G) ---------- */
+const G = { h: 0, p: [0, 0, 0, 0], p0: 0, p1: 0, p2: 0, p3: 0 };
+const gains = { sig: '' };
+function dessinerGains() {
+  if (!nuit.k || !$('#s-acheter').classList.contains('on')) return;
+  const sig = [G.h, G.p0, G.p1, G.p2, G.p3, nuit.k, LANG].join(); if (sig === gains.sig) return; gains.sig = sig;
+  $('#hN').textContent = String(Math.round(G.h));
+  const jours = Math.round(G.h / HEURES * JOURS); $$('#semaines i').forEach((e, i) => e.classList.toggle('plein', i < jours));
+  const c = $('#caisse').getContext('2d'); vider(c);
+  const vol = .42;
+  CAISSE.forEach((o, i) => { const a = G['p' + i]; let pose = 0; const air = [];
+    for (let r = 0; r < o.n; r++) { const u = (a - r / o.n * (1 - vol)) / vol; if (u >= 1) pose++; else if (u > 0 && r % 16 === 0) air.push(r, u); }
+    BILLETS.poser(c, o.P, o.F, o.x, BASC, pose);
+    for (let k = air.length - 2; k >= 0; k -= 2) BILLETS.tomber(c, o.F, LC, o.x, BASC - (air[k] + 1) * DYC, air[k + 1], o.q[air[k]], 520, -160 - MY, true);
+    $('#pile' + i + ' b').textContent = euros(a >= 1 ? o.m : Math.min(o.m, pose * 100)); });
+}
+gsap.ticker.add(dessinerGains);
+
+/* ---------- la boucle : les réparations sortent du cerveau, font le tour, y reviennent (état B) ---------- */
+const B = { piste: 0, flux: 0, idees: 0, garde: 0 };
+const CB = { x: 640, y: 628, R: 268, r: 118 };       // centre du cerveau, rayon du tour, rayon du cerveau
+const CHEMIN = (() => { const { x, y, R, r } = CB, p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), a = -62 * Math.PI / 180;
+  p.setAttribute('d', `M${x} ${y - r * .6} C${x} ${y - R * .86} ${x + R * .12} ${y - R} ${x + R * Math.cos(a)} ${y + R * Math.sin(a)} A${R} ${R} 0 1 1 ${x - R} ${y} C${x - R} ${y - R * .62} ${x - R * .62} ${y - R * .52} ${x - r * .62} ${y - r * .3}`);
+  const L = p.getTotalLength(), N = 600; return { d: p.getAttribute('d'), L, t: Array.from({ length: N + 1 }, (_, i) => { const q = p.getPointAtLength(L * i / N); return [q.x, q.y]; }) }; })();
+const surPiste = u => { const t = CHEMIN.t, i = Math.min(t.length - 2, Math.max(0, Math.floor(u * (t.length - 1)))), a = t[i], b = t[i + 1]; return [a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+const ENTREE = (() => { const t = CHEMIN.t; let i = t.length - 1; while (i && Math.hypot(t[i][0] - CB.x, t[i][1] - CB.y) < CB.r * 1.08 + 16) i--; return i / (t.length - 1); })();
+const boucle = { sig: '', idees: (() => { const al = BILLETS.hasard(14); return Array.from({ length: 14 }, (_, i) => ({ x: CB.x - CB.R - 78 + (i % 7) * 26 - 78, y: 0, q: [al(), al(), al()] })); })() };
+function dessinerBoucle() {
+  if (!nuit.k || !$('#s-boucle').classList.contains('on')) return;
+  const fige = REDUCED || SHOT, sig = [B.piste, B.flux, B.idees, B.garde, nuit.k].join(); if (fige && sig === boucle.sig) return; boucle.sig = sig;
+  const c = $('#flux').getContext('2d'), T = fige ? 3.2 : performance.now() / 1000;
+  vider(c);
+  c.lineCap = 'round'; c.strokeStyle = 'rgba(155,163,170,.5)'; c.lineWidth = 3; c.beginPath();
+  const fin = Math.floor(B.piste * (CHEMIN.t.length - 1)); for (let i = 0; i <= fin; i++) c[i ? 'lineTo' : 'moveTo'](CHEMIN.t[i][0], CHEMIN.t[i][1]); if (fin > 0) c.stroke();
+  if (B.piste > .9) { const [x, y, a] = surPiste(ENTREE); c.save(); c.globalAlpha = (B.piste - .9) * 10; c.translate(x, y); c.rotate(a); c.strokeStyle = '#f5f2eb'; c.lineWidth = 5; c.lineJoin = 'round';   // le sens : tout revient au cerveau
+    c.beginPath(); c.moveTo(-13, -13); c.lineTo(2, 0); c.lineTo(-13, 13); c.stroke(); c.restore(); }
+  const fiche = (x, y, a, w, coul, al) => { c.save(); c.globalAlpha = al; c.translate(x, y); c.rotate(a); c.fillStyle = coul; c.beginPath(); c.roundRect(-w / 2, -w * .31, w, w * .62, 3); c.fill();
+    c.fillStyle = 'rgba(11,11,12,.5)'; c.fillRect(-w * .32, -w * .14, w * .64, w * .08); c.fillRect(-w * .32, w * .05, w * .4, w * .08); c.restore(); };
+  const N = 22;                                     // des fiches de réparation, pas des points : elles entrent dans le cerveau et il grossit
+  if (B.flux > 0) for (let i = 0; i < N; i++) { const u = (i / N + T * .055) % 1, [x, y, a] = surPiste(u), bord = Math.max(0, Math.min(1, u / .05, (ENTREE - .012 - u) / .04));
+    if (u < B.piste) fiche(x, y, a, 30 * (.5 + .5 * bord), B.garde > 0 && i % 2 ? '#5fd39b' : '#f5f2eb', B.flux * bord); }
+  if (B.idees > 0 && B.garde < 1) boucle.idees.forEach((o, i) => {          // 14 idées : 13 tombent, une entre
+    const ap = BILLETS.doux(B.idees * 2.2 - i * .06), ch = Math.max(0, B.idees * 2.2 - 1.15 - i * .035), x0 = 138 + (i % 7) * 35, y0 = CB.y + 96 + Math.floor(i / 7) * 36;
+    if (i === 9) { const g = BILLETS.doux(B.garde), [px, py] = surPiste(.8 + .2 * g), m = Math.min(1, g * 3); fiche(x0 + (px - x0) * m, y0 + (py - y0) * m, 0, 28 + 14 * Math.sin(Math.min(1, g * 1.4) * 3.14), '#5fd39b', ap); }
+    else fiche(x0 + (o.q[0] - .5) * 60 * ch, y0 + 900 * ch * ch, (o.q[1] - .5) * 5 * ch, 30, '#c3c9ce', ap * Math.max(0, 1 - ch * 1.3)); });
+}
+gsap.ticker.add(dessinerBoucle);
+
 function poserTextes() {
   document.documentElement.lang = LANG;
   $$('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
   [1, 2].forEach(k => { const f = FUITES[k + 1]; $('#plus' + k).innerHTML = `<b class="num">+ ${euros(f.m)}</b><span>${f[LANG]}</span>`; });
   $('#mois').innerHTML = MOIS.map((m, k) => `<li style="left:${m.x}px">${new Date(Date.UTC(2025, 11 + k, 1)).toLocaleDateString(LANG === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' })}</li>`).join('');
-  nuit.sale = true;
+  nuit.sale = true; gains.sig = boucle.sig = '';
+  $('#semaines').innerHTML = '<i></i>'.repeat(260);
+  $('#piles').innerHTML = T('s4.P').map(([av, ap], i) => `<li id="pile${i}" style="left:${CAISSE[i].x}px;width:${i === 3 ? 235 : 240}px"><p class="haut" style="bottom:${1080 - BASC + Math.round(CAISSE[i].m / 100) * DYC + 44}px"><small>${av}</small><b class="num">${euros(CAISSE[i].m)}</b></p><span>${ap}</span></li>`).join('');
   $('#visites').innerHTML = VISITES.map(([d, fr, en, n, p]) => `<li class="${p ? 'pompe' : ''}">${p ? '<i class="trait"></i>' : ''}<time>${d}</time><span class="quoi">${LANG === 'fr' ? fr : en}</span><span class="neuf">${n ? T('s1.neuf') : ''}</span></li>`).join('');
   [['#recoit', 's5.L1'], ['#regles', 's5.L2']].forEach(([q, k]) => { $(q).innerHTML = T(k).map(x => `<li>${x}</li>`).join(''); });
   const val = k => (/[?&]prix=test/.test(location.search) ? (k === 'raison' ? 'Essai d\u2019affichage, aucun prix décidé.' : '000 €') : A_REMPLIR[k][LANG] || A_REMPLIR[k].fr);
@@ -212,8 +305,6 @@ function poserTextes() {
   $('#prix').hidden = !(pe || pm); $('#contrat').classList.toggle('avecprix', !!(pe || pm));
   $('#pEssai').hidden = !pe; $('#pEssai b').textContent = pe; $('#pMois').hidden = !pm; $('#pMois b').textContent = pm;
   $('#pRaison').textContent = val('raison');
-  const eur = A_REMPLIR.coutHoraire && (Math.round(HEURES * A_REMPLIR.coutHoraire / 100) * 100).toLocaleString(LANG === 'fr' ? 'fr-FR' : 'en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  $('#euros').hidden = !eur; $('#euros').textContent = eur ? T('s4.euros')(eur) : '';
 }
 
 /* ---------- slides ---------- */
@@ -221,13 +312,13 @@ const D = {}; function def(id, o) { D[id] = o; }
 const monte = (tl, q, at, o = {}) => tl.fromTo(q, { opacity: 0, y: o.y || 14 }, { opacity: 1, y: 0, duration: o.d || .6, stagger: o.s || 0 }, at);
 
 def('s-oubli', { build(tl, el) {
-  const li = $$('#visites li'), n13 = $('#n13'), n11 = $('#n11'), RG = 10, LG = R(li[RG]);   // RG : la visite du 27.04.2026, celle du point élu
+  const li = $$('#visites li'), n13 = $('#n13'), n11 = $('#n11'), RG = 10, LG = R(li[RG]);   // RG : la visite du 27.04.2026, celle du billet élu
   tl.set(['#daf', '#choc', '#machine', '#graine'], { opacity: 0 }, 0);
   // 1. Le besoin. Derrière, des camions circulent dans le noir
   tl.set(S, { ville: 0, annee: 0, f3: 0, f4: 0, eteint: 0, grossit: 0, voile: 1 }, 0);
   tl.fromTo(S, { ville: 0 }, { ville: 1, duration: 1.6, ease: 'none' }, .1);
   tl.fromTo($$('#besoin .phrase1 .mask > span'), { yPercent: 112 }, { yPercent: 0, duration: .9, stagger: .13, ease: 'expo' }, .15);
-  tl.fromTo('#besoin .source', { opacity: 0 }, { opacity: 1, duration: .5 }, .9);
+  tl.fromTo([$('.coin', el), '#besoin .source'], { opacity: 0 }, { opacity: 1, duration: .5 }, .9);
   stop(tl);
   // 2. La phrase du directeur financier pose la question
   let t = tl.duration();
@@ -242,7 +333,7 @@ def('s-oubli', { build(tl, el) {
   monte(tl, ['#montant', '#date'], t + .3); monte(tl, '#legA', t + .6);
   tl.fromTo($$('#mois li'), { opacity: 0 }, { opacity: 1, duration: .4, stagger: .04 }, t + .5);
   tl.fromTo($('#choc .source'), { opacity: 0 }, { opacity: 1, duration: .5 }, t + 1);
-  tl.to(S, { annee: 1, duration: 7.5, ease: 'sine.inOut' }, t + .5);
+  tl.to(S, { annee: 1, duration: 8, ease: 'none' }, t + .3);
   stop(tl);
   // 4. « Maintenant, vous en avez un. » Les deux autres fuites s'ajoutent, puis la cause
   t = tl.duration();
@@ -253,18 +344,18 @@ def('s-oubli', { build(tl, el) {
   monte(tl, '#plus2', t + 1.6); tl.to(S, { f4: 1, duration: .6, ease: 'io' }, t + 1.6);
   monte(tl, '#cause', t + 3, { y: 20, d: .7 });
   stop(tl);
-  // 5. Tous les points s'éteignent sauf un : le retour du 27.04.2026. Il devient sa ligne dans l'historique de la machine.
+  // 5. Tous les billets s'éteignent sauf un : le retour du 27.04.2026. Il devient sa ligne dans l'historique de la machine.
   //    Puis les lignes, les deux comptes, puis la pompe changée trois fois (deux références : jamais « la même pompe »)
   t = tl.duration();
-  const PAS = .1, T0 = t + 1.75, G = '#graine';
+  const PAS = .1, T0 = t + 1.75, GR = '#graine';
   n13.textContent = n11.textContent = '0';
   tl.to('#choc', { opacity: 0, duration: .35, ease: 'power2.in' }, t);
-  tl.to(S, { eteint: 1, duration: .5, ease: 'none' }, t); tl.to(S, { grossit: 1, duration: .6, ease: 'out' }, t + .25);
-  tl.set(G, { x: ELU.x - 18, y: ELU.y - 18, width: 36, height: 36, borderRadius: 18, opacity: 1 }, t + .95); tl.set(S, { voile: 0 }, t + .95);
-  tl.to(G, { x: LG.x, y: LG.y, width: LG.w, height: LG.h, borderRadius: 4, duration: .7, ease: 'io' }, t + .95);
+  tl.to(S, { eteint: 1, duration: .5, ease: 'none' }, t); tl.to(S, { grossit: 1, duration: .7, ease: 'io' }, t + .2);
+  tl.set(GR, { x: ELU_X, y: ELU_Y, width: ELU_W, height: ELU_W / 2, borderRadius: 6, opacity: 1 }, t + .95); tl.fromTo('#graine img', { opacity: 1 }, { opacity: 0, duration: .3, ease: 'none' }, t + 1.05); tl.set(S, { voile: 0 }, t + .95);
+  tl.to(GR, { x: LG.x, y: LG.y, width: LG.w, height: LG.h, borderRadius: 4, duration: .7, ease: 'io' }, t + .95);
   tl.set(li[RG], { opacity: 1 }, t + 1.66);
-  tl.to(G, { x: LG.x - 24, y: LG.y + 12, width: 5, height: 34, borderRadius: 0, duration: .5, ease: 'expo' }, t + 1.7);
-  tl.set($('.trait', li[RG]), { scaleY: 1 }, t + 2.2); tl.set(G, { opacity: 0 }, t + 2.2);
+  tl.to(GR, { x: LG.x - 24, y: LG.y + 12, width: 5, height: 34, borderRadius: 0, duration: .5, ease: 'expo' }, t + 1.7);
+  tl.set($('.trait', li[RG]), { scaleY: 1 }, t + 2.2); tl.set(GR, { opacity: 0 }, t + 2.2);
   tl.set('#machine', { opacity: 1 }, t + .95); tl.set(li, { opacity: 0 }, 0);
   monte(tl, $('.title', el), t + 1.45); monte(tl, $$('#cas .gros:not(.alerte)'), t + 1.55, { s: .1 });
   tl.fromTo($('#machine .source'), { opacity: 0 }, { opacity: 1, duration: .5 }, t + 1.8);
@@ -300,16 +391,42 @@ def('s-app', { build(tl, el) {                       // le disque s'ouvre et dev
   tl.fromTo($('.adresse', el), { opacity: 0 }, { opacity: 1, duration: .5 }, 1.05);
 }, enter() { sonder(); }, leave() { $('#secours').classList.remove('on'); } });
 
-def('s-acheter', { build(tl, el) {
-  monte(tl, $('.title', el), 0);
-  monte(tl, $$('#decision > *:not(.ligne)'), .2, { s: .1 });
-  monte(tl, $$('#decision > .ligne'), .75, { s: .13 });
-  tl.set('#suite', { opacity: 0 }, 0); tl.set('#essai', { opacity: 0 }, 0);
+def('s-boucle', { build(tl, el) {                    // le tour se trace, les fiches circulent, le cerveau grossit avec ce qu'il apprend
+  const li = $$('#etapesB li'), n = $$('#scores .gros');
+  tl.set(B, { piste: 0, flux: 0, idees: 0, garde: 0 }, 0); tl.set(['#idees', n[2]], { opacity: 0 }, 0);
+  monte(tl, $('.title', el), .1); tl.fromTo($('.coin', el), { opacity: 0 }, { opacity: 1, duration: .5 }, .4);
+  tl.fromTo('#coeurO', { scale: .62 }, { scale: .74, duration: .6, ease: 'out' }, 0);
+  tl.to(B, { piste: 1, duration: 2.4, ease: 'sine.inOut' }, .3); tl.to(B, { flux: 1, duration: .6, ease: 'none' }, .5);
+  li.forEach((l, i) => monte(tl, l, .55 + i * .5, { d: .5 }));
+  monte(tl, '#mesure', .9); monte(tl, n[0], 1.2);
+  tl.to('#coeurO', { scale: .9, duration: 1.5, ease: 'io' }, 2.5); monte(tl, n[1], 2.9);
+  tl.fromTo($('.source', el), { opacity: 0 }, { opacity: 1, duration: .5 }, 1.2);
   stop(tl);
   const t = tl.duration();
-  tl.set('#suite', { opacity: 1 }, t);
-  monte(tl, $$('#suite > *'), t, { s: .16 });
-  tl.fromTo('#essai', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .6, ease: 'expo' }, t + .9);
+  tl.to(B, { idees: 1, duration: 3, ease: 'none' }, t); monte(tl, '#idees', t + .1);
+  tl.to(B, { garde: 1, duration: 1.2, ease: 'none' }, t + 1.9);
+  tl.fromTo('#halo', { scale: .9, opacity: 0 }, { scale: 1.5, opacity: 0, duration: .9, keyframes: { opacity: [0, .9, 0] } }, t + 2.95);
+  tl.to('#coeurO', { scale: 1.08, duration: .7, ease: 'expo' }, t + 3);
+  monte(tl, n[2], t + 3.1, { y: 24 });
+} });
+
+def('s-acheter', { build(tl, el) {                   // le temps d'abord, puis l'argent
+  tl.set(['#argent', '#essai'], { opacity: 0 }, 0); tl.set(G, { h: 0, p0: 0, p1: 0, p2: 0, p3: 0 }, 0);
+  monte(tl, $('.title', el), 0);
+  monte(tl, $$('#temps > .vague'), .15, { s: .1 });
+  tl.to(G, { h: HEURES, duration: 2.2, ease: 'sine.inOut' }, .5);
+  monte(tl, $$('#temps .ligne'), 1.2, { s: .2 });
+  stop(tl);
+  const t = tl.duration(), piles = $$('#piles li');
+  tl.to('#temps', { opacity: 0, y: -24, duration: .3, ease: 'power2.in' }, t);
+  tl.set('#argent', { opacity: 1 }, t + .3); tl.set($$('#argent .chapo, #argent .rappel, #argent .source'), { opacity: 0 }, 0); tl.set(piles, { opacity: 0 }, 0);
+  monte(tl, '#chapoP', t + .3); monte(tl, piles.slice(0, 2), t + .4, { s: .15 });
+  tl.to(G, { p0: 1, duration: .8, ease: 'none' }, t + .3); tl.to(G, { p1: 1, duration: .8, ease: 'none' }, t + .5);
+  monte(tl, '#chapoR', t + 1.3); monte(tl, piles.slice(2), t + 1.4, { s: .5 });
+  tl.to(G, { p2: 1, duration: 2, ease: 'none' }, t + 1.3); tl.to(G, { p3: 1, duration: 2, ease: 'none' }, t + 1.9);
+  tl.fromTo($('#argent .source'), { opacity: 0 }, { opacity: 1, duration: .5 }, t + 1.2);
+  monte(tl, '#argent .rappel', t + 3.3);
+  tl.fromTo('#essai', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .6, ease: 'expo' }, t + 3.8);
 } });
 
 def('s-contrat', { build(tl, el) {
@@ -321,6 +438,14 @@ def('s-contrat', { build(tl, el) {
   monte(tl, $('.signatures', el), 1.1);
   tl.fromTo($$('.signatures i', el), { scaleX: 0 }, { scaleX: 1, duration: .7, stagger: .15, ease: 'io' }, 1.2);
 } });
+
+let tour = null;                                    // la dernière slide vit pendant les questions : l'emblème fait un tour en 80 s
+def('s-fin', { build(tl, el) {
+  tl.fromTo('#finMot .mask > span', { yPercent: 112 }, { yPercent: 0, duration: .9, ease: 'expo' }, 0);
+  tl.fromTo('#finSlogan .mask > span', { yPercent: 112 }, { yPercent: 0, duration: .9, ease: 'expo' }, .3);
+  monte(tl, '#finKaoly', .9);
+}, enter() { if (!REDUCED && !SHOT) tour = gsap.fromTo('#finTour', { rotation: 0 }, { rotation: 360, duration: 80, ease: 'none', repeat: -1 }); },
+  leave() { if (tour) { tour.kill(); tour = null; } } });
 
 /* ---------- transitions : b arrive à opacity 0, la transition la révèle et porte le label « in » ---------- */
 const TR = {};
@@ -347,7 +472,7 @@ TR['s-oubli>s-prome'] = (a, b) => {
   tl.to(b, { clipPath: `circle(190px at ${C.x}px ${C.y}px)`, duration: .45, ease: 'out' }, 1.75);
   tl.to(traits, { opacity: 0, duration: .35, stagger: .03, ease: 'none' }, 1.85);
   tl.to(g, { rotation: 170, duration: .8, ease: 'out' }, 2);
-  tl.to(b, { clipPath: `circle(1950px at ${C.x}px ${C.y}px)`, duration: 1.1, ease: 'io' }, 2.35);
+  tl.to(b, { clipPath: `circle(${loin(C.x, C.y)}px at ${C.x}px ${C.y}px)`, duration: 1.1, ease: 'io' }, 2.35);
   tl.addLabel('in', 1.8);
   tl.call(() => g.remove(), null, 3);
   return tl;
@@ -362,7 +487,7 @@ TR['s-prome>s-app'] = (a, b) => {
   tl.set('#embleme', { opacity: 0 }, 0);
   tl.to(['#slogan', '#lu', '#mot', '#voile'], { opacity: 0, duration: .3, ease: 'power2.in' }, 0);
   tl.to(o, { backgroundColor: 'rgba(17,18,20,1)', duration: .3, ease: 'none' }, .05);
-  tl.fromTo(a, { clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: 'inset(0px 1812px 0px 0px)', duration: 1, ease: 'io' }, .2);
+  tl.fromTo(a, { clipPath: bords() }, { clipPath: bords(1812 + MX), duration: 1, ease: 'io' }, .2);
   tl.to(o, { x: cx - 120, y: cy - 120, width: 240, height: 240, duration: 1, ease: 'io' }, .25);
   tl.to(em, { fontSize: 100, rotation: 360, duration: 1, ease: 'io' }, .25);
   tl.set('#ouvrir', { opacity: 1 }, 1.25);
@@ -372,15 +497,47 @@ TR['s-prome>s-app'] = (a, b) => {
   tl.call(() => { o.remove(); gsap.set(['#embleme', '#mot', '#slogan', '#lu', '#voile'], { opacity: 1 }); }, null, 1.6);
   return tl;
 };
-/* 4 vers 5 : la proposition d'essai s'ouvre et devient le contrat. */
+/* 3 vers 4 : l'orbe du bouton devient le cerveau. La nuit s'ouvre depuis lui. */
+TR['s-app>s-boucle'] = (a, b) => {
+  const tl = gsap.timeline(), E = R($('#orbe')), X = E.x + E.w / 2, Y = E.y + E.h / 2, taille = CB.r * 2;
+  gsap.set(b, { opacity: 1, clipPath: `circle(${E.w / 2}px at ${X}px ${Y}px)` });
+  tl.fromTo('#coeur', { x: X - CB.x, y: Y - CB.y, scale: E.w / (taille * .62) }, { x: 0, y: 0, scale: 1, duration: 1, ease: 'io' }, .1);
+  tl.to(b, { clipPath: `circle(${loin(X, Y)}px at ${X}px ${Y}px)`, duration: 1, ease: 'io' }, .1);
+  tl.addLabel('in', .5);
+  tl.call(() => gsap.set('#coeur', { clearProps: 'transform' }), null, 1.15);
+  return tl;
+};
+/* 4 vers 5 : ce que le cerveau a appris s'ouvre sur ce qui vous revient. */
+TR['s-boucle>s-acheter'] = (a, b) => {
+  const tl = gsap.timeline();
+  gsap.set(b, { opacity: 1, clipPath: `circle(0px at ${CB.x}px ${CB.y}px)` });
+  tl.to(b, { clipPath: `circle(${loin(CB.x, CB.y)}px at ${CB.x}px ${CB.y}px)`, duration: .95, ease: 'io' }, 0);
+  tl.addLabel('in', .45); return tl;
+};
+/* 5 vers 6 : la proposition d'essai s'ouvre et devient le contrat. */
 TR['s-acheter>s-contrat'] = (a, b) => {
   const tl = gsap.timeline(), E = R($('#essai')), f = document.createElement('div'); f.className = 'feuille'; FX.appendChild(f);
   gsap.set(f, { left: E.x, top: E.y, width: E.w, height: E.h, borderRadius: 12 }); gsap.set('#essai', { opacity: 0 });
-  tl.to([$('.title', a), '#decision', '#suite'], { opacity: 0, duration: .35 }, 0);
-  tl.to(f, { left: 0, top: 0, width: 440, height: 1080, borderRadius: 0, duration: .85, ease: 'io' }, .05);
+  tl.to([$('.title', a), $('.coin', a), '#argent'], { opacity: 0, duration: .35 }, 0);
+  tl.to(f, { left: -MX, top: -MY, width: 440 + MX, height: H, borderRadius: 0, duration: .85, ease: 'io' }, .05);
   tl.set(b, { opacity: 1 }, .9); tl.addLabel('in', .75);
   tl.to(f, { opacity: 0, duration: .45, ease: 'none' }, .92);
-  tl.call(() => { f.remove(); gsap.set([$('.title', a), '#decision', '#suite', '#essai'], { opacity: 1 }); }, null, 1.4);
+  tl.call(() => { f.remove(); gsap.set([$('.title', a), $('.coin', a), '#argent', '#essai'], { opacity: 1 }); }, null, 1.4);
+  return tl;
+};
+
+/* 6 vers 7 : la matière du contrat s'ouvre sur tout l'écran, et son petit logo devient le grand. */
+TR['s-contrat>s-fin'] = (a, b) => {
+  const tl = gsap.timeline(), E = R($('.pan .marque .emb', a)), F = R($('#finEmb')), reste = [$('.contrat', a), $('.filigrane', a), $('.pan .mot', a)];
+  gsap.set('#voileFin', { opacity: 0 });
+  tl.to($('.contrat', a), { opacity: 0, duration: .35, ease: 'power2.in' }, 0);
+  tl.to([$('.filigrane', a), $('.pan .mot', a)], { opacity: 0, duration: .3, ease: 'none' }, 0);
+  tl.fromTo('#finEmb', { x: E.x + E.w / 2 - F.x - F.w / 2, y: E.y + E.h / 2 - F.y - F.h / 2, scale: E.w / F.w }, { x: 0, y: 0, scale: 1, duration: 1.25, ease: 'io' }, .32);
+  tl.fromTo(b, { clipPath: bords(1480) }, { clipPath: bords(), duration: 1.15, ease: 'io' }, .32);
+  tl.set(b, { opacity: 1 }, .32);
+  tl.to('#voileFin', { opacity: 1, duration: .8, ease: 'none' }, .6);
+  tl.addLabel('in', 1.05);
+  tl.call(() => { gsap.set(['#finEmb', '#voileFin'], { clearProps: 'transform,opacity' }); gsap.set(reste, { clearProps: 'opacity' }); gsap.set($('.filigrane', a), { opacity: .5 }); }, null, 1.62);
   return tl;
 };
 
@@ -397,7 +554,7 @@ function ouvrir() {
   setTimeout(() => { location.href = APP; }, 0);
 }
 $('#ouvrir').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); ouvrir(); });
-addEventListener('pageshow', e => { if (e.persisted && /^#4/.test(location.hash)) { go(ids.indexOf('s-acheter'), 1, true); } });
+addEventListener('pageshow', e => { if (e.persisted && /^#4/.test(location.hash)) { go(ids.indexOf('s-boucle'), 1, true); } });
 
 /* ---------- contrôleur ---------- */
 const slides = $$('section.s'), ids = slides.map(s => s.id);
@@ -503,7 +660,8 @@ function openPresenter() {
 }
 
 poserTextes();
-document.fonts.ready.then(() => {
+document.fonts.ready.then(() => document.fonts.load("600 92px 'Barlow Condensed'", '€')).then(() => {
+  tailleNuit(); $('#graine').innerHTML = `<img alt="" src="${BILLETS.face('braise', ELU_W, 2).toDataURL()}">`;
   const num = () => parseInt((location.hash.match(/\d+/) || [])[0], 10), h = num(), suite = /suite/.test(location.hash);
   const start = h >= 1 && h <= ids.length ? h - 1 : 0;
   go(start, start && !suite ? -1 : 1, true);
