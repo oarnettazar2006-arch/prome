@@ -3,7 +3,8 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { answerAudio, answerText, buildAnswer, engineNow } from "./index.ts";
+import { engineNow } from "../readers.ts";
+import { answerAudio, answerText, buildAnswer } from "./index.ts";
 import { errorResponse } from "./errors.ts";
 import { limitRate, readBody } from "./guard.ts";
 import { askMac, checkForm, forgetMac, isMacReachable, runsOnMac } from "./mac.ts";
@@ -414,10 +415,11 @@ test("the web page of a closed tunnel is not an answer", async () => {
 });
 
 test("the light: mac, then who reads, then how old the check is", async () => {
-  assert.deepEqual(await engineNow(), { moteur: "cloud", moteurDetail: "regles", macJoignable: false, verifieIlYaMs: 0 });
+  const off = { moteur: "cloud", moteurDetail: "regles", macJoignable: false, macOccupe: false, verifieIlYaMs: 0 };
+  assert.deepEqual(await engineNow(), off);
   await startMac(healthyMac);
   const { verifieIlYaMs, ...now } = await engineNow();
-  assert.deepEqual(now, { moteur: "mac", moteurDetail: "modele_local", macJoignable: true });
+  assert.deepEqual(now, { moteur: "mac", moteurDetail: "modele_local", macJoignable: true, macOccupe: false });
   assert.ok(verifieIlYaMs < 5000);
 });
 

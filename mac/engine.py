@@ -194,6 +194,8 @@ class Engine:
         from chromadb.config import Settings
 
         self._whisper(np.zeros(SAMPLE_RATE, dtype=np.float32))
+        # The first load reads 3 GB from the disk: it has its own time limit, far from the one of a call.
+        ollama("/api/generate", {"model": FORM_MODEL, "keep_alive": -1}, 120)
         self.form("Bonjour, mon four est en panne.")
         embed(["mise en route"])
         client = chromadb.PersistentClient(str(INDEX_DIR), settings=Settings(anonymized_telemetry=False))
@@ -276,7 +278,7 @@ Marques : {", ".join(self.brands)}."""
                     {"role": "user", "content": f"Transcription de l'appel :\n<<<\n{spoken}\n>>>"},
                 ],
             },
-            timeout=25,
+            timeout=10,
         )
         return self._checked(json.loads(answer["message"]["content"]))
 

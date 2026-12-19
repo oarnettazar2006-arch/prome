@@ -2,6 +2,7 @@
 // Server side only: the key must never reach the browser.
 import Anthropic from "@anthropic-ai/sdk";
 import { shared } from "../shared.ts";
+import { mayPay } from "./caller.ts";
 
 const MODEL = "claude-opus-5-5";
 const TIMEOUT_MS = 8_000;
@@ -46,7 +47,7 @@ export async function askClaude({ rules, said, schema }: Question): Promise<Reco
   // The highest price this call can have (two characters per token at worst) is booked before it starts,
   // so calls made at the same moment cannot pass the cap together.
   const highest = ((rules.length + said.length + JSON.stringify(schema).length) / 2) * PRICE.input + MAX_TOKENS * PRICE.output;
-  if (spentToday() + highest > DAILY_CAP_USD) return null;
+  if (spentToday() + highest > DAILY_CAP_USD || !mayPay()) return null;
   state.spentUsd += highest;
   try {
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0 });
@@ -55,12 +56,15 @@ export async function askClaude({ rules, said, schema }: Question): Promise<Reco
         model: MODEL,
         max_tokens: MAX_TOKENS,
         system: rules,
-        messages: [{ role: "user", content: `<appel>\n${said.replace(/[<>]/g, " ")}\n</appel>` }],
+        messages: [{ role: "user", content: `<parole>\n${said.replace(/[<>]/g, " ")}\n</parole>` }],
         output_config: { effort: "low", format: { type: "json_schema", schema } },
       },
       { signal: AbortSignal.timeout(TIMEOUT_MS) },
     );
-    state.spentUsd += message.usage.input_tokens * PRICE.input + message.usage.output_tokens * PRICE.output - highest;
+    const { input_tokens, output_tokens } = message.usage;
+    const price = input_tokens * PRICE.input + output_tokens * PRICE.output;
+    state.spentUsd += price - highest;
+    console.info(`Claude: ${input_tokens} tokens in, ${output_tokens} out, $${price.toFixed(4)}, $${state.spentUsd.toFixed(4)} today`);
     if (message.stop_reason !== "end_turn") {
       // « refusal », or an answer cut at the limit: there is no form to read.
       console.error(`Claude gave no form: ${message.stop_reason}`);

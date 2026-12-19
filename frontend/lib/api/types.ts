@@ -27,6 +27,8 @@ export interface MoteurResponse {
   moteur: Moteur;
   moteurDetail?: MoteurDetail;
   macJoignable: boolean;
+  /** The Mac works, but for the stage computer only. */
+  macOccupe?: boolean;
   /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
   verifieIlYaMs?: number;
 }
@@ -256,6 +258,46 @@ export interface BriefResponse {
   aDemander: BriefADemander | null;
   /** At most 60 words, built from the facts without any AI model. */
   texteALire: string;
+}
+
+// ---------- GET and POST /api/dossiers ----------
+
+/** What the planner accepted. Every id must exist in the dataset. */
+export interface DossierRequest {
+  machineId: string;
+  /** "YYYY-MM-DD". One file per machine and day: accepting again replaces it. */
+  date: string;
+  creneau?: string | null;
+  symptome?: string | null;
+  gravite?: Gravite | null;
+  /** Employee number, for example "E073". */
+  technicien?: string | null;
+  /** Part references, 3 at most. */
+  pieces?: string[];
+}
+export interface Dossier {
+  machine: FicheMachine;
+  client: FicheClient | null;
+  date: string;
+  creneau: string | null;
+  symptome: string | null;
+  gravite: Gravite | null;
+  technicien: { matricule: string; prenom: string } | null;
+  pieces: { ref: string; libelle: string }[];
+  /** ISO date and time. */
+  accepteLe: string;
+  /** Opens the technician screen on this machine, with or without the Mac. */
+  lien: string;
+}
+export interface DossiersResponse {
+  /** Always "mac": the files live there. Without it, the route answers 503 `mac_injoignable`. */
+  moteur: "mac";
+  /** Newest first. One file after a POST. */
+  dossiers: Dossier[];
+}
+/** The body of the 503. `lien` is `null` when the request names no machine and date. */
+export interface DossiersIndisponibles extends ApiError {
+  lien: string | null;
 }
 
 // ---------- POST /api/decisions ----------

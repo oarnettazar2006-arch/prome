@@ -182,6 +182,31 @@ await step(
   (j) => j.options.map((o) => `${o.techniciens.map((t) => t.prenom).join(" et ")}${o.conseille ? " (conseil)" : ""}`).join(", "),
 );
 
+const LINK = `/technicien?machine=${MACHINE}&date=${DATE}`;
+const accepted = await step(
+  "Le dossier accepté",
+  () => send("POST", "/api/dossiers", { machineId: MACHINE, date: DATE, creneau: SLOT, symptome: sheet.symptome, gravite: "P1", technicien: "E073", pieces: ["POMPE-FRI-100"] }),
+  (r) =>
+    r.status === 503
+      ? [
+          [r.json?.error?.code === "mac_injoignable" && r.json?.lien === LINK, "Mac éteint : le lien de la machine attendu"],
+          [wantedEngine !== "mac", "le Mac attendu"],
+        ]
+      : [
+          [r.status === 201, `statut 201 attendu, reçu ${r.status}`],
+          [r.json?.dossiers?.[0]?.client?.id === CLIENT, "le nom du client relu dans nos fichiers attendu"],
+        ],
+  (j) => (j.error ? `Mac éteint, lien donné : ${j.lien}` : `gardé sur le Mac pour ${j.dossiers[0].technicien.prenom}`),
+);
+
+if (accepted?.dossiers)
+  await step(
+    "Le téléphone le retrouve",
+    () => send("GET", "/api/dossiers?technicien=E073"),
+    (r) => [ok200(r), [(r.json?.dossiers ?? []).some((d) => d.lien === LINK), "le dossier accepté attendu"]],
+    (j) => `${j.dossiers.length} dossier(s)`,
+  );
+
 await step(
   "Le brief du technicien",
   () => send("GET", `/api/machines/${MACHINE}/brief?date=${DATE}`),

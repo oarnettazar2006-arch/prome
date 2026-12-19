@@ -1,14 +1,16 @@
-// One call, two engines. The Mac runs the models. Without it, rules compute the same form online.
+// One call, three readers: the models of the Mac, then Claude when the Mac does not answer, then plain rules.
 // Nothing is ever read from a recorded answer.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
-import type { AppelsResponse, Etape, Moteur, MoteurDetail, MoteurResponse, RegleLecon } from "../../api/types.ts";
+import type { AppelsResponse, Etape, Moteur, MoteurDetail, RegleLecon } from "../../api/types.ts";
 import { withHumanSeverity } from "../learning/correction.ts";
+import { askModels } from "../readers.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
+import { readByClaude } from "./claude.ts";
 import { CallError } from "./errors.ts";
-import { healthAge, isMacReachable, placeOf, readByMac, transcribeOnMac } from "./mac.ts";
+import { placeOf, readByMac, transcribeOnMac } from "./mac.ts";
 import { matchClient, matchMachine } from "./match.ts";
 import { readByRules, type Heard } from "./rules.ts";
 import { editDistance, plain } from "./vocabulary.ts";
@@ -154,25 +156,12 @@ function steadySymptom(shown: string | null, now: string | null, text: string): 
 
 // ---------- engines ----------
 
-/** Who would fill the form of a call right now, in the same order as `read`. */
-export async function engineNow(): Promise<MoteurResponse> {
-  const macJoignable = await isMacReachable();
-  const moteurDetail: MoteurDetail = macJoignable ? "modele_local" : "regles";
-  return { moteur: await placeOf(moteurDetail), moteurDetail, macJoignable, verifieIlYaMs: healthAge() };
-}
-
-/** Who reads the text, in order: the Mac, then the rules. */
+/** A finished call goes to a model first. While the caller talks: the rules only, in a few milliseconds. */
 async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; reader: MoteurDetail }> {
-  if (!live && (await isMacReachable())) {
-    const start = performance.now();
-    const heard = await readByMac(text);
-    if (heard) {
-      etapes.push({ source: "Fiche", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
-      return { heard, reader: "modele_local" };
-    }
-    // The Mac stopped during the call: the next reader takes over.
+  if (!live) {
+    const { answer, reader } = await askModels(text, { mac: readByMac, claude: readByClaude }, "Fiche", etapes);
+    if (answer) return { heard: answer, reader };
   }
-  // O06 plugs the online model in here: after the Mac, before the rules.
   const heard = measured(etapes, "Fiche", () => readByRules(text), () => ({ detail: "Règles, sans modèle" }));
   return { heard, reader: "regles" };
 }
@@ -192,7 +181,6 @@ export async function answerText(input: string, options: CallOptions = {}): Prom
 
 export async function answerAudio(audio: Uint8Array<ArrayBuffer>, options: CallOptions = {}): Promise<AppelsResponse> {
   if (audio.length === 0) throw new CallError("audio_illisible");
-  if (!(await isMacReachable())) throw new CallError("mac_injoignable");
   const start = performance.now();
   const heard = await transcribeOnMac(audio).catch((error: unknown) => {
     // The first seconds of a call may be silent: the form stays as it is.

@@ -2,7 +2,9 @@
 # Prome on the Mac, in one command. Ctrl+C stops everything it started.
 #   mac/demarrer.sh                   models and ngrok tunnel: the public site computes on this Mac
 #   mac/demarrer.sh --sans-internet   models, site and local network: nothing goes through the Internet
-#   mac/demarrer.sh --copier-secret   puts the shared secret in the clipboard, to paste it in Vercel
+#   mac/demarrer.sh --copier secret   puts PROME_MAC_SECRET in the clipboard, for Vercel
+#   mac/demarrer.sh --copier cle      puts PROME_SCENE_KEY in the clipboard, for Vercel
+#   mac/demarrer.sh --copier lien     puts the link of the stage computer in the clipboard
 # Written for the bash 3.2 of macOS.
 set -uo pipefail
 
@@ -15,6 +17,7 @@ PORT="${PROME_MAC_PORT:-8420}"
 SITE_PORT="${PROME_SITE_PORT:-3000}"
 LAN_PORT="${PROME_LAN_PORT:-3443}"
 LOCAL="http://127.0.0.1:$PORT"
+PUBLIC_SITE="https://prome-plum.vercel.app"
 CHECK_SECONDS=5
 TUNNEL_EVERY=6 # one check through the tunnel every 6 local ones: the free plan counts requests
 SERVICE="" DOOR="" SITE="" URL=""
@@ -22,7 +25,7 @@ SERVICE="" DOOR="" SITE="" URL=""
 say_ok() { printf '  \033[32m✔\033[0m %s\n' "$1"; }
 stop_with() { printf '\n  \033[31m✖ %s\033[0m\n\n' "$1"; exit 1; }
 
-# ---------- the secret: never shown, never in the arguments of a program ----------
+# ---------- secrets: never shown, never in the arguments of a program ----------
 
 saved() { sed -n "s/^$1=//p" "$ENV_FILE" 2>/dev/null | tail -1 | tr -d "\"'\r"; }
 
@@ -34,15 +37,32 @@ save() {
   rm -f "$beside"
 }
 
-load_secret() {
-  PROME_MAC_SECRET="${PROME_MAC_SECRET:-$(saved PROME_MAC_SECRET)}"
-  if [ "${#PROME_MAC_SECRET}" -lt 32 ]; then
-    PROME_MAC_SECRET="$(openssl rand -hex 32)"
-    save PROME_MAC_SECRET "$PROME_MAC_SECRET"
-    say_ok "Secret créé et rangé dans ${ENV_FILE#"$ROOT"/}. À copier dans Vercel : mac/demarrer.sh --copier-secret"
-  fi
+# Two different secrets: one opens the Mac to our site, the other tells our site which computer is on stage.
+load_secrets() {
+  local name value
+  for name in PROME_MAC_SECRET PROME_SCENE_KEY; do
+    value="${!name:-$(saved "$name")}"
+    if [ "${#value}" -lt 32 ]; then
+      value="$(openssl rand -hex 32)"
+      save "$name" "$value"
+      say_ok "$name créé et rangé dans ${ENV_FILE#"$ROOT"/}. Il doit aussi être posé sur Vercel."
+    fi
+    export "$name=$value"
+  done
   [ -n "$(saved PROME_MAC_URL)" ] || save PROME_MAC_URL "http://127.0.0.1:8420"
-  export PROME_MAC_SECRET
+}
+
+copy() {
+  local value
+  case "$1" in
+    secret) value="$(saved PROME_MAC_SECRET)" ;;
+    cle | lien) value="$(saved PROME_SCENE_KEY)" ;;
+    *) stop_with "À copier : secret, cle ou lien." ;;
+  esac
+  [ -n "$value" ] || stop_with "Rien à copier encore : lance d'abord mac/demarrer.sh"
+  [ "$1" = lien ] && value="$PUBLIC_SITE/api/scene?cle=$value"
+  printf '%s' "$value" | pbcopy
+  say_ok "Copié. Colle-le, puis copie autre chose."
 }
 
 # Asks the service, with the secret sent through the standard input of curl.
@@ -111,7 +131,9 @@ wait_for() { # seconds, program, command...
   return 1
 }
 
-is_ready() { case "$(health "$1")" in *'"ok":true'*) return 0 ;; *) return 1 ;; esac; }
+# « occupe »: the models work, but for the stage computer only.
+is_ready() { case "$(health "$1")" in *'"ok":true'* | *'"occupe":true'*) return 0 ;; *) return 1 ;; esac; }
+is_on_stage() { case "$(health "$LOCAL")" in *'"occupe":true'*) return 0 ;; *) return 1 ;; esac; }
 
 start_models() {
   [ -x "$PY" ] || stop_with "Python n'est pas installé : voir « Installer » dans mac/README.md."
@@ -193,6 +215,7 @@ watch() {
     elif [ "$outside" = no ]; then
       show 33 PANNE "Les modèles tournent, mais Internet ou le tunnel est coupé." "Le site en ligne calcule sans le Mac." "ngrok essaie de se reconnecter."
     else
+      is_on_stage && lines="Réservé à l'ordinateur de scène. $lines"
       show 32 PRET "Les modèles tournent sur ce Mac. Vérifié à $(date +%H:%M:%S)." "" "$lines" "" "Laisse le capot ouvert et le chargeur branché." "Ctrl+C arrête tout."
     fi
     turn=$((turn + 1))
@@ -205,10 +228,8 @@ watch() {
 
 mode="${1:-}"
 case "$mode" in
-  --copier-secret)
-    [ -n "$(saved PROME_MAC_SECRET)" ] || stop_with "Aucun secret encore : lance d'abord mac/demarrer.sh"
-    saved PROME_MAC_SECRET | tr -d '\n' | pbcopy
-    say_ok "Secret copié. Colle-le dans Vercel, variable PROME_MAC_SECRET, puis copie autre chose."
+  --copier)
+    copy "${2:-}"
     exit 0
     ;;
   "" | --sans-internet) ;;
@@ -220,7 +241,7 @@ trap stop_all EXIT
 trap 'exit 0' INT TERM HUP
 echo
 echo "  Prome démarre."
-load_secret
+load_secrets
 caffeinate -dims -w $$ &
 start_models
 if [ "$mode" = --sans-internet ]; then start_site; else start_tunnel; fi

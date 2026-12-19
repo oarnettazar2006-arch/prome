@@ -6,7 +6,7 @@ import { editDistance } from "../call/vocabulary.ts";
 import { resultsSupported, type Resultat } from "./rules.ts";
 
 const REPORT_TIMEOUT_MS = 8_000;
-const RESULTS = new Set<string>(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]);
+export const RESULTS = new Set<string>(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]);
 
 export interface ModelReport {
   resultat: Resultat | null;
