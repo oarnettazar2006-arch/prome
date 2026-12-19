@@ -215,7 +215,7 @@ let machinesCache: Machine[] | null = null;
  * Every machine owned by a client that has at least one visit.
  * The data reader has no "list all" call, so the client ids come from the prepared visit table.
  */
-function allMachines(): Machine[] {
+export function allMachines(): Machine[] {
   if (machinesCache) return machinesCache;
   const raw = JSON.parse(readFileSync(join(process.cwd(), "lib", "data", "generated", "visites.json"), "utf8")) as {
     cols: string[];

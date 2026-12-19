@@ -130,12 +130,32 @@ export interface Recurrence {
   /** Number of replacements of the part family (0 for `90_jours`). */
   nombre: number;
 }
+export type TypeOption = "piece_a_bord" | "habitude" | "niveau" | "charge";
+/** One way to staff the visit. The planner chooses. `technicien` of the response is the advised one. */
+export interface OptionTechnicien {
+  /**
+   * `piece_a_bord`: a probable part is in the van. `habitude`: most finished breakdowns on this type of machine in 12 months.
+   * `niveau`: a senior. `charge`: only for the advised person when nobody has a part on board and they win nothing else.
+   * One person winning several gets one card, with the first type in this order.
+   */
+  type: TypeOption;
+  /** One option only, always the same person as `technicien`. */
+  conseille: boolean;
+  /** A list, so that a pair can be offered later. One person today. */
+  techniciens: { matricule: string; prenom: string }[];
+  /** Facts only: never a rate, a score or a promise of success. */
+  raisons: string[];
+  /** A limit to tell the planner, or `null`. */
+  limite: string | null;
+}
 export interface PropositionsResponse {
   moteur: Moteur;
   /** Day the proposal is computed for. Only visits before it were read. */
   date: string;
   pieces: PieceProposee[];
   technicien: TechnicienPropose | null;
+  /** 1 to 3 choices of technician, the advised one first. Empty when `technicien` is `null`. */
+  options: OptionTechnicien[];
   /** Past cases of this machine type and brand. */
   casSemblables: number;
   /** The fault comes back on this machine, with the reason, or `null`. */
