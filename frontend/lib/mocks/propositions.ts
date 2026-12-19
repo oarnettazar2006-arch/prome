@@ -74,10 +74,11 @@ export const propositionsExemple: PropositionsResponse = {
     {
       type: "niveau",
       conseille: false,
-      techniciens: [{ matricule: "E060", prenom: "Anthony" }],
+      techniciens: [{ matricule: "E084", prenom: "Lucas" }],
       raisons: [
         "Niveau senior",
-        "0 visite planifiée ce jour-là",
+        "Aucune visite planifiée ce jour-là",
+        "A déjà fait une visite sur cette machine",
         "Même site que le client, Présent ce jour",
       ],
       limite: null,
