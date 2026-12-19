@@ -2,6 +2,7 @@ import { CallError, errorResponse } from "@/lib/engine/call/errors";
 import { limitRate, readBody } from "@/lib/engine/call/guard";
 import { answerAudio, answerText, type Previous } from "@/lib/engine/call/index";
 import { checkLessons } from "@/lib/engine/learning/correction";
+import { allow } from "@/lib/harness/policy";
 
 export const maxDuration = 60;
 
@@ -16,6 +17,7 @@ const MAX_JSON_BYTES = 16 * 1024;
 
 /** One call: an audio recording (field `audio`) or `{ "texte": "..." }`. Contract: docs/API.md. */
 export async function POST(request: Request) {
+  allow("remplir_fiche");
   try {
     limitRate(request, "all", REQUESTS_PER_MINUTE);
     const type = request.headers.get("content-type") ?? "";

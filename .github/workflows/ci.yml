@@ -23,6 +23,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:data
       - run: npm run test:engine
+      - run: npm run eval
       - run: npm run build
 
   # Production deploy through the Vercel CLI, so the Vercel project can belong to

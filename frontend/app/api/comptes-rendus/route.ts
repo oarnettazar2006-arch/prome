@@ -2,6 +2,7 @@ import { CallError, errorResponse } from "@/lib/engine/call/errors";
 import { limitRate, readBody } from "@/lib/engine/call/guard";
 import { ReportError, reportError } from "@/lib/engine/report/errors";
 import { reportFromAudio, reportFromText } from "@/lib/engine/report/index";
+import { allow } from "@/lib/harness/policy";
 
 export const maxDuration = 60;
 
@@ -14,6 +15,7 @@ const MAX_JSON_BYTES = 16 * 1024;
 
 /** One dictated report: an audio recording (field `audio`) or `{ "texte": "..." }`, with `machineId`. Contract: docs/API.md. */
 export async function POST(request: Request) {
+  allow("rediger_brouillon");
   try {
     limitRate(request, "all", REQUESTS_PER_MINUTE);
     limitRate(request, "report", REPORTS_PER_MINUTE);
