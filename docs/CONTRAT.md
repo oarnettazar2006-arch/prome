@@ -9,10 +9,10 @@ Une personne de Brévane décide à chaque étape.
 ## Le prix
 | Étape | Périmètre | Prix hors taxes |
 |---|---|---|
-| **Essai, 4 semaines** | 10 camions de Paris | **200 €**, pièces en plus |
+| **Essai, 4 semaines** | 10 camions de Paris | **1 000 €**, installation comprise, pièces en plus |
 | **Ensuite, par mois** | 44 camions de Paris | **20 € par camion**, soit 880 € par mois et 10 560 € par an |
 
-- Aucun frais d'installation. Aucun prix par appel ni par utilisateur.
+- L'installation est comprise dans l'essai. Aucun prix par appel ni par utilisateur.
 - Les pièces à ajouter dans les 44 camions sont achetées par Brévane : 9 931 € la première année.
 
 ## Pourquoi ce prix
@@ -20,11 +20,12 @@ Une personne de Brévane décide à chaque étape.
 - Un retour prend 104 minutes, trajet compris. 300 retours font 520 heures, soit environ 13 800 € de salaires par an.
 - **62 visites de plus par an paient l'abonnement**, sur environ 300 créneaux libérés. Chaque visite est comptée au tarif minimum de Brévane : un déplacement à 79 € et une heure à 92 €.
 - Sans aucune visite de plus, il faut environ 230 retours évités par an, en comptant seulement les salaires.
-- La première année, avec les pièces, le coût est de 20 491 €, soit 120 visites de plus.
+- La première année, avec l'essai et les pièces, le coût est de 21 491 €, soit 126 visites de plus.
+- L'essai seul : environ 5 des 293 visites encore facturables le paient (61 211 € en tout, 209 € en moyenne).
 
 ## Comment on juge l'essai
 1. Pendant 4 semaines, 10 camions travaillent avec Prome. Les 34 autres ne changent rien.
-2. On compare la part des pièces demandées qui étaient à bord : 25 % aujourd'hui. Sur 10 camions, cela fait environ 70 demandes, assez pour voir un effet.
+2. On compare la part des pièces demandées qui étaient à bord : 25 % aujourd'hui. On en attend environ 34 %. Sur 10 camions, cela fait environ 70 demandes : une première indication, pas une preuve.
 3. On compte aussi les retours, mais on ne conclut pas dessus : environ 5 de moins attendus en un mois, c'est trop peu pour être sûr.
 4. La présidente garde Prome, prolonge l'essai ou arrête.
 

@@ -65,7 +65,7 @@ export function decisionDeLAppel(
       option.limite ? `À savoir : ${option.limite}` : null,
       // House rule: a part that keeps failing is a symptom, not the cause.
       p.recurrence?.regle === "piece_repetee"
-        ? "Lui demander de chercher la cause avant de changer encore la même pièce."
+        ? "Lui demander de chercher la cause avant d'en changer une de plus."
         : null,
     ]
       .filter(Boolean)

@@ -26,7 +26,7 @@ Tenu par la zone Récit (Amdy). Ce script décide de ce qu'on code.
 | 1:35 | **Wow 2.** On montre le Mac en haut de l'amphi | « Tout ça vient d'être calculé là-haut. » | Réel, si le voyant affiche « Mac » |
 | 1:50 | Le journal de Prome : une règle gardée, une règle rejetée | « Il n'apprend que ce qui passe l'examen sur vos deux dernières années. » | Réel |
 | 2:10 | L'écran de la présidente | « Une décision : 10 000 euros de pièces, environ 300 retours évités. C'est une simulation sur vos données. » | Simulation annoncée |
-| 2:30 | Le contrat et son prix (`docs/CONTRAT.md`) | « 20 euros par camion et par mois. On commence lundi avec 10 camions, 4 semaines, 200 euros. Vous arrêtez quand vous voulez. » | Réel, proposé |
+| 2:30 | Le contrat et son prix (`docs/CONTRAT.md`) | « 20 euros par camion et par mois. On commence lundi avec 10 camions, 4 semaines, 1 000 euros, installation comprise. Vous arrêtez quand vous voulez. » | Réel, proposé |
 | 2:50 | Phrase à retenir | « Prome écoute, propose, et apprend de chaque réparation. » | |
 
 ## Ce qu'on a le droit de dire sur le Mac

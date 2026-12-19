@@ -233,11 +233,24 @@ Bloquée par : A07 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [x] Technicien sur ordinateur : le téléphone à gauche, « Une visite en 3 écrans » à droite
 - [x] Emblème net : plus de fente dans l'enroulement
 
+### A10 · Les choix d'Amdy : technicien, direction, journal, fond · fini · 15h45
+Bloquée par : A09 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] Technicien : la photo en direct, le matériel à prendre, le compte rendu dicté en trois questions, le matériel utilisé
+- [x] Direction : une décision et quatre panneaux, dont « Où part l'argent » (`Pertes`, lu en direct)
+- [x] Journal : six cases, un graphique à l'ouverture d'une case
+- [x] Fond : image nette en 3840 px sous un vrai grain, posé à la résolution de l'écran
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
 - [x] Contrat d'une page avec un prix et sa justification (`docs/CONTRAT.md`)
 - [ ] Cases « à mesurer » de `PROJET.md`
+
+### X04 · Devis d'une page en anglais, essai à 1 000 € · fini · 15h55
+Bloquée par : O19 · Critère : valeur 30 · Infos manquantes : validité, paiement, ordinateur de l'IA après l'essai
+- [x] `docs/devis-prome-en.pdf`, une page A4, à imprimer
+- [x] Essai à 1 000 €, installation comprise : contrat, projet et script de démo
+- [x] `/appel` ne déborde plus à 375 px
 
 ### X05 · Phrases et chiffres corrigés · fini · 15h00
 Bloquée par : - · Critère : valeur 30 · Infos manquantes : -

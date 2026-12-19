@@ -131,9 +131,10 @@ export function Coquille({
           {pour ? (
             <p className="etiquette hidden min-w-0 truncate text-white/75 sm:block">{pour}</p>
           ) : null}
-          {/* One white capsule on the band: it reads on the red and on the grey alike. */}
-          <div className="ml-auto flex h-11 shrink-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)]">
-            <p role="note" title={simule} className="etiquette pr-1">
+          {/* One white capsule on the band: it reads on the red and on the grey alike.
+              On a phone it gives way: a long label wraps on two lines instead of pushing the page. */}
+          <div className="ml-auto flex h-11 min-w-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)] sm:shrink-0">
+            <p role="note" title={simule} className="etiquette min-w-0 pr-1 text-balance max-sm:leading-[1.2]">
               {mention}
             </p>
             <Notifications />

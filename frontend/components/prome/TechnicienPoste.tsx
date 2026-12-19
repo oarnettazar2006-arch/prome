@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Embleme } from "./Embleme";
-import { MicButton } from "./MicButton";
 import { PhoneFrame } from "./PhoneFrame";
 import { TechnicienNotice } from "./TechnicienNotice";
 import { TechnicienScene, type EcranTechnicien } from "./TechnicienScene";
@@ -52,7 +51,6 @@ export function TechnicienPoste({ machine, date, simule }: Props) {
           <main className="flex flex-1 flex-col overflow-x-clip">
             <TechnicienScene machine={machine} date={date} ecran={ecran} onEcran={setEcran} />
           </main>
-          <MicButton auDessusDeLaBarre compact />
         </PhoneFrame>
       </div>
       <TechnicienNotice
