@@ -12,7 +12,7 @@ import type {
   PieceChangee,
   TantQueTuEsLa,
 } from "../api/types";
-import { pieceRepetee } from "./recurrence.ts";
+import { dateParlee, famillesChangees, pieceRepetee } from "./recurrence.ts";
 
 /** Jour de l'export du dataset : date par défaut du brief. */
 export const DATE_EXPORT = "2026-12-01";
@@ -36,21 +36,6 @@ export type ResultatBrief =
   | { status: 400 | 404; body: ApiError };
 
 // ---------- mots de tous les jours ----------
-
-const MOIS = [
-  "janvier",
-  "février",
-  "mars",
-  "avril",
-  "mai",
-  "juin",
-  "juillet",
-  "août",
-  "septembre",
-  "octobre",
-  "novembre",
-  "décembre",
-];
 
 const NOMBRES = [
   "zéro",
@@ -86,13 +71,6 @@ export function compterMots(texte: string): number {
 
 const jourUtc = (iso: string): number => Date.parse(iso + "T00:00:00Z") / 86400000;
 
-/** « le 26 novembre », « le 1er décembre », avec l'année si elle change de celle du brief. */
-function dateParlee(iso: string, reference: string): string {
-  const [a, m, j] = iso.split("-").map(Number);
-  const jour = j === 1 ? "1er" : String(j);
-  const annee = String(a) === reference.slice(0, 4) ? "" : ` ${a}`;
-  return `le ${jour} ${MOIS[m - 1]}${annee}`;
-}
 
 // ---------- noms courants des pièces (jamais la référence) ----------
 
@@ -124,8 +102,6 @@ const PIECES: Record<string, NomPiece> = {
   MOTEX: { def: "le moteur d'extraction", feminin: false },
 };
 
-const familleDe = (ref: string): string => ref.split("-")[0];
-
 // ---------- faits ----------
 
 interface Changement {
@@ -139,15 +115,6 @@ function visitesDuBrief(source: BriefSource, machineId: string, date: string): V
     .getVisitsOfMachine(machineId)
     .filter((v) => v.date !== null && v.date < date && v.statut !== "annulee" && v.statut !== "client_absent")
     .sort((a, b) => (a.date as string).localeCompare(b.date as string) || a.id.localeCompare(b.id));
-}
-
-/** Pièces changées lors d'une visite : celles saisies, sinon celles citées dans un compte rendu « changé ». */
-function changementsDe(v: Visit): string[] {
-  let refs = v.pieces.map((p) => p.ref);
-  if (refs.length === 0 && v.resultat === "resolu" && v.compteRendu && /chang|remplac/i.test(v.compteRendu))
-    refs = v.piecesCitees;
-  const familles = refs.map(familleDe).filter((f) => f in PIECES);
-  return [...new Set(familles)];
 }
 
 // « Tant que tu es là » : la machine du même client qui a eu le plus de pannes.
@@ -179,6 +146,9 @@ const CELLE_DE: Record<string, string> = {
   "sous-sol": "celle du sous-sol",
 };
 
+/** Dépannages terminés sur 12 mois à partir desquels on cite l'autre machine (là où les données montrent un vrai sur-risque). */
+const SEUIL_VOISIN = 3;
+
 function tantQueTuEsLa(source: BriefSource, machine: Machine, date: string): TantQueTuEsLa | null {
   const debut = jourUtc(date) - 365;
   const autres = source.getMachinesOfClient(machine.clientId).filter((m) => m.id !== machine.id);
@@ -194,7 +164,7 @@ function tantQueTuEsLa(source: BriefSource, machine: Machine, date: string): Tan
           v.date < date &&
           jourUtc(v.date) >= debut,
       ).length;
-    if (n < 2) continue;
+    if (n < SEUIL_VOISIN) continue;
     // Égalité : la plus ancienne (mise en service), puis l'identifiant.
     const plusAncienne =
       meilleure !== null &&
@@ -309,7 +279,7 @@ export function construireBrief(source: BriefSource, machine: Machine, date: str
 
   const changements: Changement[] = [];
   for (const v of visites)
-    for (const famille of changementsDe(v))
+    for (const famille of famillesChangees(v))
       changements.push({ famille, date: v.date as string, matricule: v.technicien });
 
   const repetee = pieceRepetee(changements, date);
