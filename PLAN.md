@@ -195,6 +195,13 @@ Bloquée par : O05, O12, O17 · Critère : démo 35, créativité 25, valeur 30 
 - [x] « Ask PROME » : un junior demande comment une panne a été réparée, réponse tirée des visites passées
 - [x] « Send Charlotte » ouvre sa journée
 
+### O23 · L'agenda de l'équipe · fini · 17h05
+Bloquée par : O04 · Critère : démo 35, valeur 30 · Infos manquantes : -
+- [x] `/equipe` : qui est où, jusqu'à quand, qui est libre
+- [x] « Quand Charlotte finit l'intervention ? » : réponse tirée du planning, avec la visite qui sert de preuve
+- [x] Homonymes, prénom absent, ville fausse, demande de note : une question ou un refus, jamais une invention
+- [ ] Envoyer la question sur le téléphone : prévu, avec Teams
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15
