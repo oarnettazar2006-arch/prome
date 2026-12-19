@@ -1,0 +1,137 @@
+# PLAN.md · jalons et tâches
+
+Une partie par personne. Chacun modifie seulement sa partie (une tâche cédée : voir `AGENTS.md`, partie 2).
+Statut : « à faire » ou « fini ». « Fini » s'écrit dans la PR qui fusionne la tâche. « En cours » = une PR ouverte.
+Le code d'une tâche est écrit ici avant de la commencer. Deux tâches n'ont jamais le même code.
+Les jalons changent seulement avec l'accord des deux.
+
+## Jalons
+
+- 11h45 · fichiers du projet prêts
+- 12h00 · squelette en ligne sur Vercel
+- 12h45 · modèles locaux : on sait s'ils suffisent
+- 13h15 · premier appel réel transformé en fiche, en ligne
+- 14h30 · parcours complet en ligne : appel, planning, camion
+- 15h30 · wow 1 et wow 2 répétés une fois
+- 16h00 · gel des fonctions, passe sécurité
+- 16h45 · vidéo en ligne, README complet
+- 17h00 · revue de code à deux (fiche 07)
+- 17h15 · soumission BuilderBase
+- 17h30 · limite officielle
+- 17h35 · tour 1 : à la table, app ouverte, Mac allumé
+- 19h00 · finale
+
+## Rôles (confirmés à 11h33)
+
+- Zone Moteur : Oscar. Zones Interface et Récit : Amdy.
+- Parle pendant la démo : à décider. Clique : à décider. Avant 16h00.
+
+## Reprise
+
+- Si l'un de nous ne livre plus : l'autre reprend sa zone, et on coupe ses tâches les moins rentables.
+- En retard, on coupe dans cet ordre : photo de la plaque, compte rendu à la voix, leçons automatiques (on garde la courbe).
+- On ne coupe jamais : l'appel, le moteur cloud.
+- Si les modèles locaux sont trop lents à 12h45 : le Mac fait seulement la transcription, et on le dit.
+
+## Oscar · moteur
+
+### O00 · Mise en ligne sur Vercel · cédée à A · 12h00
+Bloquée par : - · Critère : démo 35 · Infos manquantes : adresse en ligne
+- [ ] Amdy : projet Vercel créé par la ligne de commande, première mise en ligne (étapes dans le Tableau)
+- [ ] Oscar : jeton et identifiants du projet rangés dans les secrets GitHub, en privé
+- [ ] Chaque fusion sur `main` part en ligne par la CI
+- [ ] Adresse dans `AGENTS.md`, partie 11, puis `node scripts/prod.mjs`
+
+### O01 · Données préparées et client de l'API · fini · 12h30
+Bloquée par : - · Critère : démo 35 · Infos manquantes : -
+- [x] Script qui lit `data/`, retire les 326 doublons et réunit Paris et Lyon
+- [x] Petits fichiers pour l'app : clients, machines, visites, pièces, stocks, techniciens
+- [ ] Une fonction par route de `docs/API.md`, avec les fausses données si `NEXT_PUBLIC_USE_MOCKS=1` (après A02)
+- [x] Types de l'API (`frontend/lib/api/types.ts`) et lecture typée (`frontend/lib/data/index.ts`), testées par `npm --prefix frontend run test:data`
+
+### O02 · Essai des modèles locaux · à faire · 12h45
+Bloquée par : accord d'Oscar pour les téléchargements · Critère : démo 35 · Infos manquantes : -
+- [ ] Transcription d'un appel de 20 s : moins de 5 s visées
+- [ ] Fiche remplie par un modèle local : moins de 5 s visées
+- [ ] Même essai avec du bruit de salle
+- [ ] Décision écrite dans le Tableau
+
+### O03 · Appel, fiche et gravité, moteur cloud · à faire · 13h15
+Bloquée par : O01, devis accepté · Critère : démo 35 · Infos manquantes : clés d'API
+- [ ] Transcription, puis fiche vérifiée par un schéma
+- [ ] Client et machine retrouvés, case vide si doute
+- [ ] Gravité avec ses raisons
+
+### O04 · Propositions : pièces, endroit, technicien · à faire · 14h00
+Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
+- [ ] 3 pièces à vérifier, d'après les cas semblables
+- [ ] Où elles sont : magasin, camion d'un collègue, autre site
+- [ ] Technicien : présent ce jour, pièce à bord, niveau
+
+### O05 · Brief du technicien et information manquante · à faire · 14h30
+Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
+- [ ] Qui est venu, pour quoi, ce qui a été changé
+- [ ] Une seule demande : l'information qui manque le plus
+
+### O06 · Moteur Mac et tunnel · à faire · 15h15
+Bloquée par : O02, O03 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [ ] Le site passe par le Mac s'il répond, sinon par le cloud
+- [ ] Secret partagé entre le site et le Mac, seule l'app est exposée
+- [ ] Voyant « Mac » ou « Cloud », toujours vrai
+- [ ] Essai sans Internet, par un réseau local
+
+### O07 · Boucle d'apprentissage · à faire · 15h45
+Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : -
+- [ ] Courbe sur 24 mois, calculée par l'app
+- [ ] Leçon tirée d'une correction, testée sur l'historique, gardée ou rejetée
+- [ ] Journal des leçons
+
+### O08 · Passe sécurité · à faire · 16h15
+Bloquée par : O03, O06 · Critère : code 10 · Infos manquantes : -
+- [ ] Fiche 10 du skill `kaoly`
+
+## Amdy · interface et récit
+
+### A01 · DESIGN.md et composants · à faire · 12h15
+Bloquée par : - · Critère : démo 35 · Infos manquantes : -
+- [ ] Direction visuelle (fiche 03 du skill `kaoly`)
+- [ ] Composants de base, états vide, attente et erreur
+
+### A02 · Fausses données au format de docs/API.md · à faire · 12h30
+Bloquée par : `docs/API.md` v1 · Critère : démo 35 · Infos manquantes : -
+- [ ] Une par route, sur la Boulangerie du Quartier
+
+### A03 · Écran Appel · à faire · 13h15
+Bloquée par : A01, A02 · Critère : démo 35 · Infos manquantes : -
+- [ ] Micro, texte qui s'écrit, fiche qui se remplit, gravité et raisons
+- [ ] Voyant « Mac » ou « Cloud »
+
+### A04 · Écran Planning · à faire · 14h00
+Bloquée par : A03 · Critère : valeur 30 · Infos manquantes : -
+- [ ] 3 pièces, où elles sont, technicien proposé
+- [ ] Accepter ou corriger en un geste
+
+### A05 · Écran Camion, sur téléphone · à faire · 14h45
+Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -
+- [ ] Un gros bouton pour écouter le brief, un pour parler
+- [ ] Lisible à bout de bras, aucun menu
+
+### A06 · Écran « Ce que Prome a appris » · à faire · 15h30
+Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
+- [ ] La courbe et le journal des leçons
+
+### X01 · Script, prix et contrat · à faire · 15h00
+Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
+- [ ] Carte à donner au juré qui appelle
+- [ ] Contrat d'une page avec un prix et sa justification
+- [ ] Cases « à mesurer » de `PROJET.md`
+
+### X02 · README et schéma des agents IA · à faire · 16h15
+Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -
+- [ ] Fiche 09 du skill `kaoly`
+
+### X03 · Vidéo et soumission · à faire · 17h15
+Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
+- [ ] Vidéo de 60 à 120 s, aussi utile en secours
+- [ ] `python3 scripts/check_submission.py --url <adresse en ligne>`
+- [ ] Les 5 éléments sur BuilderBase

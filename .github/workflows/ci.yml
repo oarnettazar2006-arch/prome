@@ -22,3 +22,31 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  # Production deploy through the Vercel CLI, so the Vercel project can belong to
+  # a teammate who does not own this repository. Skipped until the secrets exist.
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: deploy to production
+        if: env.VERCEL_TOKEN != ''
+        working-directory: frontend
+        run: |
+          # Without .git, Vercel does not match the commit author with the account.
+          rm -rf ../.git
+          npx --yes vercel@69.5.0 deploy --prod --yes --token "$VERCEL_TOKEN" --env "PROME_COMMIT=$GITHUB_SHA"
