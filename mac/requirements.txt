@@ -1,0 +1,10 @@
+# Python 3.12, Apple Silicon. Versions tried together on the Mac M4 on 19.12.2026.
+chromadb==1.5.9
+fastapi==0.168.3
+mlx==0.33.0
+mlx-whisper==0.4.3
+numpy==2.5.5
+pydantic==2.14.4
+uvicorn==0.58.0
+# Tests only (mac/test_app.py)
+httpx==0.29.0
