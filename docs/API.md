@@ -88,14 +88,21 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
     ]
   },
   "casSemblables": 293,
+  "recurrence": {
+    "regle": "piece_repetee",
+    "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026",
+    "nombre": 3
+  },
   "raison": null
 }
 ```
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
 - `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
-- `disponibilite.statut` : `magasin`, `camion`, `autre_site` ou `indisponible` (introuvable partout : à commander).
+- `disponibilite.statut` : `magasin` (magasin du site du client), `camion` (camion d'un technicien présent, du site du client), `autre_site` (magasin ou camion de l'autre site, le texte le dit) ou `indisponible` (introuvable partout : à commander).
 - Machine inconnue ou sans cas passé : `pieces` vide, `technicien` `null`, `raison` explique. Rien n'est inventé.
-- `technicien` ne contient jamais de score ni de taux de réussite. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièce probable à bord, niveau senior ou confirmé si la panne revient (dépannage terminé sur la machine dans les 90 jours).
+- `technicien` ne contient jamais de score ni de taux de réussite. Il vient toujours du site du client. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièces probables à bord (somme de leurs probabilités), niveau senior ou confirmé si la panne revient.
+- Personne de libre sur le site : `technicien` `null` et `raison` le dit, par exemple « Personne de libre à Gennevilliers sur ce créneau. Créneaux libres ce jour-là : 10:00-12:00. »
+- `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours`), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
 - Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
 - Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
 
@@ -181,3 +188,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1 · 11h40 · création
 - v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
 - v1.2 · O05 · brief : ajout de `faits`, de `raison` dans `aDemander`, du paramètre `date` et des erreurs ; `texteALire` sans modèle d'IA
+- v1.3 · O04 · `/api/propositions` : sortie `recurrence` ; technicien toujours du site du client ; camion de l'autre site = `autre_site`
