@@ -84,8 +84,10 @@ test("options: between equal seniors, the one who already came to this machine, 
   const res = proposer(checkRequest({ fiche: FICHE, creneau: "10:00-12:00" }));
   const level = res.options.find((o) => o.type === "niveau");
   const who = level.techniciens[0].matricule;
-  const came = data.getVisitsOfMachine("EQ-242112").some((v) => v.technicien === who && v.date < "2026-12-01");
-  assert.ok(came, "a senior who already came");
+  const came = data
+    .getVisitsOfMachine("EQ-242112")
+    .some((v) => v.technicien === who && v.date < "2026-12-01" && !/client absent/i.test(v.compteRendu ?? ""));
+  assert.ok(came, "a senior who already came and could work on the machine");
   assert.ok(level.raisons.includes("A déjà fait une visite sur cette machine"));
   for (const o of res.options) for (const r of o.raisons) assert.doesNotMatch(r, /^0 visite/);
 });

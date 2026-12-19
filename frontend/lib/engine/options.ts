@@ -104,9 +104,16 @@ export function buildOptions(input: OptionsInput): OptionTechnicien[] {
       ? "Aucune visite planifiée ce jour-là"
       : `${plural(loadOf(m), "visite")} planifiée${loadOf(m) > 1 ? "s" : ""} ce jour-là`;
 
+  // A finished visit can still say « Client absent au 2e passage, rien fait » : that person saw nothing.
   const visitors = new Set(
     getVisitsOfMachine(input.machineId)
-      .filter((v) => v.statut === "terminee" && v.date !== null && v.date < input.date)
+      .filter(
+        (v) =>
+          v.statut === "terminee" &&
+          v.date !== null &&
+          v.date < input.date &&
+          !/client absent/i.test(v.compteRendu ?? ""),
+      )
       .map((v) => v.technicien),
   );
   const knownMachine = (m: string) => visitors.has(m);
