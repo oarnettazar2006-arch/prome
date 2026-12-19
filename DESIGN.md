@@ -118,13 +118,16 @@ type Decision = {
 ## 5. Spécifications des 4 Écrans
 
 ### Cadre des écrans d'ordinateur (composant `Coquille`)
-* **Rail de gauche, 72 px, en matière (`.bande`) :** l'emblème (retour à l'accueil), puis un pictogramme et son nom par espace prêt. L'espace courant est marqué. Un seul fond de survol glisse d'un espace à l'autre sous le pointeur (composant `SurvolFluide`).
-* **Barre haute, fine :** le titre de l'écran en `.titre`, le rôle en étiquette, « Données simulées » toujours visible, et la cloche.
+* **Rail de gauche, 72 px, noir (`bg-obsidian`) :** l'emblème (retour à l'accueil), puis un pictogramme « Tressée » et son nom par espace prêt. L'espace courant est une tuile blanche avec un tiret braise. Au survol ou au focus, une carte sort à droite du rail : vignette en matière avec le pictogramme, nom de l'espace en `.titre`, à quoi il sert, son format.
+* **Bande haute, 64 px, en matière (`.bande`) :** elle monte jusqu'en haut de l'écran. Dedans : le titre de l'écran en petit `.titre` blanc, le rôle à côté, et à droite une capsule blanche avec « Données simulées » (toujours visible), la cloche et le portrait.
+* **Sous la bande :** des panneaux à fond perdu, séparés par des filets (`border-trait`). Pas de carte arrondie, pas d'ombre.
+* **Un écran d'ordinateur tient dans 1512 × 860 sans défilement.** Le détail s'ouvre au clic (`.pliant`, panneau, tiroir).
 * Sur téléphone, le rail se couche et devient la bande du haut.
 
 ### Accueil
-* **Thème :** Blanc. En haut, la matière sur toute la largeur avec le logo qui s'enroule.
-* **Contenu :** la phrase du pitch en `.titre` (*« Chaque panne rend Brévane plus intelligente. Aujourd'hui, elle l'oublie. »*), et uniquement les espaces prêts, en lignes simples (pictogramme, nom, à quoi ça sert, format).
+* **Plein écran, sans défilement :** le fond « Origine » en 4K sur toute la fenêtre, sans animation de fond. Le logo et le mot PROME en très grand.
+* **En haut :** la version à gauche, « Par Amdy et Oscar » à droite.
+* **En bas :** la phrase du pitch en `.titre` (*« Chaque panne rend Brévane plus intelligente. Aujourd'hui, elle l'oublie. »*), une phrase qui dit la boucle, puis uniquement les espaces prêts, chacun sous un tiret braise, avec son temps de la boucle (Écouter, Agir juste, Décider, Apprendre).
 
 ### A. Service client & Planning (Desktop, blanc)
 * **Trois zones :**
@@ -148,9 +151,9 @@ type Decision = {
 * **« Ce que PROME a fait » (composant `Avancement`) :** sous la décision, lu en direct du moteur (`GET /api/apprentissage`), jamais en donnée d'exemple : les visites relues, les idées essayées seul, les règles passées à l'examen, la courbe d'apprentissage par trimestre (gris : sans les leçons ; vert : avec), et les règles gardées avec leur avant et leur après.
 * **Indicateurs globaux :** masqués par défaut derrière *« Voir les chiffres »* (jamais en page d'accueil), avec ce que l'estimation ne prouve pas.
 
-### D. Journal de nuit (Grand écran, Mode Sombre `#0B0B0C`)
-* **Typographie :** 100 % `JetBrains Mono`.
-* **Contenu :** Flux continu de vraies lignes horodatées, règles testées sur 2 ans avec badges `GARDÉE` (`#1E8E5A`), `REJETÉE` (`#C81E1E`) et `PAS ASSEZ DE CAS` (contour `#9BA3AA`). Cliquer sur une règle ouvre les cas testés.
+### D. Journal de nuit (Grand écran, blanc)
+* **Même cadre que les autres écrans :** plus de mode sombre, plus de police à chasse fixe.
+* **Contenu :** la courbe d'apprentissage interactive (composant `JournalCourbe` : survol, doigt, flèches du clavier ; gris sans les leçons, vert avec), et les règles testées sur 2 ans. Le verdict d'une règle est un mot coloré (« Gardée », « Rejetée », « Pas assez de cas »), jamais un badge. Son gain se lit sur des `Cannelures`. « Voir pourquoi » ouvre les cas testés.
 
 ---
 
@@ -160,5 +163,10 @@ type Decision = {
 2. **Vocabulaire exact :** Toujours écrire **« Pièces probables »** (jamais « la bonne pièce »).
 3. **Transparence financière :** Toujours distinguer visuellement les gains **Mesurés** des gains **Estimés**.
 4. **Rien ne part sans humain :** Aucune action automatique sans clic explicite sur **Accepter**.
-5. **Un écran, une idée, un bouton principal :** pas de carte dans une carte, pas de pastille décorative, pas trois boutons de même poids. Si un élément n'aide pas à décider, il passe derrière « Détail ».
-6. **Le mouvement dit quelque chose :** l'emblème et l'orbe ne bougent que quand PROME travaille. Un bloc qui arrive monte de 12 px. Trois vitesses seulement : `--rapide` (90 ms, un survol), `--moyen` (180 ms, un bouton), `--lent` (280 ms, un panneau). Une sortie va plus vite qu'une entrée. Un appui se sent (le bouton s'enfonce, le téléphone vibre s'il le peut). Avec « mouvement réduit », tout se fige.
+5. **Un écran, une idée, un bouton principal :** pas de carte dans une carte, pas de pastille décorative, pas trois boutons de même poids. Si un élément n'aide pas à décider, il passe derrière « Détail ».6. **Le mouvement dit quelque chose :** l'emblème et l'orbe ne bougent que quand PROME travaille. Un bloc qui arrive monte de 12 px. Trois vitesses seulement : `--rapide` (90 ms, un survol), `--moyen` (180 ms, un bouton), `--lent` (280 ms, un panneau). Une sortie va plus vite qu'une entrée. Un appui se sent (le bouton s'enfonce, le téléphone vibre s'il le peut). Avec « mouvement réduit », tout se fige.
+7. **Une seule chose en grand :** sur chaque écran, un élément domine et le reste est petit. Jamais tout à la même taille.
+8. **Pictogrammes :** la banque « Tressée » seulement (`Picto`). `lucide-react` sert aux chevrons et aux flèches, rien d'autre.
+9. **Une seule barre de progression :** les `Cannelures` (traits fins). Le gain est en vert, plus épais que le reste, pour se voir sur l'encre.
+10. **Images générées par IA :** les portraits (`Portrait`) et les photos d'exemple le disent à côté d'elles (« généré par IA, personne fictive »). Jamais présentées comme de vraies personnes ou de vrais lieux.
+11. **Ne jamais dire qu'une décision est enregistrée tant qu'elle ne l'est pas :** écrire « Décision prise sur cet écran », pas « PROME retient ».
+12. **Un masque qui tourne se recouvre :** un arc animé fait un peu plus d'un tour (390 degrés), sinon une fente d'un pixel reste là où il se ferme (emblème, mode `enroule`).

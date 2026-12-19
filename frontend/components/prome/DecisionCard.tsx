@@ -24,6 +24,8 @@ type Props = {
   tactile?: boolean;
   /** Other ways to act on the same decision, just above the buttons. The card follows what is picked there. */
   choix?: ReactNode;
+  /** Smaller headline and tighter spacing, so the call screen holds on one screen. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -49,7 +51,14 @@ function couper(texte: string): [string, string] {
  * The master component: one decision. The sentence first, what PROME read on the
  * side, four actions that do not look alike. Proof, follow-up and rule wait behind "Détail".
  */
-export function DecisionCard({ decision, onDecide, tactile = false, choix, className }: Props) {
+export function DecisionCard({
+  decision,
+  onDecide,
+  tactile = false,
+  choix,
+  compact = false,
+  className,
+}: Props) {
   const [statut, setStatut] = useState<StatutDecision>(decision.statut);
   const [formulaire, setFormulaire] = useState<null | "modifier" | "refuser">(null);
   const [raison, setRaison] = useState(decision.raison_du_refus ?? "");
@@ -60,7 +69,7 @@ export function DecisionCard({ decision, onDecide, tactile = false, choix, class
   const erreurId = useId();
   const detailId = useId();
 
-  const hauteur = tactile ? "min-h-14" : "min-h-[52px]";
+  const hauteur = tactile ? "min-h-14" : compact ? "min-h-12" : "min-h-[52px]";
   const appui = "transition-transform duration-150 active:scale-[0.97]";
 
   function ligneRetenue(s: StatutDecision, motif?: string): string {
@@ -74,16 +83,17 @@ export function DecisionCard({ decision, onDecide, tactile = false, choix, class
     setFormulaire(null);
     setErreur(false);
     onDecide?.(suivant, motif);
-    // The bell says what PROME keeps from this decision, in the same words as the card.
+    // The bell says what follows the decision, in the same words as the card.
+    // It never says PROME saved it: nothing is sent from this card (see retientParDefaut).
     notifier({
       id: `${decision.id}-${suivant}-${motif ?? ""}`,
       ton: suivant === "acceptee" ? "retenu" : "a_tester",
       titre:
         suivant === "acceptee"
-          ? "PROME retient ta décision"
+          ? "Décision prise"
           : suivant === "refusee"
-            ? "PROME retient ton refus"
-            : "PROME retient ta correction",
+            ? "Refus noté sur cet écran"
+            : "Correction notée sur cet écran",
       texte: ligneRetenue(suivant, motif),
     });
   }
@@ -109,8 +119,13 @@ export function DecisionCard({ decision, onDecide, tactile = false, choix, class
 
   const [phrase, suite] = couper(decision.recommandation);
   // The headline fills its column: short sentences are set larger than long ones.
-  const taille =
-    phrase.length <= 60
+  const taille = compact
+    ? phrase.length <= 60
+      ? "clamp(26px, 6cqi, 40px)"
+      : phrase.length <= 110
+        ? "clamp(24px, 5cqi, 34px)"
+        : "clamp(22px, 4.2cqi, 28px)"
+    : phrase.length <= 60
       ? "clamp(30px, 9cqi, 60px)"
       : phrase.length <= 110
         ? "clamp(28px, 7.4cqi, 50px)"
@@ -120,13 +135,18 @@ export function DecisionCard({ decision, onDecide, tactile = false, choix, class
   return (
     <article
       aria-label={`Décision : ${decision.detection}`}
-      className={cn("entre flex flex-col gap-7 text-texte", className)}
+      className={cn("entre flex flex-col text-texte", compact ? "gap-4" : "gap-7", className)}
     >
       {/* Two levels: who speaks and what state the decision is in, large; for whom, small. */}
       <header className="flex items-center gap-3.5">
-        <Embleme className="carte-embleme shrink-0 text-[44px]" />
+        <Embleme
+          className={cn("carte-embleme shrink-0", compact ? "text-[40px]" : "text-[44px]")}
+        />
         <div className="flex min-w-0 flex-col gap-1">
-          <p key={statut} className={cn("titre monte text-[24px]", TON[statut].mot)}>
+          <p
+            key={statut}
+            className={cn("titre monte", compact ? "text-[21px]" : "text-[24px]", TON[statut].mot)}
+          >
             {statut === "en_attente" ? "PROME propose" : LIBELLE_STATUT[statut]}
           </p>
           <p className="text-[13px] leading-none text-secondaire">
@@ -150,7 +170,7 @@ export function DecisionCard({ decision, onDecide, tactile = false, choix, class
           etapes.length > 0 && "xl:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]",
         )}
       >
-        <div className="@container flex min-w-0 flex-col gap-5">
+        <div className={cn("@container flex min-w-0 flex-col", compact ? "gap-3" : "gap-5")}>
           <div className="flex flex-col gap-1">
             <ul className="flex flex-wrap gap-x-5">
               {decision.contexte.map((c) => {
@@ -344,7 +364,7 @@ export function DecisionCard({ decision, onDecide, tactile = false, choix, class
               role="status"
               className={cn("entre flex flex-col gap-1 border-l-[3px] pl-4", TON[statut].onglet)}
             >
-              <p className="etiquette text-secondaire">Ce que PROME retient</p>
+              <p className="etiquette text-secondaire">Après ta décision</p>
               <p className="texte max-w-[60ch]">{retient}</p>
               <div className="flex flex-wrap gap-x-6">
                 <button

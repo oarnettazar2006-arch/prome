@@ -19,10 +19,11 @@ type OrbeProps = {
 };
 
 /**
- * The orb: a bubble of white fluted glass, a liquid of ember and black turning
- * inside, the knot caught in the glass. Its outline breathes and thin arcs orbit it.
- * It swells with the voice while PROME listens, and everything speeds up while
- * PROME chooses. It never moves for decoration: at rest it is grey and still.
+ * The orb: a glass marble filled with rose-ember and plum ribbons that fold over
+ * each other, lit from its rim, the knot caught inside. It glows and swells with
+ * the voice while PROME listens, and the ribbons speed up while PROME chooses.
+ * It never moves for decoration: at rest it is dimmer and still.
+ * Pure CSS, so three or four orbs on one screen cost only composited layers.
  */
 export function Orbe({ etat = "repos", niveau = 0, className }: OrbeProps) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -41,9 +42,14 @@ export function Orbe({ etat = "repos", niveau = 0, className }: OrbeProps) {
   const style = { "--niveau": etat === "ecoute" ? niveau : 0 } as CSSProperties;
   return (
     <span ref={ref} aria-hidden data-etat={etat} style={style} className={cn("orbe", className)}>
-      {/* The knot sits inside the glass: over the liquid, under the flutes and the gloss. */}
+      {/* The knot sits inside the glass: over the liquid, under the rim and the lens. */}
       <span className="orbe-corps">
-        <span className="orbe-liquide" />
+        <span className="orbe-liquide">
+          <i className="orbe-nappe" />
+          <i className="orbe-ruban" />
+          <i className="orbe-ruban orbe-ruban-2" />
+          <i className="orbe-ombre" />
+        </span>
         <Embleme className="orbe-coeur" />
       </span>
     </span>

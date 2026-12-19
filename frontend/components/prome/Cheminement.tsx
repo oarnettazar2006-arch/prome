@@ -33,7 +33,7 @@ type EtapeProps = {
   rang: number;
   /** The thread goes on under this step. */
   suite: boolean;
-  /** The step that has just arrived, while PROME is still working. */
+  /** The step that has just arrived, while PROME is still working: it stays open. */
   fraiche: boolean;
   ouvert: boolean;
   onBasculer: () => void;
@@ -42,8 +42,10 @@ type EtapeProps = {
 function Etape({ pas, rang, suite, fraiche, ouvert, onBasculer }: EtapeProps) {
   const id = useId();
   const details = pas.details ?? [];
-  const cliquable = details.length > 0;
   const conclusion = pas.ton === "choix";
+  // The conclusion is always readable: only its details wait behind the click.
+  const cache = conclusion ? details.length > 0 : details.length > 0 || pas.texte !== "";
+  const deplie = ouvert || fraiche;
   // When PROME marked one option as kept, the others step back.
   const unRetenu = details.some((d) => d.retenu);
 
@@ -52,7 +54,7 @@ function Etape({ pas, rang, suite, fraiche, ouvert, onBasculer }: EtapeProps) {
       <span
         aria-hidden
         className={cn(
-          "relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-[17px] ring-1 transition-transform duration-200 group-hover:scale-110 group-active:scale-95",
+          "relative z-10 grid size-7 shrink-0 place-items-center rounded-full text-[15px] ring-1 transition-transform duration-200 group-hover:scale-110 group-active:scale-95",
           TON[pas.ton].rond,
           fraiche && !conclusion && "bg-vermilion/10 text-vermilion-texte ring-2 ring-vermilion",
         )}
@@ -61,54 +63,27 @@ function Etape({ pas, rang, suite, fraiche, ouvert, onBasculer }: EtapeProps) {
       </span>
       <span
         className={cn(
-          "flex min-w-0 flex-1 flex-col gap-0.5",
-          conclusion
-            ? "rounded-r-xl border-l-[3px] border-vermilion bg-black/[0.045] px-3.5 py-3"
-            : "pt-1",
+          "min-w-0 flex-1 truncate",
+          conclusion ? "etiquette" : "text-[14px] font-semibold",
+          TON[pas.ton].mot,
         )}
       >
-        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span
-            className={cn(
-              conclusion ? "etiquette" : "text-[15.5px] leading-snug font-semibold",
-              TON[pas.ton].mot,
-            )}
-          >
-            {pas.titre}
-          </span>
-          {pas.meta ? (
-            <span className="text-[12px] whitespace-nowrap text-secondaire tabular-nums">
-              {pas.meta}
-            </span>
-          ) : null}
-        </span>
-        <span
-          className={cn(
-            conclusion
-              ? cn(
-                  "leading-snug font-semibold text-texte",
-                  // A long conclusion in a narrow column: one size down, so it stays a block.
-                  pas.texte.length > 110 ? "text-[16px]" : "text-[18px]",
-                )
-              : "text-[15px] leading-snug text-secondaire",
-          )}
-        >
-          {pas.texte}
-        </span>
-        {cliquable ? (
-          <span className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-texte">
-            {ouvert
-              ? "Refermer"
-              : unRetenu
-                ? `Voir les ${details.length} options comparées`
-                : `Voir le détail (${details.length})`}
-            <ChevronDown
-              aria-hidden
-              className={cn("size-3.5 transition-transform duration-300", ouvert && "rotate-180")}
-            />
-          </span>
-        ) : null}
+        {pas.titre}
       </span>
+      {pas.meta ? (
+        <span className="max-w-[45%] shrink-0 truncate text-[12px] text-secondaire tabular-nums">
+          {pas.meta}
+        </span>
+      ) : null}
+      {cache ? (
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "size-3.5 shrink-0 text-secondaire transition-transform duration-300",
+            deplie && "rotate-180",
+          )}
+        />
+      ) : null}
     </>
   );
 
@@ -117,59 +92,77 @@ function Etape({ pas, rang, suite, fraiche, ouvert, onBasculer }: EtapeProps) {
       className={cn(
         "entre relative",
         // The thread: one line from this round down to the next one.
-        suite && "before:absolute before:top-10 before:-bottom-2 before:left-4 before:w-px before:bg-trait",
+        suite && "before:absolute before:top-9 before:-bottom-1 before:left-[13.5px] before:w-px before:bg-trait",
       )}
       style={{ "--i": Math.min(rang, 6) } as CSSProperties}
     >
-      {cliquable ? (
+      {cache ? (
         <button
           type="button"
-          aria-expanded={ouvert}
+          aria-expanded={deplie}
           aria-controls={id}
           onClick={onBasculer}
           className={cn(
-            "group -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start gap-3 rounded-xl px-2 py-2 text-left transition-colors duration-150 hover:bg-black/[0.04]",
+            "group -mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-black/[0.04]",
             ouvert && "bg-black/[0.04]",
           )}
         >
           {ligne}
         </button>
       ) : (
-        <div className="flex min-h-11 items-start gap-3 py-2">{ligne}</div>
+        <div className="flex min-h-11 items-center gap-2.5">{ligne}</div>
       )}
 
-      {cliquable ? (
-        <div id={id} className="pliant" data-ouvert={ouvert}>
-          <div inert={!ouvert}>
-            <ul className="flex flex-col gap-2.5 pt-1 pb-3 pl-11">
-              {details.map((d, k) => (
-                <li
-                  key={`${d.titre ?? ""}-${d.texte}`}
-                  className={cn(
-                    "flex flex-col gap-0.5 border-l-[3px] py-0.5 pl-3",
-                    ouvert && "entre",
-                    d.retenu ? "border-keep" : "border-trait",
-                    unRetenu && !d.retenu && "opacity-60",
-                  )}
-                  style={{ "--i": k + 1 } as CSSProperties}
-                >
-                  {d.titre ? (
-                    <span className="text-[14.5px] leading-snug font-semibold">
-                      {d.titre}
-                      {d.retenu ? <span className="text-keep-texte"> · retenu</span> : null}
-                    </span>
-                  ) : null}
-                  <span
-                    className={cn(
-                      "text-[13.5px] leading-snug",
-                      d.titre ? "text-secondaire" : "text-texte",
-                    )}
-                  >
-                    {d.texte}
-                  </span>
-                </li>
-              ))}
-            </ul>
+      {conclusion ? (
+        <p
+          className={cn(
+            "mb-1 ml-[38px] border-l-[3px] border-vermilion pl-3 leading-snug font-semibold text-texte",
+            pas.texte.length > 110 ? "text-[14.5px]" : "text-[16px]",
+          )}
+        >
+          {pas.texte}
+        </p>
+      ) : null}
+
+      {cache ? (
+        <div id={id} className="pliant" data-ouvert={deplie}>
+          <div inert={!deplie}>
+            <div className="flex flex-col gap-2 pt-0.5 pb-2.5 pl-[38px]">
+              {!conclusion && pas.texte ? (
+                <p className="text-[13.5px] leading-snug text-secondaire">{pas.texte}</p>
+              ) : null}
+              {details.length > 0 ? (
+                <ul className="flex flex-col gap-2">
+                  {details.map((d, k) => (
+                    <li
+                      key={`${d.titre ?? ""}-${d.texte}`}
+                      className={cn(
+                        "flex flex-col gap-0.5 border-l-[3px] py-0.5 pl-3",
+                        deplie && "entre",
+                        d.retenu ? "border-keep" : "border-trait",
+                        unRetenu && !d.retenu && "opacity-60",
+                      )}
+                      style={{ "--i": k + 1 } as CSSProperties}
+                    >
+                      {d.titre ? (
+                        <span className="text-[13.5px] leading-snug font-semibold">
+                          {d.titre}
+                          {d.retenu ? <span className="text-keep-texte"> · retenu</span> : null}
+                        </span>
+                      ) : null}
+                      <span
+                        className={cn(
+                          "text-[13px] leading-snug",
+                          d.titre ? "text-secondaire" : "text-texte",
+                        )}
+                      >
+                        {d.texte}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           </div>
         </div>
       ) : null}
@@ -178,10 +171,11 @@ function Etape({ pas, rang, suite, fraiche, ouvert, onBasculer }: EtapeProps) {
 }
 
 /**
- * How PROME got there, as a line of thought: one row per real step, in order,
- * each with its pictogram on a thread. During a call the steps arrive one by
- * one. Afterwards the whole line stays: a step that compared things opens on a
- * click, one at a time, and the last step is the conclusion.
+ * How PROME got there, as a compact line of thought: one row per real step, in
+ * order, each with its pictogram on a thread. A closed step is one line: picto,
+ * title, short measure. Its text and what it compared open on a click, one step
+ * at a time. During a call the step that has just arrived stays open. The last
+ * step is the conclusion, readable without a click.
  */
 export function Cheminement({ pas, visibles, enCours = false, bilan, className }: Props) {
   const [ouverte, setOuverte] = useState<string | null>(null);
@@ -193,25 +187,25 @@ export function Cheminement({ pas, visibles, enCours = false, bilan, className }
       : `${pas.length} étape${pas.length > 1 ? "s" : ""}`;
 
   return (
-    <aside aria-label="Comment PROME a réfléchi" className={cn("flex flex-col gap-5", className)}>
-      <header className="flex items-start gap-3">
+    <aside aria-label="Comment PROME a réfléchi" className={cn("flex flex-col gap-3", className)}>
+      <header className="flex items-start gap-2.5">
         <Embleme
           mouvement={enCours ? "vivant" : "fixe"}
-          className={cn("mt-0.5 shrink-0 text-[32px]", enCours && "text-vermilion-texte")}
+          className={cn("mt-0.5 shrink-0 text-[24px]", enCours && "text-vermilion-texte")}
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <h3 className="titre text-[23px]">
+            <h3 className="titre text-[19px]">
               {enCours ? "PROME réfléchit" : "Comment PROME a réfléchi"}
             </h3>
             <p className="etiquette whitespace-nowrap text-secondaire tabular-nums">{compteur}</p>
           </div>
-          {bilan ? <p className="text-[13px] leading-snug text-secondaire">{bilan}</p> : null}
+          {bilan ? <p className="text-[12.5px] leading-snug text-secondaire">{bilan}</p> : null}
         </div>
       </header>
 
       {atteints.length === 0 && !enCours ? (
-        <p className="text-[15px] leading-snug text-secondaire">
+        <p className="text-[14px] leading-snug text-secondaire">
           Chaque étape s&apos;écrira ici, dans l&apos;ordre, avec ce qu&apos;il a lu.
         </p>
       ) : (
@@ -228,14 +222,14 @@ export function Cheminement({ pas, visibles, enCours = false, bilan, className }
             />
           ))}
           {enCours ? (
-            <li key="en-cours" className="flex min-h-11 items-center gap-3 py-2">
+            <li key="en-cours" className="flex min-h-11 items-center gap-2.5">
               <span
                 aria-hidden
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-vermilion text-[19px] text-white ring-1 ring-vermilion"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-vermilion text-[16px] text-white ring-1 ring-vermilion"
               >
                 <Embleme mouvement="vivant" />
               </span>
-              <p className="animate-pulse text-[15.5px] font-semibold text-vermilion-texte">
+              <p className="animate-pulse text-[14px] font-semibold text-vermilion-texte">
                 PROME cherche
               </p>
             </li>

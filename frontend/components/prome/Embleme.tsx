@@ -98,12 +98,12 @@ export function Embleme({ mouvement = "fixe", className }: EmblemeProps) {
   }
 
   if (mouvement === "enroule") {
+    // The arc runs 390 degrees, not 360: its end covers its start. A plain circle
+    // leaves a slit of one pixel where both ends meet, at noon over the centre.
     const arc = (classe: string) => (
-      <circle
+      <path
         className={classe}
-        cx="50"
-        cy="50"
-        r="30"
+        d="M80 50A30 30 0 1 1 20 50A30 30 0 1 1 80 50A30 30 0 0 1 75.98 65"
         fill="none"
         stroke="#fff"
         strokeWidth="64"

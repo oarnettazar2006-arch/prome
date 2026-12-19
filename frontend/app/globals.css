@@ -398,9 +398,18 @@
   }
 
   /* The orb: PROME listening, then thinking. One em wide.
-     `--niveau` (0 to 1) is the loudness of the voice, set from the script. */
+     A glass marble filled with rose-ember and plum ribbons that fold over each
+     other, lit from its rim. `--niveau` (0 to 1) is the loudness of the voice,
+     set from the script. */
   .orbe {
     --niveau: 0;
+    /* Ember pulled towards pink, its light and its shadow. */
+    --orbe-rose: #e82a52;
+    --orbe-rose-clair: #ff5f84;
+    --orbe-rose-vif: #c8113f;
+    --orbe-prune: #730f66;
+    --orbe-nuit: #1d0614;
+    --orbe-feu: 1;
     position: relative;
     display: grid;
     place-items: center;
@@ -408,121 +417,142 @@
     height: 1em;
     flex: none;
   }
-  /* Two thin arcs orbit the orb, only while something is live. The voice pushes
-     them outwards. */
-  .orbe::before,
-  .orbe::after {
-    content: "";
-    position: absolute;
-    inset: calc(-11% - var(--niveau) * 7%);
-    border-radius: 50%;
-    border: max(1px, 0.012em) solid transparent;
-    border-top-color: var(--accent-vermilion);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      inset 220ms ease-out,
-      opacity 320ms ease-out;
-    animation: emb-tourne 3.4s linear infinite;
+  .orbe[data-etat="repos"] {
+    --orbe-feu: 0.55;
   }
-  .orbe::after {
-    inset: calc(-23% - var(--niveau) * 14%);
-    border-top-color: transparent;
-    border-left-color: color-mix(in oklab, var(--accent-vermilion) 70%, transparent);
-    animation: emb-detourne 5.6s linear infinite;
+  .orbe[data-etat="analyse"] {
+    --orbe-feu: 1.25;
   }
-  .orbe[data-etat="ecoute"]::before {
-    opacity: calc(0.3 + var(--niveau) * 0.7);
-  }
-  .orbe[data-etat="ecoute"]::after {
-    opacity: calc(0.15 + var(--niveau) * 0.6);
-  }
-  /* While PROME chooses, the arcs show fully. The speed is raised from the script
-     (`Orbe`), on the running animations, so nothing jumps. */
-  .orbe[data-etat="analyse"]::before,
-  .orbe[data-etat="analyse"]::after {
-    opacity: 0.85;
-  }
-  /* The shell: white frosted glass with fine flutes. Its outline breathes like
-     a bubble, and swells with the voice. */
+  /* The marble. It swells with the voice and glows on the page. */
   .orbe-corps {
     position: absolute;
     inset: 0;
     overflow: hidden;
+    isolation: isolate;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 46%, #ffffff 0%, #f6f3ee 62%, #e4dfd7 100%);
+    background: radial-gradient(
+      circle at 50% 62%,
+      var(--orbe-prune) 0%,
+      #3e0a2f 62%,
+      var(--orbe-nuit) 100%
+    );
     box-shadow:
-      inset 0 0 0 max(1px, 0.01em) color-mix(in oklab, var(--accent-vermilion) 50%, transparent),
-      inset 0 -0.05em 0.1em rgba(17, 18, 20, 0.12),
-      0 0.1em 0.26em -0.12em rgba(17, 18, 20, 0.45);
-    transform: scale(calc(1 + var(--niveau) * 0.06));
-    transition: transform 140ms ease-out;
-    animation: orbe-ondule 4.6s ease-in-out infinite;
+      0 0 calc(0.1em + var(--niveau) * 0.16em)
+        color-mix(in oklab, var(--orbe-rose) calc(var(--orbe-feu) * 30% + var(--niveau) * 35%), transparent),
+      0 0.06em 0.16em -0.06em rgba(29, 6, 20, 0.5);
+    transform: scale(calc(1 + var(--niveau) * 0.07));
+    transition:
+      transform 140ms ease-out,
+      box-shadow 400ms ease-out;
   }
-  /* The liquid: ember, oxblood and black turning inside the glass. */
+  /* The liquid, softened as one piece. Brighter with the voice, duller at rest. */
   .orbe-liquide {
     position: absolute;
-    inset: 13%;
-    border-radius: 50%;
-    background:
-      radial-gradient(
-        circle at 40% 66%,
-        #0b0b0c 0%,
-        rgba(11, 11, 12, 0.92) 16%,
-        rgba(11, 11, 12, 0) 44%
-      ),
-      conic-gradient(
-        from 0deg,
-        #ff7a4f 0deg,
-        #e84524 95deg,
-        #7c1b0c 165deg,
-        #2a0f0b 255deg,
-        #c4381a 320deg,
-        #ff7a4f 360deg
-      );
-    filter: blur(0.04em);
+    inset: 0;
+    filter: blur(0.075em) saturate(calc(0.45 + var(--orbe-feu) * 0.55))
+      brightness(calc(0.82 + var(--orbe-feu) * 0.14 + var(--niveau) * 0.3));
     transition: filter 500ms ease-out;
-    animation: emb-tourne 7s linear infinite;
   }
-  /* Flutes and gloss, laid over the glass and the liquid alike. */
+  .orbe-liquide > i {
+    position: absolute;
+    display: block;
+  }
+  /* Base layer: wide rose and plum fields turning slowly. */
+  .orbe-nappe {
+    inset: -30%;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 30deg,
+      var(--orbe-rose) 0deg,
+      var(--orbe-rose-vif) 70deg,
+      var(--orbe-prune) 130deg,
+      var(--orbe-prune) 200deg,
+      var(--orbe-rose-vif) 255deg,
+      var(--orbe-rose) 300deg,
+      var(--orbe-rose) 360deg
+    );
+    animation: orbe-nappe 14s linear infinite;
+  }
+  /* Ribbons: lit on one edge, shadowed on the other, they sweep across. */
+  .orbe-ruban {
+    left: -20%;
+    width: 140%;
+    top: 24%;
+    height: 46%;
+    border-radius: 50%;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--orbe-rose-clair) 18%,
+      var(--orbe-rose) 50%,
+      #4a0829 88%,
+      transparent 100%
+    );
+    transform-origin: 50% 160%;
+    animation: orbe-ruban 7.4s ease-in-out infinite alternate;
+  }
+  .orbe-ruban-2 {
+    top: 44%;
+    height: 38%;
+    background: linear-gradient(
+      0deg,
+      transparent 0%,
+      #a3236f 25%,
+      var(--orbe-prune) 60%,
+      #2a0620 95%,
+      transparent 100%
+    );
+    transform-origin: 50% -60%;
+    animation: orbe-ruban-2 9.8s ease-in-out infinite alternate;
+  }
+  /* A dark pocket drifting along the edge, where the liquid leaves the glass. */
+  .orbe-ombre {
+    left: -14%;
+    width: 48%;
+    top: 2%;
+    height: 40%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(16, 2, 10, 0.8), rgba(16, 2, 10, 0));
+    transform-origin: 140% 120%;
+    animation: orbe-ombre 12s ease-in-out infinite alternate;
+  }
+  /* The knot is inside the glass: it lightens the liquid behind it, and the rim
+     and the dark lens of the glass pass over it. */
+  .orbe-coeur {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    font-size: 0.5em;
+    color: #fff;
+    opacity: 0.62;
+    mix-blend-mode: overlay;
+    filter: blur(0.006em);
+  }
+  /* The glass: a dark lens under the top edge, a lit rim all around. */
   .orbe-corps::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    pointer-events: none;
     background:
-      radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 38%),
-      radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.5) 70%),
-      repeating-linear-gradient(
-        98deg,
-        rgba(255, 255, 255, 0.26) 0,
-        rgba(255, 255, 255, 0.26) 0.012em,
-        rgba(17, 18, 20, 0.07) 0.012em,
-        rgba(17, 18, 20, 0.07) 0.04em
+      radial-gradient(
+        circle at 50% 50%,
+        rgba(255, 95, 132, 0) 78%,
+        rgba(255, 70, 115, 0.2) 89%,
+        rgba(255, 110, 150, 0.78) 97.5%,
+        rgba(255, 170, 192, 0.95) 100%
+      ),
+      radial-gradient(
+        ellipse 80% 34% at 50% -6%,
+        rgba(20, 3, 12, 0.85) 40%,
+        rgba(20, 3, 12, 0) 82%
       );
+    box-shadow: inset 0 0 0 max(1px, 0.006em) rgba(255, 140, 170, 0.75);
   }
-  .orbe[data-etat="repos"] .orbe-corps,
-  .orbe[data-etat="repos"] .orbe-liquide {
+  /* At rest nothing moves: the liquid stays where it was. */
+  .orbe[data-etat="repos"] .orbe-liquide > i {
     animation-play-state: paused;
-  }
-  .orbe[data-etat="repos"] .orbe-liquide {
-    filter: blur(0.04em) grayscale(1) brightness(1.5);
-  }
-  /* The knot is inside the glass: it floats on the liquid and drifts with it,
-     and the flutes and the gloss of the shell pass over it. */
-  .orbe-coeur {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    font-size: 0.52em;
-    color: #fff;
-    opacity: 0.93;
-    filter: blur(0.004em) drop-shadow(0 0.014em 0.03em rgba(11, 11, 12, 0.55));
-    animation: emb-detourne 26s linear infinite;
-  }
-  .orbe[data-etat="repos"] .orbe-coeur {
-    animation-play-state: paused;
-    opacity: 0.85;
   }
   /* The end of a call is never a cut: the large orb and the emblem of the decision
      card share one name, so the orb shrinks into the card (view transition). */
@@ -893,19 +923,33 @@
     clip-path: inset(0);
   }
 }
-@keyframes orbe-ondule {
-  0%,
-  100% {
-    border-radius: 50%;
+@keyframes orbe-nappe {
+  to {
+    transform: rotate(360deg);
   }
-  25% {
-    border-radius: 47% 53% 51% 49% / 52% 48% 52% 48%;
+}
+@keyframes orbe-ruban {
+  from {
+    transform: rotate(-38deg) translateY(-8%);
   }
-  50% {
-    border-radius: 52% 48% 47% 53% / 48% 53% 47% 52%;
+  to {
+    transform: rotate(34deg) translateY(10%);
   }
-  75% {
-    border-radius: 49% 51% 53% 47% / 53% 47% 51% 49%;
+}
+@keyframes orbe-ruban-2 {
+  from {
+    transform: rotate(30deg) translateY(12%);
+  }
+  to {
+    transform: rotate(-42deg) translateY(-6%);
+  }
+}
+@keyframes orbe-ombre {
+  from {
+    transform: rotate(-28deg);
+  }
+  to {
+    transform: rotate(30deg);
   }
 }
 @keyframes onde-barre {

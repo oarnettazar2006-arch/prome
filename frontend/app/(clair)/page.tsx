@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Embleme, Picto } from "@/components/prome/Embleme";
 import { ESPACES } from "@/components/prome/espaces";
-import { Lueur } from "@/components/prome/Lueur";
 
 const buildTime = new Date(
   process.env.NEXT_PUBLIC_BUILD_TIME ?? 0,
@@ -24,22 +23,20 @@ const TEMPS: Record<string, string> = {
   "/journal": "Apprendre",
 };
 
-// Home: one screen, no scroll. The material fills the window in high
-// definition, a light follows the mouse behind the glass, the logo coils into
-// place in the middle, the pitch sits low on the left, and the four spaces
-// wait at the bottom, each under its dash, in the order of the loop.
+// Home: one screen, no scroll. The material fills the window, still, in full
+// definition (3840 px, grain kept), the logo coils into place in the middle,
+// the pitch sits low on the left, and the four spaces wait at the bottom, each
+// under its dash, in the order of the loop.
 export default function Home() {
   const prets = ESPACES.filter((e) => e.pret);
   return (
     <main
       className="matiere flex h-dvh min-h-[560px] flex-col overflow-hidden text-white"
-      style={{ "--matiere": 'url("/brand/fond-origine-hd.webp")' } as CSSProperties}
     >
-      <Lueur />
-      {/* Veils: the top and the bottom stay readable on every part of the picture. */}
+      {/* Veils: the top and the bottom stay readable, the middle keeps its grain untouched. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-[4] bg-[linear-gradient(to_bottom,rgba(11,11,12,0.38),rgba(11,11,12,0)_24%,rgba(11,11,12,0)_46%,rgba(11,11,12,0.84))]"
+        className="pointer-events-none absolute inset-0 -z-[4] bg-[linear-gradient(to_bottom,rgba(11,11,12,0.32),rgba(11,11,12,0)_22%,rgba(11,11,12,0)_50%,rgba(11,11,12,0.76))]"
       />
 
       <header className="flex items-start justify-between gap-6 px-5 pt-5 sm:px-10 sm:pt-7">
