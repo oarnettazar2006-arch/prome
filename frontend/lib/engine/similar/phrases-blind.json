@@ -1,0 +1,218 @@
+{
+  "about": "40 sentences written on 2026-12-19 by an agent that had seen neither the history nor the code. Opened only after senses.ts was committed, measured once. Same judge as phrases.json, plus three wordings of the history for « perte de froid ».",
+  "before": "2026-12-01",
+  "senses": {
+    "fuite": "\\bfuit\\b|\\bfuite|\\bflaque",
+    "givre": "\\bgivre|bloc de glace|glace sur le ventilo",
+    "perte de froid": "\\bchauffe, |temperature monte|au lieu de \\d|affiche hi|ne descend plus|plus de froid|est a 1\\d |haute temperature",
+    "porte": "joint de porte|ferme mal|porte ne tient plus",
+    "bruit": "\\bbruit\\b|\\bgrince|\\bvibre|\\bclaque",
+    "arrêt": "ne demarre plus|plus rien sur|ne s allume plus|disjoncte|ecran eteint",
+    "ne chauffe plus": "ne chauffe plus|reste froid|n atteint plus la temperature",
+    "lave mal": "lave mal|verres sales",
+    "vidange": "ne vidange plus|eau reste au fond",
+    "petits glaçons": "glacons? creux|\\bpetits\\b"
+  },
+  "phrases": [
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Il y a une flaque d'eau sous mon armoire",
+      "sense": "fuite"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Ça coule devant la machine, j'ai de l'eau partout",
+      "sense": "fuite"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "Le sol est tout mouillé dans ma chambre froide",
+      "sense": "fuite"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Ça goutte en dessous depuis ce matin, c'est normal ça ?",
+      "sense": "fuite"
+    },
+    {
+      "type": "Chambre froide négative",
+      "said": "Les murs sont recouverts d'une croûte blanche",
+      "sense": "givre"
+    },
+    {
+      "type": "Saladette / table réfrigérée",
+      "said": "Y'a de la neige qui se forme au fond de ma table",
+      "sense": "givre"
+    },
+    {
+      "type": "Vitrine réfrigérée",
+      "said": "Mon évaporateur est pris dans un bloc de glace, non ?",
+      "sense": "givre"
+    },
+    {
+      "type": "Cellule de refroidissement",
+      "said": "Tout est blanc à l'intérieur, on dirait le Grand Nord",
+      "sense": "givre"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "Ma crème tourne, ça ne tient plus au frais",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Vitrine réfrigérée",
+      "said": "Les gâteaux en vitrine sont tièdes, c'est pas possible",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Mon armoire ne refroidit plus assez",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Chambre froide négative",
+      "said": "Les glaces commencent à ramollir dans la chambre",
+      "sense": "perte de froid"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "La porte ne ferme plus bien, elle reste entrouverte",
+      "sense": "porte"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Le joint est tout décollé, ça pend",
+      "sense": "porte"
+    },
+    {
+      "type": "Chambre froide négative",
+      "said": "J'ai du mal à claquer la porte, elle revient toute seule",
+      "sense": "porte"
+    },
+    {
+      "type": "Saladette / table réfrigérée",
+      "said": "Le battant ferme plus, faut le tenir avec le pied",
+      "sense": "porte"
+    },
+    {
+      "type": "Groupe de condensation",
+      "said": "Ça vibre et ça fait un boucan du diable dehors",
+      "sense": "bruit"
+    },
+    {
+      "type": "Hotte d'extraction",
+      "said": "Un grincement qui me rend dingue depuis hier soir",
+      "sense": "bruit"
+    },
+    {
+      "type": "Chambre froide positive",
+      "said": "Ça cogne dans le moteur, on dirait un tracteur",
+      "sense": "bruit"
+    },
+    {
+      "type": "Four mixte",
+      "said": "J'entends comme des claquements quand la turbine tourne",
+      "sense": "bruit"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Plus rien, l'écran est complètement noir",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Dès que je l'allume, ça fait sauter les plombs",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Armoire réfrigérée",
+      "said": "Elle ne démarre plus du tout, silence total",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Fourneau / plaque",
+      "said": "Le disjoncteur tombe à chaque fois que je rallume",
+      "sense": "arrêt"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Mes pains sortent crus, le four ne monte plus",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Fourneau / plaque",
+      "said": "Ma plaque reste froide, j'ai beau tourner le bouton",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "L'eau de rinçage n'est plus chaude du tout",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Il met une éternité à monter en température",
+      "sense": "ne chauffe plus"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Mes assiettes ressortent encore grasses",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Les verres sont pleins de traces blanches en sortant",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Je dois tout repasser à la main, c'est sale",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Y'a des bouts de nourriture collés après le cycle",
+      "sense": "lave mal"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "L'eau reste au fond, ça ne part pas",
+      "sense": "vidange"
+    },
+    {
+      "type": "Four mixte",
+      "said": "Ça stagne dans la cuve, ça ne s'écoule plus",
+      "sense": "vidange"
+    },
+    {
+      "type": "Lave-vaisselle à capot",
+      "said": "Ça pue et il reste une mare à la fin",
+      "sense": "vidange"
+    },
+    {
+      "type": "Four mixte",
+      "said": "La bonde est bouchée, je crois, l'eau stagne",
+      "sense": "vidange"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Mes glaçons sont tout minuscules, presque vides",
+      "sense": "petits glaçons"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Ils sortent creux, c'est des demi-glaçons",
+      "sense": "petits glaçons"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Les cubes sont riquiqui depuis quelques jours",
+      "sense": "petits glaçons"
+    },
+    {
+      "type": "Machine à glaçons",
+      "said": "Au lieu de beaux cubes, j'ai des petits morceaux fins",
+      "sense": "petits glaçons"
+    }
+  ]
+}

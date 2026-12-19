@@ -94,6 +94,8 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
+  /** `transcription` of `POST /api/appels`, 2 000 characters at most. Only read to find similar breakdowns when `fiche.symptome` is empty. */
+  transcription?: string;
   /** Lessons drawn from corrections. Only `regle` is read: the verdict is computed again. */
   lecons?: Lecon[];
   /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
@@ -180,6 +182,23 @@ export interface PropositionsResponse {
   leconsAppliquees: LeconAppliquee[];
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
+  /** Who found `pannesSemblables`: the Mac by meaning ("modele_local"), or the words of the client ("regles"). */
+  moteurDetail?: MoteurDetail;
+  /** Past breakdowns that sound like what the caller says, 3 at most, closest first. Shown as facts: they do not change `pieces`. */
+  pannesSemblables?: PanneSemblable[];
+  /** What was read to answer, in order. Same format as `POST /api/appels`. */
+  etapes?: Etape[];
+}
+/** One breakdown of the past, settled by changing a part. */
+export interface PanneSemblable {
+  /** Visit number in the dataset. */
+  visite: string;
+  date: string;
+  machine: FicheMachine;
+  /** The words of that client, as they were written down. */
+  motsDuClient: string;
+  /** The part that settled it. `poseeLe`: the same day, or the day of the return visit when it had to be ordered. */
+  piece: { ref: string; libelle: string; poseeLe: string };
 }
 export interface LeconAppliquee {
   id: string;
