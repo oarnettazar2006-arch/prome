@@ -88,14 +88,21 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
     ]
   },
   "casSemblables": 293,
+  "recurrence": {
+    "regle": "piece_repetee",
+    "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026",
+    "nombre": 3
+  },
   "raison": null
 }
 ```
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
 - `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
-- `disponibilite.statut` : `magasin`, `camion`, `autre_site` ou `indisponible` (introuvable partout : à commander).
+- `disponibilite.statut` : `magasin` (magasin du site du client), `camion` (camion d'un technicien présent, du site du client), `autre_site` (magasin ou camion de l'autre site, le texte le dit) ou `indisponible` (introuvable partout : à commander).
 - Machine inconnue ou sans cas passé : `pieces` vide, `technicien` `null`, `raison` explique. Rien n'est inventé.
-- `technicien` ne contient jamais de score ni de taux de réussite. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièce probable à bord, niveau senior ou confirmé si la panne revient (dépannage terminé sur la machine dans les 90 jours).
+- `technicien` ne contient jamais de score ni de taux de réussite. Il vient toujours du site du client. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièces probables à bord (somme de leurs probabilités), niveau senior ou confirmé si la panne revient.
+- Personne de libre sur le site : `technicien` `null` et `raison` le dit, par exemple « Personne de libre à Gennevilliers sur ce créneau. Créneaux libres ce jour-là : 10:00-12:00. »
+- `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours`), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
 - Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
 - Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
 
@@ -111,6 +118,14 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   "nbVisites": 10,
   "nbTechniciens": 8,
   "visites": [
+    {
+      "date": "2026-07-23",
+      "technicien": "Stéphane",
+      "type": "depannage",
+      "resultat": "resolu",
+      "compteRendu": "ne fait plus de glaçons : resserrage connexions, ok.",
+      "source": "INT-IDF-2026-11080"
+    },
     {
       "date": "2026-11-25",
       "technicien": "Bruno",
@@ -128,13 +143,30 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       "source": "INT-IDF-2026-18173"
     }
   ],
+  "faits": {
+    "nbVisites12Mois": 10,
+    "nbTechniciens12Mois": 8,
+    "piecesChangees": [
+      { "piece": "électrovanne d'arrivée d'eau", "date": "2026-05-15", "technicien": "Sandrine" },
+      { "piece": "électrovanne d'arrivée d'eau", "date": "2026-11-26", "technicien": "Océane" }
+    ],
+    "pieceRepetee": null,
+    "panneNonReglee": null,
+    "sousContrat": false
+  },
   "aDemander": null,
-  "texteALire": "Dix visites en un an sur cette machine, par huit techniciens. Le 26 novembre, Océane a changé l'électrovanne d'arrivée d'eau."
+  "texteALire": "Dix visites en un an sur cette machine, huit techniciens différents. Le 26 novembre, Océane a changé l'électrovanne d'arrivée d'eau. Avant, on avait changé la même pièce le 15 mai. Le client n'a pas de contrat de maintenance."
 }
 ```
-- `visites` : les plus récentes en dernier, chacune avec sa source.
-- `aDemander` : `null`, ou une seule demande, par exemple `{ "champ": "charge_kg", "phrase": "Prends la plaque en photo." }`
-- Modèle : oui, pour `texteALire`, seulement à partir des faits ci-dessus · Statut : à faire (O05)
+- Paramètre facultatif `?date=AAAA-MM-JJ` (défaut `2026-12-01`, jour de l'export). Le brief d'un jour ne lit jamais une visite de ce jour ou d'après.
+- `nbVisites`, `nbTechniciens` : toutes les visites avant la date (le dataset commence le 01.12.2024). `faits.nbVisites12Mois` et `faits.nbTechniciens12Mois` : les 12 derniers mois, ceux que le texte dit.
+- `visites` : les 3 dernières, la plus récente en dernier, chacune avec sa source. Technicien = prénom.
+- `faits` : `piecesChangees` (nom courant, jamais la référence), `pieceRepetee` (même pièce changée au moins 2 fois en moins de 6 mois, ou `null`), `panneNonReglee` (date, ou `null`), `sousContrat`.
+- `aDemander` : `null`, ou une seule demande `{ "champ", "phrase", "raison" }`. Ordre : charge de gaz absente sur une machine qui a un fluide (`charge_kg`), date de mise en service absente (`mise_en_service`), pièce répétée sans cause connue (`cause_panne`). `machine_id` sert quand la machine n'est pas retrouvée (`briefMachineInconnue`).
+- `texteALire` : français parlé, 60 mots au plus, se termine par la phrase de `aDemander`. Pas de prénom hors collègues, pas de reproche, pas de score.
+- Erreurs : `identifiant_invalide` (400), `date_invalide` (400), `machine_inconnue` (404).
+- Pas de `moteur` dans la réponse : aucun modèle d'IA. Le texte est construit à partir des faits, donc il ne peut rien inventer et marche aussi sans le Mac.
+- Modèle : non · Statut : fait (O05)
 
 ### `GET /api/decisions/direction`
 - Sortie : `{ "moteur", "carte", "effets", "pieces", "budget", "mesures", "limites" }`. Types : `DecisionDirectionResponse` dans `frontend/lib/api/types.ts`.
@@ -166,4 +198,6 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ## Historique
 - v1 · 11h40 · création
 - v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
-- v1.2 · O09 · `GET /api/decisions/direction`
+- v1.2 · O05 · brief : ajout de `faits`, de `raison` dans `aDemander`, du paramètre `date` et des erreurs ; `texteALire` sans modèle d'IA
+- v1.3 · O04 · `/api/propositions` : sortie `recurrence` ; technicien toujours du site du client ; camion de l'autre site = `autre_site`
+- v1.4 · O09 · `GET /api/decisions/direction`

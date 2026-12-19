@@ -101,6 +101,15 @@ export interface TechnicienPropose {
   prenom: string;
   raisons: string[];
 }
+/** Why the fault is said to come back on this machine. */
+export interface Recurrence {
+  /** `90_jours`: a finished breakdown in the 90 days before. `piece_repetee`: same part family replaced twice or more within 12 months. */
+  regle: "90_jours" | "piece_repetee";
+  /** One French sentence, ready to display, for example "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026". */
+  motif: string;
+  /** Number of replacements of the part family (0 for `90_jours`). */
+  nombre: number;
+}
 export interface PropositionsResponse {
   moteur: Moteur;
   /** Day the proposal is computed for. Only visits before it were read. */
@@ -109,6 +118,8 @@ export interface PropositionsResponse {
   technicien: TechnicienPropose | null;
   /** Past cases of this machine type and brand. */
   casSemblables: number;
+  /** The fault comes back on this machine, with the reason, or `null`. */
+  recurrence: Recurrence | null;
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
 }
@@ -135,15 +146,39 @@ export interface BriefVisite {
 }
 export interface BriefADemander {
   champ: string;
+  /** The sentence to say to the technician. */
   phrase: string;
+  /** Why this information matters. */
+  raison: string;
+}
+export interface PieceChangee {
+  /** Common name, never the reference. */
+  piece: string;
+  date: string;
+  /** First name only. */
+  technicien: string | null;
+}
+export interface BriefFaits {
+  nbVisites12Mois: number;
+  nbTechniciens12Mois: number;
+  /** Oldest first, the last 10 at most. */
+  piecesChangees: PieceChangee[];
+  /** Same part changed at least twice in under 6 months, or `null`. */
+  pieceRepetee: { piece: string; fois: number; derniere: string } | null;
+  /** Date of the last breakdown call that was never settled, or `null`. */
+  panneNonReglee: string | null;
+  sousContrat: boolean;
 }
 export interface BriefResponse {
   machine: FicheMachine;
+  /** All visits before the brief date (data starts 2024-12-01). */
   nbVisites: number;
   nbTechniciens: number;
-  /** Oldest first, most recent last. */
+  /** The last 3, oldest first, most recent last. Technician = first name. */
   visites: BriefVisite[];
+  faits: BriefFaits;
   aDemander: BriefADemander | null;
+  /** At most 60 words, built from the facts without any AI model. */
   texteALire: string;
 }
 
