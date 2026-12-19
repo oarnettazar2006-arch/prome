@@ -119,6 +119,14 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   "nbTechniciens": 8,
   "visites": [
     {
+      "date": "2026-07-23",
+      "technicien": "Stéphane",
+      "type": "depannage",
+      "resultat": "resolu",
+      "compteRendu": "ne fait plus de glaçons : resserrage connexions, ok.",
+      "source": "INT-IDF-2026-11080"
+    },
+    {
       "date": "2026-11-25",
       "technicien": "Bruno",
       "type": "depannage",
@@ -135,13 +143,30 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       "source": "INT-IDF-2026-18173"
     }
   ],
+  "faits": {
+    "nbVisites12Mois": 10,
+    "nbTechniciens12Mois": 8,
+    "piecesChangees": [
+      { "piece": "électrovanne d'arrivée d'eau", "date": "2026-05-15", "technicien": "Sandrine" },
+      { "piece": "électrovanne d'arrivée d'eau", "date": "2026-11-26", "technicien": "Océane" }
+    ],
+    "pieceRepetee": null,
+    "panneNonReglee": null,
+    "sousContrat": false
+  },
   "aDemander": null,
-  "texteALire": "Dix visites en un an sur cette machine, par huit techniciens. Le 26 novembre, Océane a changé l'électrovanne d'arrivée d'eau."
+  "texteALire": "Dix visites en un an sur cette machine, huit techniciens différents. Le 26 novembre, Océane a changé l'électrovanne d'arrivée d'eau. Avant, on avait changé la même pièce le 15 mai. Le client n'a pas de contrat de maintenance."
 }
 ```
-- `visites` : les plus récentes en dernier, chacune avec sa source.
-- `aDemander` : `null`, ou une seule demande, par exemple `{ "champ": "charge_kg", "phrase": "Prends la plaque en photo." }`
-- Modèle : oui, pour `texteALire`, seulement à partir des faits ci-dessus · Statut : à faire (O05)
+- Paramètre facultatif `?date=AAAA-MM-JJ` (défaut `2026-12-01`, jour de l'export). Le brief d'un jour ne lit jamais une visite de ce jour ou d'après.
+- `nbVisites`, `nbTechniciens` : toutes les visites avant la date (le dataset commence le 01.12.2024). `faits.nbVisites12Mois` et `faits.nbTechniciens12Mois` : les 12 derniers mois, ceux que le texte dit.
+- `visites` : les 3 dernières, la plus récente en dernier, chacune avec sa source. Technicien = prénom.
+- `faits` : `piecesChangees` (nom courant, jamais la référence), `pieceRepetee` (même pièce changée au moins 2 fois en moins de 6 mois, ou `null`), `panneNonReglee` (date, ou `null`), `sousContrat`.
+- `aDemander` : `null`, ou une seule demande `{ "champ", "phrase", "raison" }`. Ordre : charge de gaz absente sur une machine qui a un fluide (`charge_kg`), date de mise en service absente (`mise_en_service`), pièce répétée sans cause connue (`cause_panne`). `machine_id` sert quand la machine n'est pas retrouvée (`briefMachineInconnue`).
+- `texteALire` : français parlé, 60 mots au plus, se termine par la phrase de `aDemander`. Pas de prénom hors collègues, pas de reproche, pas de score.
+- Erreurs : `identifiant_invalide` (400), `date_invalide` (400), `machine_inconnue` (404).
+- Pas de `moteur` dans la réponse : aucun modèle d'IA. Le texte est construit à partir des faits, donc il ne peut rien inventer et marche aussi sans le Mac.
+- Modèle : non · Statut : fait (O05)
 
 ### `POST /api/comptes-rendus`
 - Entrée : `audio` ou `{ "texte": "..." }`, avec `machineId`
@@ -162,4 +187,5 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ## Historique
 - v1 · 11h40 · création
 - v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
-- v1.2 · O04 · `/api/propositions` : sortie `recurrence` ; technicien toujours du site du client ; camion de l'autre site = `autre_site`
+- v1.2 · O05 · brief : ajout de `faits`, de `raison` dans `aDemander`, du paramètre `date` et des erreurs ; `texteALire` sans modèle d'IA
+- v1.3 · O04 · `/api/propositions` : sortie `recurrence` ; technicien toujours du site du client ; camion de l'autre site = `autre_site`
