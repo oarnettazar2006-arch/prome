@@ -1,65 +1,197 @@
 // One call, two engines. The Mac runs the models. Without it, rules compute the same form online.
 // Nothing is ever read from a recorded answer.
-import type { AppelsResponse, Moteur } from "../../api/types.ts";
-import { proposeSeverity } from "../severity.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
+import type { Client, Machine } from "../../data/index.ts";
+import type { AppelsResponse, Etape, Moteur } from "../../api/types.ts";
+import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
 import { CallError } from "./errors.ts";
 import { forgetMac, isMacReachable, readByMac, transcribeOnMac } from "./mac.ts";
 import { matchClient, matchMachine } from "./match.ts";
 import { readByRules, type Heard } from "./rules.ts";
+import { editDistance, plain } from "./vocabulary.ts";
 
 export const MAX_TEXT = 2000;
 
-/** Client, machine, severity and questions, from what was heard. Same code for both engines. */
-export function buildAnswer(moteur: Moteur, text: string, heard: Heard): AppelsResponse {
-  const client = matchClient(heard.names, text);
-  const machine = client.found ? matchMachine(client.found, heard.types, heard.brands, text) : null;
+/** Last form shown on screen, sent back by the interface while the caller is still talking. */
+export interface Previous {
+  clientId: string | null;
+  machineId: string | null;
+  symptom: string | null;
+}
 
-  const questions = [client.question, machine?.question ?? null];
-  if (!client.found && heard.types.length === 0) questions.push("Quelle machine est en panne ?");
-  if (!heard.symptom) questions.push("Que fait la machine exactement ?");
+export interface CallOptions {
+  /** The caller is still talking: rules only, no language model, and the form keeps steady. */
+  live?: boolean;
+  previous?: Previous;
+}
 
-  const found = machine?.found ?? null;
+// ---------- measured steps ----------
+
+const round = (ms: number): number => Math.round(ms * 100) / 100;
+const thousands = (n: number): string => n.toLocaleString("fr-FR");
+const plural = (n: number, one: string, many = `${one}s`): string => `${thousands(n)} ${n > 1 ? many : one}`;
+
+/** Runs one step of the answer and writes down what it really read and how long it took. */
+function measured<T>(etapes: Etape[], source: string, run: () => T, tell: (result: T) => { detail: string; lignes?: number }): T {
+  const start = performance.now();
+  const result = run();
+  const dureeMs = round(performance.now() - start);
+  const { detail, lignes = null } = tell(result);
+  etapes.push({ source, detail, lignes, dureeMs });
+  return result;
+}
+
+let clientCount: number | null = null;
+function countClients(): number {
+  clientCount ??= (
+    JSON.parse(readFileSync(join(process.cwd(), "lib", "data", "generated", "meta.json"), "utf8")) as { clients: number }
+  ).clients;
+  return clientCount;
+}
+
+// ---------- the form ----------
+
+interface Reading {
+  moteur: Moteur;
+  text: string;
+  heard: Heard;
+}
+
+/** Client, machine, severity and questions, from what was heard. Same code for every engine. */
+export function buildAnswer({ moteur, text, heard }: Reading, { live = false, previous }: CallOptions = {}, etapes: Etape[] = []): AppelsResponse {
+  const before = live ? previous : undefined;
+  const questions: string[] = [];
+  // While the caller talks, a question is shown only when it offers known answers: the rest may still be said.
+  const ask = (m: { question: string | null; isChoice: boolean } | null) => {
+    if (m?.question && (m.isChoice || !live)) questions.push(m.question);
+  };
+
+  let client: Client | null = null;
+  if (heard.names.length > 0) {
+    const match = measured(etapes, "Clients", () => matchClient(heard.names, text), (m) => ({
+      detail: `${plural(m.near, "fiche proche", "fiches proches")} sur ${thousands(countClients())}`,
+      lignes: countClients(),
+    }));
+    client = match.found;
+    if (!client && !before?.clientId) ask(match);
+  } else if (!live) ask(matchClient([], text));
+  // A cell on screen changes only when another client is clearly named.
+  client ??= before?.clientId ? getClient(before.clientId) : null;
+
+  let machine: Machine | null = null;
+  if (client) {
+    const owner = client;
+    const { id } = owner;
+    const match = measured(etapes, "Machines", () => matchMachine(owner, heard.types, heard.brands, text), (m) => ({
+      detail: `${plural(m.near, "machine possible", "machines possibles")} sur ${getMachinesOfClient(id).length} chez ce client`,
+      lignes: getMachinesOfClient(id).length,
+    }));
+    const shown = before?.machineId ? getMachine(before.machineId) : null;
+    const stillFits =
+      shown?.clientId === id &&
+      (heard.types.length === 0 || heard.types.includes(shown.type ?? "")) &&
+      (heard.brands.length === 0 || heard.brands.includes(shown.marque ?? ""));
+    machine = match.found ?? (stillFits ? shown : null);
+    if (!machine) ask(match);
+  } else if (heard.types.length === 0 && !live) questions.push("Quelle machine est en panne ?");
+
+  const symptom = steadySymptom(before?.symptom ?? null, heard.symptom, text);
+  if (!symptom && !live) questions.push("Que fait la machine exactement ?");
+
+  let visits = 0;
+  if (machine) {
+    const { id } = machine;
+    visits = measured(etapes, "Visites", () => recentVisits(id, EXPORT_DAY), (n) => ({
+      detail: `${plural(n, "visite")} en 12 mois sur cette machine`,
+      lignes: getVisitsOfMachine(id).length,
+    }));
+  }
+  const gravite = measured(
+    etapes,
+    "Gravité",
+    () =>
+      proposeSeverity({
+        text,
+        symptom,
+        type: machine?.type ?? (heard.types.length === 1 ? heard.types[0] : null),
+        visitsIn12Months: visits,
+        underContract: client?.sousContrat ?? false,
+      }),
+    (g) => ({ detail: `${g.niveau}, ${plural(g.raisons.length, "raison")}` }),
+  );
+
   return {
     moteur,
+    enCours: live,
     transcription: text,
     fiche: {
-      client: client.found && {
-        id: client.found.id,
-        nom: client.found.nom,
-        ville: client.found.ville,
-        sousContrat: client.found.sousContrat,
-      },
-      machine: found && { id: found.id, type: found.type, marque: found.marque },
-      symptome: heard.symptom,
+      client: client && { id: client.id, nom: client.nom, ville: client.ville, sousContrat: client.sousContrat },
+      machine: machine && { id: machine.id, type: machine.type, marque: machine.marque },
+      symptome: symptom,
     },
-    gravite: proposeSeverity({
-      text,
-      symptom: heard.symptom,
-      machineId: found?.id ?? null,
-      type: found?.type ?? (heard.types.length === 1 ? heard.types[0] : null),
-      underContract: client.found?.sousContrat ?? false,
-    }),
-    questionsAPoser: questions.filter((q): q is string => q !== null),
+    gravite,
+    questionsAPoser: questions,
+    etapes,
   };
 }
 
-export async function answerText(input: string): Promise<AppelsResponse> {
-  const text = input.replace(/\s+/g, " ").trim();
-  if (text === "") throw new CallError("texte_vide");
-  if (text.length > MAX_TEXT) throw new CallError("texte_trop_long");
-  if (await isMacReachable()) {
+/** The symptom on screen stays while the caller still says it. It only grows: « ne fait plus », « ne fait plus de glace ». */
+function steadySymptom(shown: string | null, now: string | null, text: string): string | null {
+  // « glace », then « glaces »: the same words, heard again.
+  if (shown && now && editDistance(norm(now), norm(shown)) <= 2) return shown;
+  if (!shown || !plain(text).includes(` ${norm(shown)} `)) return now;
+  return now && norm(now).startsWith(norm(shown)) ? now : shown;
+}
+
+// ---------- engines ----------
+
+/** Who reads the text, in order: the Mac, then the rules. */
+async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; byMac: boolean }> {
+  if (!live && (await isMacReachable())) {
+    const start = performance.now();
     try {
-      return buildAnswer("mac", text, await readByMac(text));
+      const heard = await readByMac(text);
+      etapes.push({ source: "Fiche", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
+      return { heard, byMac: true };
     } catch {
-      // The Mac stopped during the call: the rules take over, and the answer says so.
+      // The Mac stopped during the call: the next reader takes over.
       forgetMac();
     }
   }
-  return buildAnswer("cloud", text, readByRules(text));
+  // O06 plugs the online model in here: after the Mac, before the rules.
+  const heard = measured(etapes, "Fiche", () => readByRules(text), () => ({ detail: "Règles, sans modèle" }));
+  return { heard, byMac: false };
 }
 
-export async function answerAudio(audio: Uint8Array<ArrayBuffer>): Promise<AppelsResponse> {
+async function answer(text: string, options: CallOptions, transcribedOnMac: boolean, etapes: Etape[]): Promise<AppelsResponse> {
+  const { heard, byMac } = await read(text, options.live ?? false, etapes);
+  // "mac": the Mac computed at least one step of this answer. `etapes` says which ones.
+  return buildAnswer({ moteur: byMac || transcribedOnMac ? "mac" : "cloud", text, heard }, options, etapes);
+}
+
+export async function answerText(input: string, options: CallOptions = {}): Promise<AppelsResponse> {
+  const text = input.replace(/\s+/g, " ").trim();
+  if (text.length > MAX_TEXT) throw new CallError("texte_trop_long");
+  if (text === "" && !options.live) throw new CallError("texte_vide");
+  return answer(text, options, false, []);
+}
+
+export async function answerAudio(audio: Uint8Array<ArrayBuffer>, options: CallOptions = {}): Promise<AppelsResponse> {
   if (audio.length === 0) throw new CallError("audio_illisible");
   if (!(await isMacReachable())) throw new CallError("mac_injoignable");
-  return answerText(await transcribeOnMac(audio));
+  const start = performance.now();
+  const heard = await transcribeOnMac(audio).catch((error: unknown) => {
+    // The first seconds of a call may be silent: the form stays as it is.
+    if (options.live && error instanceof CallError && error.code === "voix_absente") return { text: "", seconds: 0 };
+    throw error;
+  });
+  const etape: Etape = {
+    source: "Transcription",
+    detail: `${thousands(Math.round(heard.seconds))} s de voix, sur le Mac`,
+    lignes: null,
+    dureeMs: round(performance.now() - start),
+  };
+  return answer(heard.text, options, true, [etape]);
 }

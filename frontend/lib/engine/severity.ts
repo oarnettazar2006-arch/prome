@@ -15,12 +15,11 @@ export interface SeverityInput {
   /** Everything the caller said. */
   text: string;
   symptom: string | null;
-  machineId: string | null;
   /** Machine type, known or only heard. */
   type: string | null;
+  /** From `recentVisits`, 0 when the machine is not known. */
+  visitsIn12Months: number;
   underContract: boolean;
-  /** "YYYY-MM-DD", EXPORT_DAY by default. */
-  date?: string;
 }
 
 const COLD_STORAGE = new Set([
@@ -45,10 +44,10 @@ const GOODS =
 const FOOD = /\b(viandes?|poissons?|produits|creme|gateaux|lait|legumes|aliments|sorbets?|surgeles?)\b/;
 const NO_GOODS = /\b((pas|plus|aucune?|sans) (de )?(marchandises?|denrees|nourriture)|(chambre|vitrine|armoire|elle|il) est vide)\b/;
 const COLD_LOSS =
-  /\b(refroidi\w* (plus|pas)|plus (du tout )?(de|en) froid|temperature (monte|est montee?|remonte|augmente)|(est )?(re)?montee? (a|jusqu a) (moins |plus )?\w+|alarme (de )?(haute )?temperature|affiche hi|decongel\w*|au lieu de (moins )?\d+|ne descend plus|perdu? (le|du|en) froid|fait plus froid)\b/;
+  /\b(refroidi\w* (plus|pas)|plus (du tout )?(de|en) froid|temperature (monte|est montee?|remonte|augmente)|(est )?(re)?montee? (a|jusqu a) (moins |plus )?\w+|alarme (de )?(haute )?temperature|affiche hi|decongel\w*|au lieu de (moins )?\d+|est a [1-9]\d(?! (minutes?|heures?|metres?|km))|ne descend plus|perdu? (le|du|en) froid|fait plus froid)\b/;
 const STOPPED =
   /\b(en panne|en rade|hors service|hs|h s|morte?|a lache|(marche|fonctionne|demarre|allume|tourne|chauffe|repond|seche) plus|(marche|fonctionne|demarre|allume|chauffe) pas(?! (bien|tres|trop|assez))|plus rien|disjoncte\w*|fait sauter|reste (froide?|eteinte?)|(est|s est) (arretee?|eteinte?|coupee?)|(fait|produit|sort|donne) (plus|pas) (de )?(glaces?|glacons?|rien)|plus (de|un|aucun) (glaces?|glacons?)|ecran eteint)\b/;
-const WATER = /\b(fuit|fuites?|flaques?|inond\w*|deborde\w*|(goutte|coule) (partout|par terre)|vidange (plus|pas)|eau (reste|par terre|partout))\b/;
+const WATER = /\b(fuit|fuites?|flaques?|inond\w*|deborde\w*|(goutte|coule) (partout|par terre)|vidange (plus|pas)|eau (reste|par terre|partout|au lieu de))\b/;
 const KITCHEN_STOPPED =
   /\b(en plein service|cuisine (est )?(a l arret|arretee|bloquee)|(peux|peut|pouvons|peuvent) (plus|pas|rien) (\w+ )?(travailler|servir|produire|ouvrir|cuisiner|bosser|faire)|(dois|doit|devons|obliges? de|va devoir) (tout )?fermer|on est bloques?|clients (qui )?attendent)\b/;
 const COMES_BACK =
@@ -57,7 +56,7 @@ const COMES_BACK =
 const WHEN =
   "ce soir|ce midi|cet apres midi|aujourd hui|apres demain|demain matin|demain soir|demain|ce week end|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|noel|le reveillon|la fin de semaine";
 const EVENT =
-  /\b(commandes?|evenements?|mariages?|banquets?|receptions?|anniversaires?|buffets?|cocktails?|soirees?|seminaires?|fetes?|inauguration|baptemes?|reveillon)\b/;
+  /\b(commandes?|evenements?|mariages?|banquets?|receptions?|anniversaires?|buffets?|cocktails?|soirees?|seminaires?|fetes?|inauguration|baptemes?|reveillon|personnes|couverts|invites)\b/;
 const ACCENTS: Record<string, string> = {
   "cet apres midi": "cet après-midi",
   "aujourd hui": "aujourd'hui",
@@ -96,7 +95,8 @@ export function recentVisits(machineId: string, date: string): number {
 export function proposeSeverity(input: SeverityInput): GraviteProposee {
   const t = norm(`${input.text} . ${input.symptom ?? ""}`);
   const storesFood = input.type === null || COLD_STORAGE.has(input.type);
-  const coldLoss = storesFood && (COLD_LOSS.test(t) || (input.type !== null && /\b(elle|il|froide|refrigeree|vitrine|frigo) chauffe\b(?! (plus|pas))/.test(t)));
+  // A cold room that « chauffe » is losing its cold. An oven that « chauffe » is fine.
+  const coldLoss = storesFood && (COLD_LOSS.test(t) || (input.type !== null && /\bchauffe\b(?! (plus|pas))/.test(t)));
   const stopped = STOPPED.test(t);
   const water = WATER.test(t);
   const breakdown = stopped || coldLoss;
@@ -118,7 +118,7 @@ export function proposeSeverity(input: SeverityInput): GraviteProposee {
   const raised: Gravite = breakdown ? "P1" : "P2";
   const described = breakdown || water || input.symptom !== null;
   if (described) {
-    const visits = input.machineId ? recentVisits(input.machineId, input.date ?? EXPORT_DAY) : 0;
+    const visits = input.visitsIn12Months;
     if (visits >= MANY_VISITS) rules.push([raised, `${visits} visites en 12 mois sur cette machine`]);
     else if (COMES_BACK.test(t)) rules.push([raised, "Le client dit que la panne revient"]);
     const deadline = deadlineSaid(input.text);

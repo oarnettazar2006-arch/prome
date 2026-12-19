@@ -99,7 +99,11 @@ const SYMPTOMS = [
   `reste\\s+(?:froid|froide|allumee?|eteinte?|chaude?|bloquee?|ouverte?)${END}`,
   `(?:affiche|lave\\s+mal|sent\\s+le|ferme\\s+mal|a\\s+lache|s['’]arrete|s['’]est\\s+arretee?)${REST}`,
   `(?:est\\s+)?(?:en\\s+panne|en\\s+rade|hors\\s+service|hs|morte?)${END}`,
-  `(?:fuite|flaque|alarme|bruit|odeur|fumee)${REST}`,
+  `est\\s+(?:a\\s+(?:moins\\s+|plus\\s+|[-+])?\\d\\S*|en\\s+bloc|pleine?\\s+de|cassee?|bouchee?|gelee?|coincee?|arrachee?|bloquee?|chaude?|tiede)${REST}`,
+  `(?:joint|porte|poignee)\\s[^.,;:!?\\n]*?(?:arrachee?|cassee?|abimee?|dechiree?)${REST}`,
+  `(?:l['’])?eau\\s+(?:reste|coule|par\\s+terre)${REST}`,
+  `(?:glacons|temperature)\\s+(?:creux|petits|fondus|monte|remonte|trop)${REST}`,
+  `(?:fuite|flaque|alarme|bruit|odeur|fumee|glace\\s+sur)${REST}`,
   `plus\\s+(?:de|rien|aucun)${REST}`,
 ].map((source) => new RegExp(`(?<![\\p{L}'’])(?:${source})`, "gu"));
 

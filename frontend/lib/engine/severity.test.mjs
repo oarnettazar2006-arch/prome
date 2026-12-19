@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { deadlineSaid, proposeSeverity, recentVisits } from "./severity.ts";
 
 const say = (text, more = {}) =>
-  proposeSeverity({ text, symptom: text, machineId: null, type: null, underContract: false, ...more });
+  proposeSeverity({ text, symptom: text, type: null, visitsIn12Months: 0, underContract: false, ...more });
 
-test("demo call: total failure on a machine visited 10 times in 12 months is P1", () => {
-  const r = say("Ma machine à glaçons ne fait plus de glace.", { machineId: "EQ-116983", type: "Machine à glaçons" });
+test("a total failure on a machine that keeps breaking is P1, with the number of visits", () => {
+  const r = say("Ma machine à glaçons ne fait plus de glace.", { type: "Machine à glaçons", visitsIn12Months: 10 });
   assert.deepEqual(r, { niveau: "P1", raisons: ["Panne totale", "10 visites en 12 mois sur cette machine"] });
+  const twice = say("Ma machine à glaçons ne fait plus de glace.", { type: "Machine à glaçons", visitsIn12Months: 2 });
+  assert.equal(twice.niveau, "P2");
 });
 
 test("only visits before the day are counted", () => {
@@ -33,6 +35,12 @@ test("loss of cold with goods inside, and frozen storage, are P1", () => {
   assert.ok(frozen.raisons.includes("Froid négatif en panne"));
 });
 
+test("a cold table that warms up loses its cold, an oven that warms up does not", () => {
+  assert.deepEqual(say("La saladette chauffe.", { type: "Saladette / table réfrigérée" }).raisons, ["Perte de froid"]);
+  assert.deepEqual(say("La vitrine est à 12° depuis ce matin.", { type: "Vitrine réfrigérée" }).raisons, ["Perte de froid"]);
+  assert.equal(say("Le four chauffe mal.", { type: "Four mixte" }).niveau, "P3");
+});
+
 test("no goods inside: loss of cold stays P2", () => {
   const r = say("La chambre froide ne refroidit plus mais il n'y a pas de marchandise dedans.", { type: "Chambre froide positive" });
   assert.deepEqual(r, { niveau: "P2", raisons: ["Perte de froid"] });
@@ -47,6 +55,7 @@ test("a deadline raises a total failure, « depuis samedi » does not", () => {
   assert.equal(deadlineSaid("On a une grosse commande samedi."), "samedi");
   assert.equal(deadlineSaid("Il me le faut avant demain soir"), "demain soir");
   assert.equal(deadlineSaid("plus de glaçons !! on a un événement ce soir"), "ce soir");
+  assert.equal(deadlineSaid("J'ai un groupe de quarante personnes samedi."), "samedi");
   assert.equal(deadlineSaid("En panne depuis samedi."), null);
   assert.equal(deadlineSaid("Votre commande est arrivée, la panne date de samedi dernier."), null);
   const r = say("Le four est en panne, on a un mariage demain.", { type: "Four mixte" });

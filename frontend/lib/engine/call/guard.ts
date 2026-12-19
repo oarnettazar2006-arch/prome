@@ -6,10 +6,10 @@ const MAX_VISITORS = 5_000;
 
 const seen = new Map<string, { since: number; count: number }>();
 
-/** Counts the requests of one address over a minute. Kept in memory: enough for one day of demo. */
-export function limitRate(request: Request, perMinute: number, now = Date.now()): void {
-  const address =
-    request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+/** Counts the requests of one kind and one address over a minute. Kept in memory: enough for one day of demo. */
+export function limitRate(request: Request, kind: string, perMinute: number, now = Date.now()): void {
+  const from = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+  const address = `${kind} ${from}`;
   if (seen.size > MAX_VISITORS) seen.clear();
   const visitor = seen.get(address);
   if (!visitor || now - visitor.since >= WINDOW_MS) {

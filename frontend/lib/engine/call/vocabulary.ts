@@ -195,7 +195,11 @@ export function townSaid(text: string): string | null {
   t = t.replace(/\b(\d{1,2}) ?(?:eme|ieme)\b/g, "$1e").replace(/\b1 er\b/g, "1er");
   const district = (d: string) => (/^\d+$/.test(d) ? (d === "1" ? "1er" : `${d}e`) : d);
 
-  const town = TOWNS.find(({ short }) => t.includes(` ${short} `));
+  // « à Lanterre »: one wrong letter in a town said after « à » is still that town.
+  const afterA = Array.from(t.matchAll(/(?<= a )\w{6,}/g), (m) => m[0]);
+  const town =
+    TOWNS.find(({ short }) => t.includes(` ${short} `)) ??
+    TOWNS.find(({ short }) => short.length >= 6 && afterA.some((w) => editDistance(w, short) <= 1));
   if (!town) {
     const alone = /\bdans le (1er|\d{1,2}e)\b/.exec(t) ?? /\b(1er|\d{1,2}e) arrondissement\b/.exec(t);
     return alone ? alone[1] : null;

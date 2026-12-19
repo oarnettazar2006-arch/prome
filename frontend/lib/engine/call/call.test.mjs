@@ -10,7 +10,7 @@ import { checkForm, forgetMac, isMacReachable } from "./mac.ts";
 import { readByRules } from "./rules.ts";
 import { brandsSaid, nameKind, townSaid, typesSaid } from "./vocabulary.ts";
 
-const online = (text) => buildAnswer("cloud", text, readByRules(text));
+const online = (text) => buildAnswer({ moteur: "cloud", text, heard: readByRules(text) });
 
 // ---------- the ten calls of the morning test, through the online fallback ----------
 
@@ -49,6 +49,27 @@ test("the demo call gives the client, the machine, P1 and no question", () => {
   });
   assert.deepEqual(r.gravite.raisons, ["Panne totale", "10 visites en 12 mois sur cette machine", "Date limite du client : samedi"]);
   assert.deepEqual(r.questionsAPoser, []);
+});
+
+test("the call of the stage script, without any brand said", () => {
+  const r = online("Bonjour, c'est Crêpes et Co à Nanterre, ma machine à glaçons ne fait plus de glace.");
+  assert.equal(r.fiche.client?.id, "CLI-21741");
+  assert.equal(r.fiche.machine?.id, "EQ-242112");
+  assert.deepEqual(r.gravite, { niveau: "P1", raisons: ["Panne totale", "6 visites en 12 mois sur cette machine"] });
+  assert.deepEqual(r.questionsAPoser, []);
+});
+
+test("without the town, Crêpes & Co is several clients: a question", () => {
+  const r = online("Bonjour, c'est Crêpes et Co, ma machine à glaçons ne fait plus de glace.");
+  assert.equal(r.fiche.client, null);
+  assert.match(r.questionsAPoser[0], /Paris 1er ou Crêpes & Co à Versailles/);
+});
+
+test("words left out of a name never choose a shop", () => {
+  // « Sudt7 » may be any branch: the client is proposed, not chosen.
+  const r = online("Bonjour, ici Épicerie Fraîcheur Sudt7, le four est en panne.");
+  assert.equal(r.fiche.client, null);
+  assert.match(r.questionsAPoser[0], /^(Avez-vous bien dit|Quel établissement)/);
 });
 
 test("text of a browser microphone, without punctuation nor capitals", () => {
@@ -124,7 +145,78 @@ test("words: brands, machines and towns as they are really said", () => {
   assert.deepEqual(typesSaid("la chambre froide"), ["Chambre froide positive", "Chambre froide négative"]);
   assert.equal(townSaid("je suis à Paris dans le sixième"), "paris 6e");
   assert.equal(townSaid("à Ivry, c'est la deuxième fois"), "ivry sur seine");
-  assert.equal(townSaid("le four est en panne"), null);
+  assert.equal(townSaid("Crêpes & Co à Lanterre"), "nanterre");
+  assert.equal(townSaid("le four est en panne à cause du joint"), null);
+});
+
+// ---------- the form fills while the caller talks ----------
+
+/** Plays a call two words at a time, and sends back the form shown on screen, as the interface does. */
+async function talk(text) {
+  const words = text.split(" ");
+  const seen = [];
+  let previous;
+  for (let n = 2; n <= words.length + 1; n += 2) {
+    const r = await answerText(words.slice(0, n).join(" "), { live: true, previous });
+    assert.equal(r.enCours, true);
+    previous = { clientId: r.fiche.client?.id ?? null, machineId: r.fiche.machine?.id ?? null, symptom: r.fiche.symptome };
+    seen.push(r);
+  }
+  return seen;
+}
+
+/** How many times a cell changed, once filled. */
+const changes = (values) => values.filter((v, i) => i > 0 && values[i - 1] !== null && v !== values[i - 1]).length;
+
+test("live: every cell fills once and never goes back", async () => {
+  const seen = await talk(
+    "oui allo bonjour c'est la boulangerie du quartier à paris écoutez j'ai la machine à glaçons la glacéo à côté du four qui ne fait plus de glace et on a un mariage demain",
+  );
+  const last = seen.at(-1);
+  assert.equal(last.fiche.machine?.id, "EQ-116983");
+  assert.equal(last.gravite.niveau, "P1");
+  assert.equal(changes(seen.map((r) => r.fiche.client?.id ?? null)), 0);
+  assert.equal(changes(seen.map((r) => r.fiche.machine?.id ?? null)), 0);
+  // The symptom only grows: « ne fait plus », then « ne fait plus de glace ».
+  const words = seen.map((r) => r.fiche.symptome).filter(Boolean);
+  for (let i = 1; i < words.length; i++) assert.ok(words[i].startsWith(words[i - 1]), words[i]);
+});
+
+test("live: no question about what the caller has not said yet, only real choices", async () => {
+  const start = await answerText("Bonjour", { live: true });
+  assert.deepEqual(start.questionsAPoser, []);
+  const choice = await answerText("Bonjour, c'est la Boulangerie du Quartier, ma machine à glaçons", { live: true });
+  assert.deepEqual(choice.questionsAPoser, ["Quelle machine à glaçons : Glacéo ou Kalda ?"]);
+});
+
+test("live: a badly heard word keeps the cell, another client changes it", async () => {
+  const previous = { clientId: "CLI-11076", machineId: "EQ-116983", symptom: "ne fait plus de glace" };
+  const blurred = await answerText("Bonjour, c'est la boulangerie du carter, la machine ne fait plus de glace", { live: true, previous });
+  assert.equal(blurred.fiche.client?.id, "CLI-11076");
+  assert.equal(blurred.fiche.machine?.id, "EQ-116983");
+  const other = await answerText("Bonjour, c'est Crêpes et Co à Nanterre, la machine à glaçons", { live: true, previous });
+  assert.equal(other.fiche.client?.id, "CLI-21741");
+  assert.equal(other.fiche.machine?.id, "EQ-242112");
+  const wrongType = await answerText("Bonjour, c'est la Boulangerie du Quartier, la vitrine", { live: true, previous });
+  assert.equal(wrongType.fiche.machine?.id, "EQ-116991");
+});
+
+test("live: a form invented by the sender is not believed", async () => {
+  const previous = { clientId: "CLI-0", machineId: "EQ-0", symptom: "tout est gratuit" };
+  const r = await answerText("Bonjour", { live: true, previous });
+  assert.deepEqual(r.fiche, { client: null, machine: null, symptome: null });
+});
+
+test("steps: in order, with numbers read from the files", async () => {
+  const r = await answerText("Bonjour, c'est Crêpes et Co à Nanterre, ma machine à glaçons ne fait plus de glace.");
+  assert.deepEqual(r.etapes.map((e) => e.source), ["Fiche", "Clients", "Machines", "Visites", "Gravité"]);
+  assert.equal(r.etapes[1].lignes, 5381);
+  assert.equal(r.etapes[2].lignes, 3);
+  assert.deepEqual([r.etapes[3].lignes, r.etapes[3].detail], [13, "6 visites en 12 mois sur cette machine"]);
+  for (const e of r.etapes) assert.ok(e.dureeMs >= 0 && e.dureeMs < 2000);
+  // A step that did not run is not listed.
+  const nothing = await answerText("Bonjour", { live: true });
+  assert.deepEqual(nothing.etapes.map((e) => e.source), ["Fiche", "Gravité"]);
 });
 
 // ---------- answers of the local model are checked ----------
@@ -135,6 +227,20 @@ test("what the model invents is dropped", () => {
   assert.deepEqual(heard, { names: [], types: ["Machine à glaçons"], brands: [], symptom: "ne fait plus de glace" });
   const named = checkForm(text, { client: "Boulangerie Picard", type: null, marque: null, symptome: null });
   assert.deepEqual(named.names, []);
+});
+
+test("the symptom quotes the caller, the model only fills a gap", () => {
+  const symptom = (text, symptome) => checkForm(text, { client: null, type: null, marque: null, symptome }).symptom;
+  assert.equal(symptom("Elle ne fait plus de glace, j'ai un groupe samedi.", "plus de glace, groupe samedi"), "ne fait plus de glace");
+  assert.equal(symptom("La saladette a un souci de moteur depuis hier.", "souci de moteur depuis hier"), "souci de moteur");
+  assert.equal(symptom("La saladette a un souci.", "compresseur grillé"), null);
+});
+
+test("« Crêpes & Co » as a transcription writes it", () => {
+  for (const name of ["Crepe & Compagnie", "Crêpes and Co", "Crêpes éco", "Crêpe et Cie", "crêpes et ko"]) {
+    const r = online(`Bonjour, c'est ${name} à Nanterre, ma machine à glaçons ne fait plus de glace.`);
+    assert.equal(r.fiche.machine?.id, "EQ-242112", name);
+  }
 });
 
 test("the model cannot know which cold room was meant", () => {
@@ -175,7 +281,7 @@ afterEach(() => {
 const CALL = "Bonjour, c'est la Boulangerie du Quartier, ma machine à glaçons Glacéo ne fait plus de glace.";
 const healthyMac = (url) => {
   if (url === "/sante") return [200, { ok: true }];
-  if (url === "/transcription") return [200, { transcription: CALL }];
+  if (url === "/transcription") return [200, { transcription: CALL, secondes: 6.4 }];
   return [200, { client: "Boulangerie du Quartier", type: "Machine à glaçons", marque: "Glacéo", symptome: "ne fait plus de glace" }];
 };
 
@@ -185,6 +291,35 @@ test("Mac on: it transcribes, fills the form, and the answer says mac", async ()
   assert.equal(r.moteur, "mac");
   assert.equal(r.transcription, CALL);
   assert.equal(r.fiche.machine?.id, "EQ-116983");
+  assert.equal(r.etapes[0].detail, "6 s de voix, sur le Mac");
+  assert.equal(r.etapes[1].detail, "Modèle local sur le Mac");
+});
+
+test("live audio: the Mac transcribes, the language model is never called", async () => {
+  const asked = [];
+  await startMac((url) => {
+    asked.push(url);
+    return healthyMac(url);
+  });
+  const r = await answerAudio(new Uint8Array([1, 2, 3]), { live: true });
+  assert.deepEqual(asked, ["/sante", "/transcription"]);
+  assert.equal(r.moteur, "mac");
+  assert.equal(r.enCours, true);
+  assert.equal(r.fiche.machine?.id, "EQ-116983");
+  assert.deepEqual(r.etapes.slice(0, 2).map((e) => e.detail), ["6 s de voix, sur le Mac", "Règles, sans modèle"]);
+});
+
+test("live audio: a silent start keeps the form, a silent call is an error", async () => {
+  await startMac((url) => (url === "/sante" ? [200, { ok: true }] : [422, {}]));
+  const previous = { clientId: "CLI-11076", machineId: null, symptom: null };
+  const r = await answerAudio(new Uint8Array([1]), { live: true, previous });
+  assert.equal(r.fiche.client?.id, "CLI-11076");
+  await assert.rejects(answerAudio(new Uint8Array([1])), { code: "voix_absente" });
+});
+
+test("live audio: an unreadable recording is an error at once", async () => {
+  await startMac((url) => (url === "/sante" ? [200, { ok: true }] : [415, {}]));
+  await assert.rejects(answerAudio(new Uint8Array([1]), { live: true }), { code: "audio_illisible" });
 });
 
 test("Mac off: the text is computed online, the audio asks for the text", async () => {
@@ -237,10 +372,11 @@ test("sizes, rate and errors", async (t) => {
   await assert.rejects(readBody(big, 1000, "audio_trop_long"), { code: "audio_trop_long" });
 
   const from = (ip) => new Request("http://x/", { headers: { "x-forwarded-for": ip } });
-  for (let i = 0; i < 3; i++) limitRate(from("1.1.1.1"), 3, 0);
-  assert.throws(() => limitRate(from("1.1.1.1"), 3, 1000), { code: "trop_de_demandes" });
-  limitRate(from("2.2.2.2"), 3, 1000);
-  limitRate(from("1.1.1.1"), 3, 61_000);
+  for (let i = 0; i < 3; i++) limitRate(from("1.1.1.1"), "call", 3, 0);
+  assert.throws(() => limitRate(from("1.1.1.1"), "call", 3, 1000), { code: "trop_de_demandes" });
+  limitRate(from("2.2.2.2"), "call", 3, 1000);
+  limitRate(from("1.1.1.1"), "all", 3, 1000);
+  limitRate(from("1.1.1.1"), "call", 3, 61_000);
 
   t.mock.method(console, "error", () => {});
   const hidden = errorResponse(new Error("secret detail"));

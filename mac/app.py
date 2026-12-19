@@ -19,7 +19,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from engine import MAX_TEXT, AudioTooLong, Engine, UnreadableAudio
+from engine import MAX_TEXT, AudioTooLong, Engine, NoVoice, UnreadableAudio
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PROME_MAC_PORT", "8420"))
@@ -80,6 +80,12 @@ async def check_secret(request: Request, call_next):
     given = request.headers.get(SECRET_HEADER, "")
     if len(expected) < MIN_SECRET or not hmac.compare_digest(given.encode(), expected.encode()):
         return Refusal(401, "non_autorise", "Accès refusé.").response()
+    # Only the audio route reads its own body: every other body must announce a small size.
+    size = request.headers.get("content-length", "0")
+    if request.url.path != "/transcription" and (
+        "transfer-encoding" in request.headers or not size.isdigit() or int(size) > MAX_JSON_BYTES
+    ):
+        return Refusal(413, "entree_trop_longue", "Demande trop longue.").response()
     return await call_next(request)
 
 
@@ -133,11 +139,13 @@ async def health():
 async def transcription(request: Request):
     audio = await read_body(request, MAX_AUDIO_BYTES)
     try:
-        return {"transcription": await on_models("transcribe", audio)}
+        return await on_models("transcribe", audio)
     except AudioTooLong:
         raise Refusal(413, "audio_trop_long", "L'audio dépasse 2 minutes.") from None
     except UnreadableAudio:
-        raise Refusal(422, "audio_illisible", "Aucune voix lisible dans cet audio.") from None
+        raise Refusal(415, "audio_illisible", "Ce format audio n'est pas lisible.") from None
+    except NoVoice:
+        raise Refusal(422, "voix_absente", "Aucune voix dans cet audio.") from None
 
 
 @app.post("/fiche")

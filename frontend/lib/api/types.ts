@@ -23,9 +23,24 @@ export interface MoteurResponse {
 
 // ---------- POST /api/appels ----------
 
-/** `multipart/form-data` with an `audio` field, or this JSON body. */
+/** One source read for an answer. Every number is measured during the request. */
+export interface Etape {
+  /** "Transcription", "Fiche", "Clients", "Machines", "Visites", "Gravité". */
+  source: string;
+  /** One short French sentence, ready to display. */
+  detail: string;
+  /** Rows of the source, or `null` when it is not a table. */
+  lignes: number | null;
+  dureeMs: number;
+}
+
+/** This JSON body, or `multipart/form-data` with `audio`, and `enCours` and `fiche` as text fields. */
 export interface AppelsRequestTexte {
   texte: string;
+  /** True while the caller is still talking: rules only, no language model. */
+  enCours?: boolean;
+  /** With `enCours`: the last `fiche` received. A cell then changes only when the call contradicts it. */
+  fiche?: Fiche;
 }
 
 export interface FicheClient {
@@ -49,12 +64,17 @@ export interface GraviteProposee {
   raisons: string[];
 }
 export interface AppelsResponse {
+  /** "mac" when the Mac computed at least one step. `etapes` says which ones. */
   moteur: Moteur;
+  /** Same value as in the request. */
+  enCours: boolean;
   transcription: string;
   fiche: Fiche;
   gravite: GraviteProposee;
-  /** Filled when the client is in doubt (`fiche.client` is then `null`). */
+  /** One question for each empty cell. During the call, only the questions that offer a choice. */
   questionsAPoser: string[];
+  /** What was read to answer, in order. */
+  etapes: Etape[];
 }
 
 // ---------- POST /api/propositions ----------

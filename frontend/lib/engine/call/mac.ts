@@ -64,7 +64,7 @@ export function forgetMac(): void {
   health = null;
 }
 
-export async function transcribeOnMac(audio: Uint8Array<ArrayBuffer>): Promise<string> {
+export async function transcribeOnMac(audio: Uint8Array<ArrayBuffer>): Promise<{ text: string; seconds: number }> {
   let response: Response;
   try {
     response = await ask("/transcription", TRANSCRIPTION_TIMEOUT_MS, { body: audio, type: "application/octet-stream" });
@@ -73,13 +73,14 @@ export async function transcribeOnMac(audio: Uint8Array<ArrayBuffer>): Promise<s
     throw new CallError("mac_injoignable");
   }
   if (response.status === 413) throw new CallError("audio_trop_long");
-  if (response.status === 422) throw new CallError("audio_illisible");
-  const data = response.ok ? ((await response.json()) as { transcription?: unknown }) : {};
-  if (typeof data.transcription !== "string" || data.transcription === "") {
+  if (response.status === 415) throw new CallError("audio_illisible");
+  if (response.status === 422) throw new CallError("voix_absente");
+  const data = response.ok ? ((await response.json()) as { transcription?: unknown; secondes?: unknown }) : {};
+  if (typeof data.transcription !== "string" || typeof data.secondes !== "number") {
     forgetMac();
     throw new CallError("mac_injoignable");
   }
-  return data.transcription.slice(0, 2000);
+  return { text: data.transcription.slice(0, 2000), seconds: data.secondes };
 }
 
 // ---------- form ----------
@@ -132,10 +133,9 @@ export function checkForm(text: string, form: MacForm): Heard {
   const brands =
     rules.brands.length === 0 && form.marque && brandAlmostSaid(text, form.marque) ? [form.marque] : rules.brands;
 
-  return {
-    names,
-    types,
-    brands,
-    symptom: form.symptome && wasSaid(form.symptome, text, 0.75) ? form.symptome : rules.symptom,
-  };
+  // The rules quote the caller. The model rewords, and adds the date: it only fills the gap when the rules find nothing.
+  const reworded = form.symptome?.split(/[,.;]| depuis /)[0].trim() ?? "";
+  const symptom = rules.symptom ?? (wasSaid(reworded, text, 0.75) ? reworded : null);
+
+  return { names, types, brands, symptom };
 }
