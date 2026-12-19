@@ -252,10 +252,25 @@ Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue 
 - [x] Contrat d'une page avec un prix et sa justification (`docs/CONTRAT.md`)
 - [ ] Cases « à mesurer » de `PROJET.md`
 
+### X04 · Devis d'une page en anglais, essai à 1 000 € · fini · 15h55
+Bloquée par : O19 · Critère : valeur 30 · Infos manquantes : validité, paiement, ordinateur de l'IA après l'essai
+- [x] `docs/devis-prome-en.pdf`, une page A4, à imprimer
+- [x] Essai à 1 000 €, installation comprise : contrat, projet et script de démo
+- [x] `/appel` ne déborde plus à 375 px
+
 ### X05 · Phrases et chiffres corrigés · fini · 15h00
 Bloquée par : - · Critère : valeur 30 · Infos manquantes : -
 - [x] Les phrases signalées par Oscar à 14h32 et 14h37 : machine jamais vue, pompe de vidange, type de pièce
 - [x] Après un clic, l'écran ne dit plus qu'une décision est enregistrée
+
+### X06 · Le deck : billets, boucle et gains · fini · 16h05
+Bloquée par : O19 · Critère : démo 35, valeur 30, créativité 25 · Infos manquantes : -
+- [x] Ouverture : 5 560 billets, un par vrai retour, qui tombent à leur date et s'empilent par mois
+- [x] Nouvelle slide après la démo : la boucle d'apprentissage, 22, 57, puis 71 fois sur 100
+- [x] Ce qui revient à Brévane : 520 heures, puis les euros face au prix de Prome
+- [x] Fond 4K du site, logo en haut à droite, et une dernière slide pour les questions
+- [x] Essai à 1 000 €, installation comprise, comme dans le devis et le contrat
+- [x] Les fonds vont jusqu'aux bords de l'écran, quelle que soit sa forme
 
 ### X02 · README et schéma des agents IA · à faire · 16h15
 Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -
