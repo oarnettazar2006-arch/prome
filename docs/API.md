@@ -355,6 +355,14 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Erreurs : `identifiant_invalide` et `date_invalide` (400), `technicien_inconnu` et `machine_inconnue` (404).
 - Modèle : non · Statut : réel (O22)
 
+### `GET /api/equipe?date=` et `POST /api/equipe`
+- La journée des techniciens de Paris, et une question du planificateur. Écran : `/equipe`. Lecture seule. 60 demandes par minute et par adresse. Types : `frontend/lib/engine/equipe.ts`.
+- `GET` : `date` du 2026-12-01 au 2026-12-05, par défaut le 1er. Sortie : `date`, `dates`, `membres` (`matricule`, `prenom`, `metier`, `visites`, `creneauxLibres`).
+- `POST` : `{ "texte": "Quand Charlotte finit à Rueil-Malmaison ?", "date": "2026-12-01" }`, 300 caractères au plus, `date` facultative. Sortie : `genre` (`reponse` ou `question`), `fr`, `en`, `preuves`, `choix`, `libres`.
+- Deux personnes du même prénom ou prénom inconnu : une question, jamais un choix au hasard. Une heure est toujours l'heure prévue au planning. Prome ne compare et ne note personne.
+- Erreurs 400 : `date_invalide`, `question_vide`, `question_trop_longue`, `entree_invalide`.
+- Modèle : non · Statut : réel (O23)
+
 ### `POST /api/questions`
 - Un technicien demande comment une panne a été réparée avant. Entrée : `{ "texte": "...", "machineId": "EQ-..." }`, 500 lettres au plus, `machineId` facultatif (« comment je répare ça ? »).
 - Sortie : `compris` (type, marque, panne), `nbCas`, `memePanne` (vrai : seulement la même panne), `pieces` (les 3 plus fréquentes), `exemples` (visites passées, avec les mots du collègue et la pièce qui a réglé la panne), `question` quand il manque quelque chose.
