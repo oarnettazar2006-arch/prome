@@ -8,7 +8,7 @@ import type { AppelsResponse, Etape, Moteur, MoteurDetail, MoteurResponse, Regle
 import { withHumanSeverity } from "../learning/correction.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
 import { CallError } from "./errors.ts";
-import { healthAge, isMacReachable, readByMac, runsOnMac, transcribeOnMac } from "./mac.ts";
+import { healthAge, isMacReachable, placeOf, readByMac, transcribeOnMac } from "./mac.ts";
 import { matchClient, matchMachine } from "./match.ts";
 import { readByRules, type Heard } from "./rules.ts";
 import { editDistance, plain } from "./vocabulary.ts";
@@ -159,11 +159,6 @@ export async function engineNow(): Promise<MoteurResponse> {
   const macJoignable = await isMacReachable();
   const moteurDetail: MoteurDetail = macJoignable ? "modele_local" : "regles";
   return { moteur: await placeOf(moteurDetail), moteurDetail, macJoignable, verifieIlYaMs: healthAge() };
-}
-
-/** "mac" when every model used ran on the Mac, or when this site runs on it. Rules run where the site runs. */
-async function placeOf(reader: MoteurDetail, transcribedOnMac = false): Promise<Moteur> {
-  return reader === "modele_local" || transcribedOnMac || (await runsOnMac()) ? "mac" : "cloud";
 }
 
 /** Who reads the text, in order: the Mac, then the rules. */
