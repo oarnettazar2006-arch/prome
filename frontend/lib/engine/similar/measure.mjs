@@ -1,15 +1,19 @@
-// Similar breakdowns with and without the Mac, on 20 sentences said in other words than the history.
-// The sentences and the rule that judges them are in phrases.json, committed before any search.
+// Similar breakdowns with and without the Mac, on sentences said in other words than the history.
 //
-//   node lib/engine/similar/measure.mjs <mac.json>     (from frontend/)
+//   node lib/engine/similar/measure.mjs <mac.json> [phrases.json | phrases-blind.json]     (from frontend/)
 //
+// phrases.json: 20 sentences committed before any search. senses.ts was written after reading their result,
+// so they no longer measure it. phrases-blind.json: 40 sentences written by an agent that had seen nothing,
+// and measured once, after senses.ts was committed.
 // <mac.json>: for each sentence, the cases given by the Mac engine, `[{ "cases": [{ "id", "distance" }] }]`.
 // A case is right when the words of that past client have the meaning of the sentence.
 import { readFileSync } from "node:fs";
 import { getAllVisits, getMachine } from "../../data/index.ts";
 import { byWords, countReadable, fromMac } from "./index.ts";
 
-const { before, senses, phrases } = JSON.parse(readFileSync(new URL("./phrases.json", import.meta.url), "utf8"));
+const { before, senses, phrases } = JSON.parse(
+  readFileSync(new URL(`./${process.argv[3] ?? "phrases.json"}`, import.meta.url), "utf8"),
+);
 const mac = JSON.parse(readFileSync(process.argv[2], "utf8"));
 
 const flat = (s) =>

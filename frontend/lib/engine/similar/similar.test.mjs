@@ -1,11 +1,14 @@
 // Run: npm --prefix frontend run test:engine
-import test from "node:test";
+import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { getAllVisits, getMachine, getPart } from "../../data/index.ts";
+import { forgetMac, isMacReachable } from "../call/mac.ts";
 import { answer } from "../http.ts";
 import { answerProposal, checkRequest, proposer } from "../propositions.ts";
 import { rienFait } from "../recurrence.ts";
 import { SHOWN, byWords, countReadable, fromMac } from "./index.ts";
+import { BUDGET_MS, askSimilar } from "./mac.ts";
 
 const DAY = "2026-12-01";
 const FICHE = {
@@ -118,6 +121,76 @@ test("the Mac fails or finds nothing usable: the words answer", async () => {
     const r = await answerProposal(request(), mac);
     assert.equal(r.moteur, "cloud");
     assert.deepEqual(r.pannesSemblables, words);
+  }
+});
+
+// ---------- the request to the Mac, played by a small local server ----------
+
+let server;
+/** `handle` gives [status, body, wait in ms] for a path. */
+async function startMac(handle) {
+  const asked = [];
+  server = createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const body = Buffer.concat(chunks).toString();
+      asked.push({ url: req.url, body: body && JSON.parse(body) });
+      const [status, answer, wait = 0] = handle(req.url);
+      setTimeout(() => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify(answer));
+      }, wait);
+    });
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  process.env.PROME_MAC_URL = `http://127.0.0.1:${server.address().port}`;
+  process.env.PROME_MAC_SECRET = "s".repeat(40);
+  forgetMac();
+  return asked;
+}
+afterEach(() => {
+  server?.closeAllConnections();
+  server?.close();
+  server = undefined;
+  delete process.env.PROME_MAC_URL;
+  delete process.env.PROME_MAC_SECRET;
+  forgetMac();
+});
+const CAS = settled.slice(0, 10).map((v, i) => ({ id: v.id, distance: i / 100, symptome: "texte ignoré", ref: "FAUX-FAU-000" }));
+
+test("the Mac is asked with the words, the machine and the day, and its own texts are ignored", async () => {
+  const asked = await startMac((url) => (url === "/sante" ? [200, { ok: true }] : [200, { cas: [...CAS, { id: 3 }, null, { id: "x" }] }]));
+  const r = await answerProposal(request(), askSimilar);
+  assert.deepEqual([r.moteur, r.moteurDetail], ["mac", "modele_local"]);
+  assert.deepEqual(asked.at(-1), {
+    url: "/cas-semblables",
+    body: { symptome: Q.symptom, avant: DAY, type: Q.type, marque: Q.marque, limite: 40 },
+  });
+  assertFacts(r.pannesSemblables, DAY);
+  assert.doesNotMatch(JSON.stringify(r), /texte ignoré|FAUX-FAU/);
+  assert.match(r.etapes.at(-1).detail, /sur le Mac/);
+});
+
+test("a Mac that is off, without index or too late costs one second at most, and the words answer", async () => {
+  const words = (await answerProposal(request(), noMac)).pannesSemblables;
+  const cases = {
+    late: (url) => (url === "/sante" ? [200, { ok: true }] : [200, { cas: CAS }, 2500]),
+    "no index": (url) => (url === "/sante" ? [200, { ok: true }] : [503, { error: { code: "index_absent" } }]),
+    hanging: () => [200, { ok: true }, 2500],
+  };
+  for (const [name, handle] of Object.entries(cases)) {
+    await startMac(handle);
+    const start = performance.now();
+    const r = await answerProposal(request(), askSimilar);
+    const ms = performance.now() - start;
+    assert.ok(ms < BUDGET_MS + 250, `${name}: ${Math.round(ms)} ms`);
+    assert.deepEqual(r.pannesSemblables, words, name);
+    assert.equal(r.moteurDetail, "regles", name);
+    // Late is not off: the calls keep using the Mac.
+    if (name === "late") assert.equal(await isMacReachable(), true);
+    server.closeAllConnections();
+    server.close();
   }
 });
 

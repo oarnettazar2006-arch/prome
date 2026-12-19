@@ -180,6 +180,8 @@ export interface PropositionsResponse {
   leconsAppliquees: LeconAppliquee[];
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
+  /** Who found `pannesSemblables`: the Mac by meaning ("modele_local"), or the words of the client ("regles"). */
+  moteurDetail?: MoteurDetail;
   /** Past breakdowns that sound like what the caller says, 3 at most, closest first. Shown as facts: they do not change `pieces`. */
   pannesSemblables?: PanneSemblable[];
   /** What was read to answer, in order. Same format as `POST /api/appels`. */

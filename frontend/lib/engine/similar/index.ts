@@ -1,5 +1,5 @@
 // Past breakdowns that sound like what the caller says: at most 3, shown as facts, never as a score.
-// The Mac compares the meaning (bge-m3). Without it, the words are compared here.
+// The Mac compares the meaning (bge-m3). Without it, rules of vocabulary and the words in common do it here.
 // Either way the answer is read again from our own files: the Mac only gives visit numbers.
 import { getAllVisits, getMachine, getPart } from "../../data/index.ts";
 import type { Visit } from "../../data/index.ts";
@@ -7,6 +7,7 @@ import type { PanneSemblable } from "../../api/types.ts";
 import { shared } from "../../shared.ts";
 import { symptomWords } from "../learning/model.ts";
 import { refsChangees, rienFait } from "../recurrence.ts";
+import { sensesOf, type Sense } from "./senses.ts";
 
 export const SHOWN = 3;
 /** Cases asked to the Mac: some have no part, or the same distance. The shown ones are chosen here. */
@@ -39,6 +40,7 @@ interface Settled {
   /** Day the part was fitted. The date wall stands here: before that day, nobody knew. */
   fittedOn: string;
   words: string[];
+  senses: Set<Sense>;
 }
 
 interface Memory {
@@ -70,6 +72,7 @@ function memory(): Memory {
       ref,
       fittedOn: settledBy.date as string,
       words: symptomWords(visit.symptome),
+      senses: sensesOf(visit.symptome, machine.type),
     };
     byId.set(visit.id, s);
     const list = byType.get(machine.type);
@@ -128,24 +131,38 @@ export function fromMac(q: SimilarQuestion, cases: MacCase[]): PanneSemblable[] 
 const MIN_SHARED = 1 / 3;
 
 /**
- * Without the Mac: the words in common. A rare word weighs more than a common one, and a word that only
- * one of the two sentences has counts against. No word in common: an empty list, nothing is made up.
+ * Without the Mac: first what the client means (senses.ts), then the words in common.
+ * - A meaning is recognised: only the breakdowns with the same meaning, the closest words first.
+ * - None is: the words alone must be enough. Nothing in common gives an empty list, nothing is made up.
+ * A rare word weighs more than a common one, and a word that only one of the two sentences has counts against.
  */
 export function byWords(q: SimilarQuestion): PanneSemblable[] {
   const asked = symptomWords(q.symptom);
   const cases = readable(q);
-  if (asked.length === 0 || cases.length === 0) return [];
+  if (cases.length === 0) return [];
   const seen = new Map<string, number>();
   for (const s of cases) for (const w of s.words) seen.set(w, (seen.get(w) ?? 0) + 1);
   const weight = (w: string) => Math.log((cases.length + 1) / ((seen.get(w) ?? 0) + 0.5));
   const sum = (words: string[]) => words.reduce((t, w) => t + weight(w), 0);
   const total = sum(asked);
-  const found: Ranked[] = [];
-  for (const s of cases) {
+  const closeness = (s: Settled) => {
     const common = sum(asked.filter((w) => s.words.includes(w)));
-    if (common <= 0 || common < MIN_SHARED * total) continue;
     const all = total + sum(s.words.filter((w) => !asked.includes(w)));
-    found.push({ s, distance: Math.round(1000 * (1 - common / all)) });
+    return { common, distance: all > 0 ? Math.round(1000 * (1 - common / all)) : 1000 };
+  };
+
+  const meant = sensesOf(q.symptom, q.type);
+  const sameSense: Ranked[] = [];
+  for (const s of cases) {
+    const shared = [...meant].filter((m) => s.senses.has(m)).length;
+    // Two meanings found again come before one, whatever the words.
+    if (shared > 0) sameSense.push({ s, distance: closeness(s).distance - 2000 * shared });
   }
-  return show(found);
+  if (sameSense.length > 0) return show(sameSense);
+
+  return show(
+    cases
+      .map((s) => ({ s, ...closeness(s) }))
+      .filter(({ common }) => common > 0 && common >= MIN_SHARED * total),
+  );
 }

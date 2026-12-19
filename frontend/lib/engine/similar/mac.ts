@@ -3,7 +3,7 @@ import { askMac, isMacReachable } from "../call/mac.ts";
 import { ASKED, type MacCase, type SimilarQuestion } from "./index.ts";
 
 /** A proposal never waits longer than this for the Mac, health check included. */
-export const BUDGET_MS = 1_000;
+export const BUDGET_MS = 800;
 /**
  * The Mac does one thing at a time: during a transcription, this request waits its turn. A request that
  * is given up too early would make the shared client leave the Mac alone, for the calls too. So the
