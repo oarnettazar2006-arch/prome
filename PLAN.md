@@ -359,6 +359,7 @@ Bloquée par : X07 · Critère : démo 35 · Infos manquantes : -
 Bloquée par : O24, A17 · Critère : démo 35 · Infos manquantes : -
 - [x] « Real or simulated » : lien complet vers le premier écran, car `/technicien` seul ouvre maintenant la journée
 - [x] Les portraits de `/tournee` sont dits faits par IA
+- [x] Étape 3 de « Try it » : 122 réparations, le chiffre que l'écran affiche sur cette machine (560 sans la marque)
 
 ### X03 · Démo en images et soumission · en cours · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -

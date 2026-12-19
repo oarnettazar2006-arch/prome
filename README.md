@@ -16,7 +16,7 @@
 
 1. Open [/appel](https://prome-plum.vercel.app/appel) and click "Play an example call". A crêperie calls, in French. The job sheet, the severity and the comparison of three technicians are computed on the spot, from Brévane's files.
 2. Click "Send Charlotte", then "Open Charlotte's page". It is [the technician's day](https://prome-plum.vercel.app/tournee?tech=E073&machine=EQ-242112&date=2026-12-01) on the phone: the visit, the brief, the likely parts, what is in the van, and the dictated report. Computed live.
-3. At the bottom of that page, ask Prome how to repair an ice machine that no longer makes ice. The answer is counted on 560 past repairs.
+3. At the bottom of that page, ask Prome how to repair an ice machine that no longer makes ice. The answer is counted on 122 past repairs of the same breakdown, on machines of the same brand.
 4. Open [/journal](https://prome-plum.vercel.app/journal): what Prome learned by itself, what it rejected, and the exam behind each verdict.
 
 Built at the Kaoly Hackathon, Paris, 19 December 2026. Brévane is a fictional company.
