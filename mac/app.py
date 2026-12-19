@@ -19,6 +19,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from dossiers import router as job_files
 from engine import MAX_TEXT, AudioTooLong, Engine, NoVoice, UnreadableAudio
 
 HOST = "127.0.0.1"
@@ -72,6 +73,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(job_files)
 
 
 @app.middleware("http")
