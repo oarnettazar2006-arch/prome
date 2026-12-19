@@ -56,54 +56,48 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Modèle : oui (transcription et fiche) · Statut : à faire (O03)
 
 ### `POST /api/propositions`
-- Entrée : `{ "fiche": {...}, "lecons": [] }`
-- Sortie :
+- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
+- `fiche.machine.id` doit exister dans le jeu de données : type et marque sont lus là, pas dans la fiche.
+- `lecons`, `date`, `creneau`, `similaires` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
+- `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` est accepté, pas encore appliqué (O07).
+- Corps : 16 Ko au plus. Erreurs : `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
+- Sortie (exemple réel : machine EQ-242112, Frigonord, au 01.12.2026) :
 ```json
 {
+  "moteur": "cloud",
+  "date": "2026-12-01",
   "pieces": [
     {
-      "ref": "ELECV-GLA-100",
-      "libelle": "Électrovanne d'arrivée d'eau Glacéo 100",
-      "casSemblables": 51,
-      "magasin": {
-        "site": "Gennevilliers",
-        "quantite": 0
-      },
-      "camions": []
-    },
-    {
-      "ref": "POMPE-GLA-100",
-      "libelle": "Pompe de vidange Glacéo 100",
-      "casSemblables": 31,
-      "magasin": {
-        "site": "Gennevilliers",
-        "quantite": 12
-      },
-      "camions": []
-    },
-    {
-      "ref": "REGUL-GLA-100",
-      "libelle": "Régulateur électronique / carte de commande Glacéo 100",
-      "casSemblables": 12,
-      "magasin": {
-        "site": "Gennevilliers",
-        "quantite": 0
-      },
-      "camions": []
+      "ref": "ELECV-FRI-100",
+      "libelle": "Électrovanne d'arrivée d'eau Frigonord 100",
+      "casSemblables": 108,
+      "magasin": { "site": "Gennevilliers", "quantite": 7 },
+      "autreSite": { "site": "Vénissieux", "quantite": 0 },
+      "camions": [{ "matricule": "E085", "prenom": "Mathieu", "site": "Gennevilliers", "quantite": 1 }],
+      "disponibilite": { "statut": "magasin", "texte": "En stock à Gennevilliers (7)" }
     }
   ],
   "technicien": {
-    "matricule": "E091",
-    "prenom": "Sarah",
+    "matricule": "E073",
+    "prenom": "Charlotte",
     "raisons": [
-      "Présente ce jour",
-      "Frigoriste"
+      "Même site que le client",
+      "Présent ce jour",
+      "Libre sur le créneau",
+      "A en camion : Pompe de vidange Frigonord 100"
     ]
   },
-  "casSemblables": 127
+  "casSemblables": 293,
+  "raison": null
 }
 ```
-- Modèle : non · Statut : à faire (O04)
+- La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
+- `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
+- `disponibilite.statut` : `magasin`, `camion`, `autre_site` ou `indisponible` (introuvable partout : à commander).
+- Machine inconnue ou sans cas passé : `pieces` vide, `technicien` `null`, `raison` explique. Rien n'est inventé.
+- `technicien` ne contient jamais de score ni de taux de réussite. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièce probable à bord, niveau senior ou confirmé si la panne revient (dépannage terminé sur la machine dans les 90 jours).
+- Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
+- Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
 
 ### `GET /api/machines/{id}/brief`
 - Sortie :
@@ -160,3 +154,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 
 ## Historique
 - v1 · 11h40 · création
+- v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
