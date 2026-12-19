@@ -2,47 +2,92 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { Camera, Volume2 } from "lucide-react";
 import { briefExemple as brief } from "@/lib/mocks/machines-brief";
 import { propositionsExemple as propositions } from "@/lib/mocks/propositions";
 import { Chiffre } from "./Chiffre";
+import { Embleme, Picto } from "./Embleme";
 import { Vide } from "./Etats";
 import { jourFr } from "./depuis-api";
 import { LIEN_TECHNICIEN } from "./espaces";
+
+export type EcranTechnicien = "verdict" | "rapport" | "envoye";
+type Ecran = EcranTechnicien;
 
 type Props = {
   /** Machine number, from `?machine=`. */
   machine: string;
   /** Day of the visit, "AAAA-MM-JJ", from `?date=`. */
   date: string;
+  /** The screen to show, when a parent drives the app. Without it the app drives itself. */
+  ecran?: Ecran;
+  /** Called each time the app moves to another screen. */
+  onEcran?: (ecran: Ecran) => void;
+  /** A still copy for a thumbnail: no entrance, no buzz. */
+  fige?: boolean;
 };
 
-/** Technician space: camera on top, probable parts, report, one big button. 56 px targets. */
-export function TechnicienScene({ machine, date }: Props) {
+const BOUTON =
+  "inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-ink px-5 text-[18px] font-semibold text-frost transition-transform duration-150 active:scale-[0.97] disabled:opacity-40";
+const LIEN =
+  "inline-flex min-h-14 items-center gap-2.5 text-[16px] font-semibold underline decoration-1 underline-offset-[6px]";
+
+/** A short buzz on phones that have one. Silent everywhere else. */
+function vibrer(ms: number) {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(ms);
+}
+
+/** "changée 3 fois": the count is the alert, it takes the vermilion. */
+function Motif({ texte }: { texte: string }) {
+  const morceaux = texte.split(/(\d+\sfois)/);
+  return (
+    <>
+      {morceaux.map((m, i) =>
+        /^\d+\sfois$/.test(m) ? (
+          <span key={i} className="text-vermilion-texte">
+            {m}
+          </span>
+        ) : (
+          m
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * Technician space, on a phone: three screens, one big button each.
+ * The verdict on the machine, the report, then the confirmation. 56 px targets.
+ */
+export function TechnicienScene({ machine, date, ecran: impose, onEcran, fige = false }: Props) {
+  const [interne, setInterne] = useState<Ecran>("verdict");
+  const ecran = impose ?? interne;
+  const entree = fige ? "" : "ecran-entre ";
   const [camera, setCamera] = useState(false);
   const [rapport, setRapport] = useState("");
-  const [envoye, setEnvoye] = useState(false);
   const rapportId = useId();
 
   // The example data only knows one machine on one day. Anything else stays empty:
   // the engine will answer when this screen calls it.
   if (machine !== brief.machine.id || date !== propositions.date) {
     return (
-      <div className="flex flex-1 flex-col gap-4 p-4">
-        <h1 className="text-[24px] font-bold">Machine {machine}</h1>
-        <p className="font-mono text-[14px] text-secondaire">Jour demandé : {jourFr(date)}</p>
+      <div className="flex flex-1 flex-col gap-5 px-5 py-6">
+        <p className="etiquette text-secondaire">Jour demandé : {jourFr(date)}</p>
+        <h1 className="titre text-[34px]">Machine {machine}</h1>
         <Vide
           titre="Pas d'exemple pour cette machine ce jour-là"
           detail={`L'écran d'exemple connaît seulement la machine ${brief.machine.id} au ${jourFr(propositions.date)}. Il lira toutes les machines quand il appellera le moteur.`}
         />
-        <Link
-          href={LIEN_TECHNICIEN}
-          className="inline-flex min-h-14 items-center justify-center rounded-lg border border-texte px-5 text-[16px] font-semibold"
-        >
+        <Link href={LIEN_TECHNICIEN} className={LIEN}>
           Ouvrir la machine d&apos;exemple
         </Link>
       </div>
     );
+  }
+
+  function aller(suivant: Ecran) {
+    if (!fige) vibrer(suivant === "envoye" ? 14 : 8);
+    setInterne(suivant);
+    onEcran?.(suivant);
   }
 
   function ecouter() {
@@ -53,58 +98,62 @@ export function TechnicienScene({ machine, date }: Props) {
     window.speechSynthesis.speak(voix);
   }
 
+  const nomMachine =
+    [brief.machine.type, brief.machine.marque].filter(Boolean).join(" ") || "Machine";
   const sourceCas = `Cas passés de ce type et de cette marque où cette pièce a servi, sur ${propositions.casSemblables} cas. Visites d'avant le ${jourFr(propositions.date)} (réponse du moteur, POST /api/propositions)`;
+
+  if (ecran === "envoye") {
+    return (
+      <div key="envoye" className={`${entree}flex flex-1 flex-col justify-center gap-4 px-5 py-10`}>
+        <Embleme mouvement="enroule" className="text-[72px]" />
+        <h1 role="status" className="titre mt-2 text-[44px]">
+          Rapport validé.
+        </h1>
+        <p className="max-w-[30ch] text-[17px] leading-normal text-secondaire">
+          Écran d&apos;exemple : rien n&apos;est parti chez Brévane.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setRapport("");
+            setCamera(false);
+            aller("verdict");
+          }}
+          className={`${LIEN} self-start`}
+        >
+          Revoir la machine
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-6 pb-32">
-        {/* Camera view, full width, with the alert on top. */}
-        <div className="relative flex aspect-[4/3] w-full flex-col justify-end bg-charcoal">
-          {propositions.recurrence ? (
-            <p className="absolute inset-x-0 top-0 bg-vermilion px-4 py-3 text-[16px] leading-snug font-semibold text-ink">
-              Cherche la cause. {propositions.recurrence.motif}.
+      {ecran === "verdict" ? (
+        <div key="verdict" className={`${entree}flex flex-1 flex-col gap-6 px-5 pt-6 pb-36`}>
+          <div className="flex flex-col gap-3">
+            <p className="etiquette text-secondaire">
+              {nomMachine} · {jourFr(date)}
             </p>
-          ) : null}
-          <div className="flex flex-col items-start gap-3 p-4">
-            <p className="text-[16px] text-secondaire">
-              {camera
-                ? "La caméra sera branchée au moteur. Elle vise la machine, et seul le rapport est gardé."
-                : "Caméra éteinte. C'est toi qui l'allumes."}
-            </p>
-            <button
-              type="button"
-              aria-pressed={camera}
-              onClick={() => setCamera((c) => !c)}
-              className="inline-flex min-h-14 items-center gap-2 rounded-lg border border-texte px-5 text-[16px] font-semibold"
-            >
-              <Camera aria-hidden className="size-5" />
-              {camera ? "Couper la caméra" : "Allumer la caméra"}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-6 px-4">
-          <section className="flex flex-col gap-3">
-            <h1 className="text-[24px] font-bold">
-              {[brief.machine.type, brief.machine.marque].filter(Boolean).join(" ") ||
-                "Machine"}
+            <h1 className="titre text-[36px]">
+              {propositions.recurrence ? (
+                <Motif texte={`${propositions.recurrence.motif}.`} />
+              ) : (
+                nomMachine
+              )}
             </h1>
-            <p className="font-mono text-[14px] text-secondaire">
-              {brief.machine.id} · visite du {jourFr(date)}
-            </p>
-            <p className="text-[16px] leading-normal">{brief.texteALire}</p>
-            <button
-              type="button"
-              onClick={ecouter}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg border border-texte px-5 text-[16px] font-semibold"
-            >
-              <Volume2 aria-hidden className="size-5" />
-              Écouter le brief
-            </button>
-          </section>
+          </div>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-[20px] font-bold">Pièces probables</h2>
+          {brief.aDemander ? (
+            <section className="flex flex-col gap-1 border-l-[3px] border-vermilion pl-4">
+              <h2 className="etiquette text-vermilion-texte">PROME te demande</h2>
+              <p className="text-[17px] leading-snug font-semibold">{brief.aDemander.phrase}</p>
+              <p className="text-[15px] leading-snug text-secondaire">{brief.aDemander.raison}</p>
+            </section>
+          ) : null}
+
+          <section className="flex flex-col gap-1">
+            <h2 className="etiquette text-secondaire">Pièces probables</h2>
             {propositions.pieces.length === 0 ? (
               <Vide
                 titre="Pas de pièce probable"
@@ -115,73 +164,98 @@ export function TechnicienScene({ machine, date }: Props) {
                 {propositions.pieces.map((p) => (
                   <li
                     key={p.ref}
-                    className="flex flex-col gap-1 border-t border-trait py-3 first:border-t-0"
+                    className="flex items-center justify-between gap-3 border-t border-trait py-2 first:border-t-0"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-[14px] font-medium">{p.ref}</span>
-                      <Chiffre valeur={`${p.casSemblables} cas`} source={sourceCas} />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="text-[16px] leading-snug font-medium">{p.libelle}</span>
+                      <span className="etiquette text-secondaire">
+                        {p.ref} · {p.disponibilite.texte}
+                      </span>
                     </div>
-                    <span className="text-[16px]">{p.libelle}</span>
-                    <span className="text-[14px] text-secondaire">{p.disponibilite.texte}</span>
+                    <Chiffre
+                      valeur={`${p.casSemblables} cas`}
+                      source={sourceCas}
+                      className="shrink-0 text-[14px] whitespace-nowrap"
+                    />
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
-          {brief.aDemander ? (
-            <section className="flex flex-col gap-2 rounded-xl border border-trait p-4">
-              <h2 className="text-[14px] font-medium text-secondaire">PROME te demande</h2>
-              <p className="text-[16px] font-semibold">{brief.aDemander.phrase}</p>
-              <p className="text-[14px] text-secondaire">{brief.aDemander.raison}</p>
-            </section>
-          ) : null}
+          <button type="button" onClick={ecouter} className={`${LIEN} self-start`}>
+            <Picto id="onde" className="text-[22px]" />
+            Écouter le brief
+          </button>
+        </div>
+      ) : (
+        <div key="rapport" className={`${entree}flex flex-1 flex-col gap-6 px-5 pt-6 pb-36`}>
+          <div className="flex flex-col gap-3">
+            <label htmlFor={rapportId} className="etiquette text-secondaire">
+              Compte rendu · {brief.machine.id}
+            </label>
+            <textarea
+              id={rapportId}
+              rows={5}
+              value={rapport}
+              placeholder="Ce que tu as fait, en quelques mots."
+              onChange={(e) => setRapport(e.target.value)}
+              className="w-full resize-none border-0 border-b border-trait bg-transparent pb-3 text-[22px] leading-snug outline-none placeholder:text-secondaire/70 focus-visible:border-texte"
+            />
+            <p className="text-[14px] leading-snug text-secondaire">
+              Le rapport s&apos;écrira tout seul, avec ta voix et la caméra, quand le moteur sera
+              branché.
+            </p>
+          </div>
 
           {brief.faits.tantQueTuEsLa ? (
-            <section className="flex flex-col gap-2 rounded-xl border border-trait p-4">
-              <h2 className="text-[14px] font-medium text-secondaire">Tant que tu es là</h2>
-              <p className="text-[16px] font-semibold">{brief.faits.tantQueTuEsLa.phrase}</p>
+            <section className="flex flex-col gap-1 border-l-[3px] border-keep pl-4">
+              <h2 className="etiquette text-keep-texte">Tant que tu es là</h2>
+              <p className="text-[17px] leading-snug font-semibold">
+                {brief.faits.tantQueTuEsLa.phrase}
+              </p>
             </section>
           ) : null}
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-[20px] font-bold">Rapport</h2>
-            {envoye ? (
-              <p role="status" className="text-[16px]">
-                Rapport validé. Écran d&apos;exemple : rien n&apos;est parti chez Brévane.
-              </p>
-            ) : (
-              <>
-                <Vide
-                  titre="Le rapport s'écrira tout seul"
-                  detail="Avec ta voix et la caméra, quand le moteur sera branché. En attendant, tu peux l'écrire."
-                />
-                <label htmlFor={rapportId} className="text-[16px] font-semibold">
-                  Ce que tu as fait
-                </label>
-                <textarea
-                  id={rapportId}
-                  rows={3}
-                  value={rapport}
-                  onChange={(e) => setRapport(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-transparent p-3 text-[16px]"
-                />
-              </>
-            )}
-          </section>
+          <div className="flex flex-col">
+            <button
+              type="button"
+              aria-pressed={camera}
+              onClick={() => setCamera((c) => !c)}
+              className={`${LIEN} self-start`}
+            >
+              <Picto id="camera" className="text-[22px]" />
+              {camera ? "Couper la caméra" : "Allumer la caméra"}
+            </button>
+            <p className="text-[14px] leading-snug text-secondaire">
+              {camera
+                ? "La caméra sera branchée au moteur. Elle vise la machine, et seul le rapport est gardé."
+                : "Caméra éteinte. C'est toi qui l'allumes."}
+            </p>
+          </div>
+
+          <button type="button" onClick={() => aller("verdict")} className={`${LIEN} self-start text-secondaire`}>
+            Revoir le verdict
+          </button>
         </div>
-      </div>
+      )}
 
       {/* The one big button, fixed to the bottom of the screen. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-fond p-4">
-        <button
-          type="button"
-          disabled={envoye || rapport.trim() === ""}
-          onClick={() => setEnvoye(true)}
-          className="inline-flex min-h-16 w-full items-center justify-center rounded-xl bg-frost px-5 text-[18px] font-bold text-ink disabled:opacity-50"
-        >
-          {envoye ? "Envoyé" : "Valider et envoyer"}
-        </button>
+        {ecran === "verdict" ? (
+          <button type="button" onClick={() => aller("rapport")} className={BOUTON}>
+            Démarrer l&apos;intervention
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={rapport.trim() === ""}
+            onClick={() => aller("envoye")}
+            className={BOUTON}
+          >
+            Valider et envoyer
+          </button>
+        )}
       </div>
     </>
   );

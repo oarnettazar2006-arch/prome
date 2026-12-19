@@ -26,7 +26,7 @@ export function Chiffre({ valeur, source, cle = false, className }: Props) {
         onClick={() => setOuvert((o) => !o)}
         className={cn(
           "inline-flex min-h-11 items-center rounded-md text-left underline decoration-dotted decoration-1 underline-offset-4",
-          cle ? "chiffre-cle" : "font-mono font-medium",
+          cle ? "chiffre-cle" : "font-semibold",
           className,
         )}
       >
