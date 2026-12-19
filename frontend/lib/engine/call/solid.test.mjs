@@ -137,8 +137,41 @@ test("an unknown shop is never answered with the name of another one", () => {
 test("a first name, a job or a workplace before the shop", () => {
   for (const before of ["c'est Julie de chez", "je travaille chez", "je suis la gérante de", "la machine à glaçons de", "je vous appelle depuis", "Amdy à l'appareil, du"])
     assert.equal(online(`Bonjour, ${before} Crêpes et Co à Nanterre, ma machine est en panne.`).fiche.client?.id, "CLI-21741", before);
-  for (const other of ["ce n'est pas le Wok Express ici", "on est à côté du Wok Express de Nanterre", "la table du coin est cassée"])
+  for (const other of [
+    "ce n'est pas le Wok Express ici",
+    "on est à côté du Wok Express de Nanterre",
+    "je suis le voisin du Wok Express à Nanterre",
+    "j'ai travaillé chez Wok Express à Nanterre",
+    "la table du coin est cassée",
+  ])
     assert.equal(online(`Bonjour, ${other}, mon four est en panne.`).fiche.client, null, other);
+});
+
+test("a town that only starts like one of ours", () => {
+  const at = (place) => online(`Bonjour, c'est la Boulangerie Saint-Martin ${place}, le four est en panne.`).fiche.client?.id ?? null;
+  assert.equal(at("à Clichy"), "CLI-11428");
+  for (const place of ["à Clichy-sous-Bois", "à clichy sous bois", "à Saint-Cloud", "à Clichy et à Puteaux"]) assert.equal(at(place), null, place);
+  assert.equal(online("C'est Crêpes et Co à Nanterre-Ville, le frigo est en panne.").fiche.client?.id, "CLI-21741");
+});
+
+test("the call of the stage, however it goes on after the town", () => {
+  const ends = [
+    ", ma machine à glaçons ne fait plus de glace.",
+    ", et on a du monde ce soir, la machine à glaçons est en panne.",
+    " et j'ai une machine à glaçons en panne depuis ce matin.",
+    ". On a la machine à glaçons en panne, venez vite s'il vous plaît.",
+    " à l'appareil, la machine à glaçons ne marche plus.",
+    ", je suis la gérante, la machine à glaçons fuit.",
+    " on a un groupe de vingt personnes à midi et plus de glaçons",
+    ", c'est à propos de la machine à glaçons, elle ne fait plus de glace.",
+    " de nouveau, la machine à glaçons est en panne.",
+    ", la machine à glaçons de la cuisine est à l'arrêt, elle est en panne.",
+  ];
+  for (const end of ends) {
+    const r = online(`Bonjour, c'est Crêpes et Co à Nanterre${end}`);
+    assert.equal(r.fiche.client?.id, "CLI-21741", end);
+    assert.equal(r.fiche.machine?.id, "EQ-242112", end);
+  }
 });
 
 // ---------- a text made to hurt ----------

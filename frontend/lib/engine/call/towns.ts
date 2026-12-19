@@ -47,9 +47,28 @@ function townAt(tokens: Token[], i: number): { full: string; to: number } | null
   return null;
 }
 
+const joined = (tokens: Token[], text: string, i: number): boolean => text.slice(tokens[i - 1]?.end, tokens[i]?.at) === "-";
+
+/** « Clichy-sous-Bois » is not Clichy, « Neuilly-Plaisance » is not Neuilly. Last word of the longer name, or `null`. */
+function longerTown(tokens: Token[], text: string, last: number): number | null {
+  const next = tokens[last + 1];
+  const after = tokens[last + 2];
+  if (!next || next.stop) return null;
+  if (next.word === "plaisance") return last + 1;
+  // Montreuil is also called « Montreuil-sous-Bois ».
+  if (tokens[last].word === "montreuil" && next.word === "sous") return null;
+  const small = ["sous", "sur"].includes(next.word) || (["le", "la", "les", "l", "en"].includes(next.word) && joined(tokens, text, last + 1));
+  return small && after && !after.stop && after.word.length > 2 && !NOT_A_PLACE.has(after.word) ? last + 2 : null;
+}
+
+export const STREETS = new Set("rue avenue boulevard place quai impasse allee route chemin passage cours".split(" "));
+
 function knownAt(tokens: Token[], text: string, i: number): Place | null {
   const hit = townAt(tokens, i);
-  if (!hit) return null;
+  // « 70 avenue de Paris, à Massy »: the name of a street.
+  if (!hit || (/^(de|d|du)$/.test(tokens[i - 1]?.word ?? "") && STREETS.has(tokens[i - 2]?.word ?? ""))) return null;
+  const longer = longerTown(tokens, text, hit.to);
+  if (longer !== null) return { town: null, said: text.slice(tokens[i].at, tokens[longer].end), from: i, to: longer };
   let town = hit.full;
   let to = hit.to;
   if (town === "paris" || town === "lyon") {
@@ -95,7 +114,9 @@ function unknownAt(tokens: Token[], text: string, i: number, after: string): Pla
   const t = tokens[k];
   if (!t || (k > i && t.stop) || t.word.length < 3 || /^\d/.test(t.word) || NOT_A_PLACE.has(t.word)) return null;
   if ((article || LOOSE.has(after)) && !t.capital) return null;
-  return { town: null, said: text.slice(tokens[i].at, t.end), from: i, to: k };
+  // « Saint-Cloud », « Le Kremlin-Bicêtre »: the whole name.
+  while (tokens[k + 1] && joined(tokens, text, k + 1)) k++;
+  return { town: null, said: text.slice(tokens[i].at, tokens[k].end), from: i, to: k };
 }
 
 /** Small words between a shop and its town: « …, on est à Nanterre », « celui de Cergy ». */
@@ -104,8 +125,8 @@ const GLUE = new Set(
 );
 const PLACE_WORDS = new Set(["a", "au", "aux", "de", "du", "d", "dans", "sur", "vers", "en", "pres"]);
 
-/** The place said right after a shop name. */
-export function placeAfter(tokens: Token[], text: string, start: number): Place | null {
+/** The place said right after a shop name. A `second` one, after a first place, needs its capital letter. */
+export function placeAfter(tokens: Token[], text: string, start: number, second = false): Place | null {
   let preposition = "";
   let article = false;
   let district: Place | null = null;
@@ -119,10 +140,11 @@ export function placeAfter(tokens: Token[], text: string, start: number): Place 
       continue;
     }
     if (preposition && !article) {
-      const unknown = unknownAt(tokens, text, i, preposition);
+      const unknown = unknownAt(tokens, text, i, second ? "au" : preposition);
       if (unknown) return unknown;
     }
-    if (!GLUE.has(word)) break;
+    // « on a du monde »: here « a » is a verb.
+    if (!GLUE.has(word) || (word === "a" && /^(on|il|elle|qui|y|ca)$/.test(tokens[i - 1]?.word ?? ""))) break;
     article = ["le", "la", "l", "les"].includes(word);
     if (PLACE_WORDS.has(word)) preposition = word;
     else if (!article) preposition = "";

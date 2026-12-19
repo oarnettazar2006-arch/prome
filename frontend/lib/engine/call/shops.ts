@@ -5,7 +5,7 @@ import { getClients, getMachinesOfClient, norm } from "../../data/index.ts";
 import type { Client } from "../../data/index.ts";
 import { shared } from "../../shared.ts";
 import { distance, usual, type Token } from "./listen.ts";
-import { placeAfter, type Place } from "./towns.ts";
+import { placeAfter, STREETS, type Place } from "./towns.ts";
 import { machineWordAt } from "./vocabulary.ts";
 
 export interface Shop {
@@ -160,7 +160,6 @@ const NEXT_SENTENCE = new Set(
 );
 /** The words before are the subject of a machine trouble, not a shop: « la table du coin ne refroidit plus ». */
 const VERBS = new Set("ne n est fait fuit marche va vient sont ont etait goutte coule".split(" "));
-const STREETS = new Set("rue avenue boulevard place quai impasse allee route chemin passage cours".split(" "));
 
 /** Places of a call where each shop name is said. The longest names win. */
 export function shopsHeard(tokens: Token[], text: string): Heard[] {
@@ -237,7 +236,8 @@ function judge(tokens: Token[], text: string, from: number, to: number, name: st
   const before = tokens.slice(Math.max(0, i - 3), i + 1).map((t) => t.word);
   // « ce n'est pas la Boulangerie… », « à côté du Wok Express »: this shop is not the caller's.
   if (!start && before.slice(-2).includes("pas")) return null;
-  if (/(cote|face|pres|derriere|comme|entre)$/.test(previous) && link !== "") return null;
+  if (/^(cote|face|pres|derriere|comme|entre|voisine?s?|concurrente?s?)$/.test(previous) && link !== "") return null;
+  if (previous === "chez" && before.join(" ").endsWith("ai travaille chez")) return null;
   const cue = CUES.has(previous);
   // A word glued to the name may belong to it: « Pizzeria Crêpes et Co », « le Port Royal ».
   const glued = !start && link === "" && !cue && !NEXT_SENTENCE.has(previous) && !VERBS.has(previous);
@@ -264,7 +264,9 @@ function judge(tokens: Token[], text: string, from: number, to: number, name: st
   // A single common word, « le Canal », « le Port », needs to be introduced.
   if (alone && !(cue || (start && ends))) return null;
   const introduced = cue || (start && ends) || place !== null;
-  const second = place ? placeAfter(tokens, text, place.to + 1) : null;
+  // « à Nanterre et à Puteaux »
+  const also = place && ["et", "ou", "puis"].includes(tokens[place.to + 1]?.word ?? "") ? 2 : 1;
+  const second = place ? placeAfter(tokens, text, place.to + also, true) : null;
   return { from, to, branch, places: [place, second].filter((p) => p !== null), clear: introduced && ends && !longer, atEnd };
 }
 
