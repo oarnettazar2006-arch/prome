@@ -35,6 +35,9 @@ python3 ../../docs/brainstorm/analyse/kit.py
 | Suite de pièces sur une même machine | | Absente à type de machine égal | chaine |
 | Machines fragiles | | 58 % retombent en panne après trois pannes, 37 % sans panne | fragile |
 | Même pièce reposée sur la même machine en moins d'un an | | 283 fois, 262 machines, technicien différent 96 % du temps | recur |
+| Pièce manquante présente ailleurs | | Dans un autre camion de Paris : 33 %. Sinon au magasin : 29 %. Inventaire de novembre 2026 | camions |
+| Visites pour une porte mal fermée ou une surcharge, 12 mois | | 371 sous contrat (127 min chacune), 1 068 hors contrat (227 € facturés en moyenne) | triage |
+| Durée d'un retour | « 1 h 30 » | 104 min mesurées, trajet compris (4 201 retours en 12 mois) | triage |
 
 **Test PROME** (predit.py) : appris sur l'année 1, testé sur les 4 016 visites de l'année 2 où la pièce manquait, avec seulement le symptôme du client, le type et la marque de l'appareil. Bonne référence en 1er choix : 34 %. Dans les 3 premières : 59 %. Dans les 5 premières : 68 %.
 

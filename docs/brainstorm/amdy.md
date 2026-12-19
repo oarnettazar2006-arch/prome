@@ -150,6 +150,8 @@ Condition : une pièce de chaque par camion, remplacée après usage.
 Une seule forme, partagée par tous les espaces :
 `espace, contexte[], detection, preuves[], recommandation, gain, gain_type (mesuré ou estimé), suivi, statut, raison_du_refus, regle_source, effet_mesure`
 
+**Mise à jour de 12h00 :** `PROJET.md` fait foi. On prend son client de démo et ses trois métiers. Ce qui reste utile ici est repris dans `docs/brainstorm/moteur.md`.
+
 ## 8. À décider à deux
 
 - Ce qu'on garde de chaque brainstorm.
