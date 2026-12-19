@@ -360,6 +360,12 @@ Bloquée par : X07 · Critère : démo 35 · Infos manquantes : -
 - [x] Le code ouvre `/appel` : chacun joue un vrai calcul sur son téléphone (proposé par Oscar, choisi par Amdy)
 - [x] Le texte sous le code, la notice et le PDF suivent
 
+### X11 · README : l'exemple enregistré a sa vraie adresse · fini · 17h15
+Bloquée par : O24, A17 · Critère : démo 35 · Infos manquantes : -
+- [x] « Real or simulated » : lien complet vers le premier écran, car `/technicien` seul ouvre maintenant la journée
+- [x] Les portraits de `/tournee` sont dits faits par IA
+- [x] Étape 3 de « Try it » : 122 réparations, le chiffre que l'écran affiche sur cette machine (560 sans la marque)
+
 ### X03 · Démo en images et soumission · en cours · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
 - [x] Page de démo en images, `docs/captures/README.md`, à la place de la vidéo (choix d'Amdy, 16h13)

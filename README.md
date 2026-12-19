@@ -16,7 +16,7 @@
 
 1. Open [/appel](https://prome-plum.vercel.app/appel) and click "Play an example call". A crêperie calls, in French. The job sheet, the severity and the comparison of three technicians are computed on the spot, from Brévane's files.
 2. Click "Send Charlotte", then "Open Charlotte's page". It is [the technician's day](https://prome-plum.vercel.app/tournee?tech=E073&machine=EQ-242112&date=2026-12-01) on the phone: the visit, the brief, the likely parts, what is in the van, and the dictated report. Computed live.
-3. At the bottom of that page, ask Prome how to repair an ice machine that no longer makes ice. The answer is counted on 560 past repairs.
+3. At the bottom of that page, ask Prome how to repair an ice machine that no longer makes ice. The answer is counted on 122 past repairs of the same breakdown, on machines of the same brand.
 4. Open [/journal](https://prome-plum.vercel.app/journal): what Prome learned by itself, what it rejected, and the exam behind each verdict.
 
 Built at the Kaoly Hackathon, Paris, 19 December 2026. Brévane is a fictional company.
@@ -199,8 +199,8 @@ Start with [docs/CODE.md](docs/CODE.md) to find where each decision is taken, an
 | Brévane's data | The official event dataset | The company is fictional |
 | The call | Played live, transcribed live | The dataset has no audio |
 | Job sheet, severity, parts and technicians | Computed every time | |
-| The technician's day, `/tournee` | Planning, brief, likely parts, van and report are computed live, for every technician | The report, the photos and the corrections of the van stay on the phone: nothing is written in a company tool |
-| The first version of that screen, `/technicien` | | A saved copy of the engine's answers for one machine, with an AI-made photo and a played dictation. It is labelled as simulated |
+| The technician's day, `/tournee` | Planning, brief, likely parts, van and report are computed live, for every technician | The report, the photos and the corrections of the van stay on the phone: nothing is written in a company tool. The portraits are made by AI |
+| The [first version of that screen](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01) | | A saved copy of the engine's answers for one machine, with an AI-made photo and a played dictation. It is labelled as simulated |
 | The team, `/equipe` | Every visit and every answer comes from the planning file | Prome gives the planned time. It does not know yet whether somebody is late, and says so. Sending a question to a phone is planned, with Teams |
 | Who reads the call | The call screen always says it: our Mac, Claude, or plain rules. With the Mac off and no key, plain rules do the work | |
 | Management's screen | Losses and learning are computed live. The engine computes the decision on `/api/decisions/direction` | The decision on screen is a saved copy of that answer, labelled as such. Its effect is a simulation on the past |
