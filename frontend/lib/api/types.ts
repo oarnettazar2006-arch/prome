@@ -247,23 +247,6 @@ export interface BriefResponse {
   texteALire: string;
 }
 
-// ---------- POST /api/comptes-rendus ----------
-
-export interface CompteRenduRequestTexte {
-  texte: string;
-  machineId: string;
-}
-export interface CompteRendu {
-  resultat: ResultatVisite;
-  piece: string | null;
-  dureeMin: number | null;
-  texte: string;
-}
-export interface ComptesRendusResponse {
-  moteur: Moteur;
-  compteRendu: CompteRendu;
-}
-
 // ---------- POST /api/decisions ----------
 
 export type ChampDecision = "gravite" | "piece" | "technicien";
@@ -460,4 +443,58 @@ export interface DecisionDirectionResponse {
     achatRemplacementsHt: number;
   };
   limites: string[];
+}
+
+// ---------- POST /api/comptes-rendus ----------
+
+export type ResultatCompteRendu = "resolu" | "piece_a_commander" | "non_resolu" | "devis_a_faire";
+
+/** One reference the technician may mean. */
+export interface PieceCandidate {
+  ref: string;
+  libelle: string;
+  /** Why this one: « Déjà posée sur cette machine le 10 avril ». */
+  raison: string;
+}
+
+/** A part said by its name. `ref` is `null` while several references are possible: the technician picks. */
+export interface CompteRenduPiece {
+  ref: string | null;
+  /** The name of the part as the technician says it: « Pompe de vidange ». */
+  libelle: string;
+  certitude: "sure" | "a_confirmer";
+  /** 3 at most. One only when `certitude` is `sure`. */
+  candidats: PieceCandidate[];
+}
+
+export interface CompteRendu {
+  resultat: ResultatCompteRendu | null;
+  piece: CompteRenduPiece | null;
+  /** A second part, a third... when several were changed. */
+  autresPieces: CompteRenduPiece[];
+  dureeMin: number | null;
+  /** The origin of the fault, in the words of the technician. */
+  cause: string | null;
+  /** One or two clean sentences. Nothing that was not said. */
+  texte: string;
+  /** At most one: the most important missing answer. */
+  questionsAPoser: string[];
+}
+
+/** `{ "texte": "...", "machineId": "EQ-..." }`, or `multipart/form-data` with `audio` and `machineId`. */
+export interface ComptesRendusRequestTexte {
+  texte: string;
+  machineId: string;
+}
+
+export interface ComptesRendusResponse {
+  moteur: Moteur;
+  /** Never saved before the technician validates it. */
+  statut: "a_valider";
+  machineId: string;
+  transcription: string;
+  compteRendu: CompteRendu;
+  /** Orders hidden in the dictation, ignored. Empty most of the time. */
+  signalements: string[];
+  etapes: Etape[];
 }

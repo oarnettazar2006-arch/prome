@@ -1,0 +1,158 @@
+// One dictation, two readers. The Mac runs the local model. Without it, rules read the same words online.
+// The report is never saved here: the technician validates it first (`statut: "a_valider"`).
+import { getMachine, getVisitsOfMachine } from "../../data/index.ts";
+import type { Machine } from "../../data/index.ts";
+import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape } from "../../api/types.ts";
+import { CallError } from "../call/errors.ts";
+import { forgetMac, isMacReachable, transcribeOnMac } from "../call/mac.ts";
+import { EXPORT_DAY } from "../severity.ts";
+import { familleDe, pieceRepetee, refsChangees } from "../recurrence.ts";
+import { durationSaid, durationsSaid, sayDuration } from "./duration.ts";
+import { ReportError } from "./errors.ts";
+import { readByMac, type ModelReport } from "./mac.ts";
+import { groupsSaid, refSaid, resolvePiece } from "./pieces.ts";
+import { causeSaid, clauses, isAction, resultSaid, withoutOrders, writeText } from "./rules.ts";
+
+export const MAX_TEXT = 2000;
+
+const round = (ms: number): number => Math.round(ms * 100) / 100;
+
+const ASK_RESULT = "Est-ce réglé, ou faut-il revenir ?";
+const ASK_CAUSE = "Tu as trouvé la cause ?";
+const ASK_DURATION = "Combien de temps sur place ?";
+
+/** Families of part changed at least twice in the last 12 months on this machine (the same rule as the brief). */
+function repeatedFamily(machineId: string): string | null {
+  const changes = getVisitsOfMachine(machineId).flatMap((v) =>
+    v.date ? [...new Set(refsChangees(v).map(familleDe))].map((famille) => ({ famille, date: v.date! })) : [],
+  );
+  return pieceRepetee(changes, EXPORT_DAY)?.famille ?? null;
+}
+
+/** Parts said in the clauses where something is changed, put or ordered. A part only mentioned counts for nothing. */
+function piecesOf(clean: string, machine: Machine): CompteRenduPiece[] {
+  const said = refSaid(clean);
+  const groups: string[][] = [];
+  for (const clause of clauses(clean)) {
+    if (!isAction(clause)) continue;
+    for (const g of groupsSaid(clause)) if (!groups.some((x) => x.join() === g.join())) groups.push(g);
+  }
+  const pieces: CompteRenduPiece[] = [];
+  for (const group of groups) {
+    const found = group.map((f) => resolvePiece(f, machine, said)).filter((p): p is CompteRenduPiece => p !== null);
+    if (found.length === 0) continue;
+    // « Le ventilateur » stands for two families: both are listed, none is chosen.
+    if (found.length === 1) pieces.push(found[0]);
+    else
+      pieces.push({
+        ref: null,
+        libelle: found.map((p) => p.libelle).join(" ou "),
+        certitude: "a_confirmer",
+        // The best of each family first, then the next ones.
+        candidats: [...found.map((p) => p.candidats[0]), ...found.flatMap((p) => p.candidats.slice(1))].slice(0, 3),
+      });
+  }
+  return pieces;
+}
+
+function oneQuestion(r: Omit<CompteRendu, "questionsAPoser" | "texte">, machineId: string, text: string): string[] {
+  if (r.resultat === null) return [ASK_RESULT];
+  const families = [r.piece, ...r.autresPieces].filter((p): p is CompteRenduPiece => p !== null).map((p) => familleDe(p.candidats[0]?.ref ?? ""));
+  const repeated = repeatedFamily(machineId);
+  if (r.cause === null && repeated && families.includes(repeated)) return [ASK_CAUSE];
+  const unsure = [r.piece, ...r.autresPieces].find((p) => p?.certitude === "a_confirmer");
+  if (unsure) return [`Quelle référence : ${unsure.candidats.map((c) => c.ref).join(" ou ")} ?`];
+  if (r.dureeMin === null) return [durationsSaid(text).length > 1 ? "Combien de temps au total sur place ?" : ASK_DURATION];
+  return [];
+}
+
+export interface ReportInput {
+  text: string;
+  machine: Machine;
+  /** The reader that ran, to be told in the answer. */
+  byMac: boolean;
+  model: ModelReport | null;
+}
+
+/** The report of a dictation. Same code for both readers: the model only adds what the rules can check. */
+export function buildReport({ text, machine, model }: Pick<ReportInput, "text" | "machine" | "model">): {
+  compteRendu: CompteRendu;
+  signalements: string[];
+} {
+  const { clean, orders } = withoutOrders(text);
+  // The model only breaks a tie or fills a gap: when the words point to one result, the rules have the last word.
+  const resultat = resultSaid(clean) ?? model?.resultat ?? null;
+  const [first, ...others] = piecesOf(clean, machine);
+  const dureeMin = durationSaid(clean);
+  const cause = causeSaid(clean) ?? model?.cause ?? null;
+  const fields = { resultat, piece: first ?? null, autresPieces: others, dureeMin, cause };
+  const written = writeText({
+    resultat,
+    pieces: [first, ...others].filter((p): p is CompteRenduPiece => p !== undefined).map((p) => ({ libelle: p.libelle, ref: p.ref })),
+    cause,
+    dureeText: dureeMin === null ? null : sayDuration(dureeMin),
+  });
+  return {
+    compteRendu: {
+      ...fields,
+      // The sentence of the model is used only if it says the same result and every word of it was said.
+      texte: model?.texte && model.resultat === resultat ? model.texte : written,
+      questionsAPoser: oneQuestion(fields, machine.id, clean),
+    },
+    signalements: orders.length > 0 ? ["Une consigne glissée dans la dictée a été ignorée."] : [],
+  };
+}
+
+async function reportOf(text: string, machine: Machine, transcribedOnMac: boolean, etapes: Etape[]): Promise<ComptesRendusResponse> {
+  let model: ModelReport | null = null;
+  const start = performance.now();
+  if (await isMacReachable()) {
+    try {
+      model = await readByMac(withoutOrders(text).clean || text);
+      etapes.push({ source: "Compte rendu", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
+    } catch {
+      // The Mac stopped during the request: the rules take over.
+      forgetMac();
+    }
+  }
+  // O06 plugs the online model in here: after the Mac, before the rules.
+  const rulesStart = performance.now();
+  const { compteRendu, signalements } = buildReport({ text, machine, model });
+  etapes.push({
+    source: model ? "Pièces" : "Compte rendu",
+    detail: model ? "Pièce, durée et vérifications par des règles" : "Règles, sans modèle",
+    lignes: null,
+    dureeMs: round(performance.now() - rulesStart),
+  });
+  return { moteur: model || transcribedOnMac ? "mac" : "cloud", statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
+}
+
+function machineOf(machineId: unknown): Machine {
+  if (typeof machineId !== "string" || !/^[A-Za-z0-9-]{3,40}$/.test(machineId)) throw new ReportError("identifiant_invalide");
+  const machine = getMachine(machineId);
+  if (!machine) throw new ReportError("machine_inconnue");
+  return machine;
+}
+
+export async function reportFromText(input: string, machineId: unknown): Promise<ComptesRendusResponse> {
+  const machine = machineOf(machineId);
+  const text = input.replace(/\s+/g, " ").trim();
+  if (text.length > MAX_TEXT) throw new CallError("texte_trop_long");
+  if (text === "") throw new CallError("texte_vide");
+  return reportOf(text, machine, false, []);
+}
+
+export async function reportFromAudio(audio: Uint8Array<ArrayBuffer>, machineId: unknown): Promise<ComptesRendusResponse> {
+  const machine = machineOf(machineId);
+  if (audio.length === 0) throw new CallError("audio_illisible");
+  if (!(await isMacReachable())) throw new CallError("mac_injoignable");
+  const start = performance.now();
+  const heard = await transcribeOnMac(audio);
+  const etape: Etape = {
+    source: "Transcription",
+    detail: `${Math.round(heard.seconds)} s de voix, sur le Mac`,
+    lignes: null,
+    dureeMs: round(performance.now() - start),
+  };
+  return reportOf(heard.text, machine, true, [etape]);
+}

@@ -30,7 +30,7 @@ function settings(): { url: string; secret: string } | null {
   return { url: url.origin, secret };
 }
 
-async function ask(path: string, timeoutMs: number, init: { body?: BodyInit; type?: string } = {}): Promise<Response> {
+export async function ask(path: string, timeoutMs: number, init: { body?: BodyInit; type?: string } = {}): Promise<Response> {
   const mac = settings();
   if (!mac) throw new Error("Mac not configured");
   return fetch(mac.url + path, {

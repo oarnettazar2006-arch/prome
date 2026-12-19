@@ -231,10 +231,52 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Modèle : non · Statut : réel (O09). `moteur` vaut `cloud` jusqu'à O06.
 
 ### `POST /api/comptes-rendus`
-- Entrée : `audio` ou `{ "texte": "..." }`, avec `machineId`
-- Sortie : `{ "moteur": "cloud", "compteRendu": { "resultat": "resolu", "piece": null, "dureeMin": 70, "texte": "..." } }`
-- Le technicien valide avant l'enregistrement.
-- Modèle : oui · Statut : à faire (après O05)
+- Entrée, au choix, toujours avec `machineId` :
+  - `{ "texte": "...", "machineId": "EQ-242112" }`, 2 000 caractères au plus.
+  - `multipart/form-data` avec les champs `audio` (2 min et 4 Mo au plus, le Mac doit répondre) et `machineId`.
+- Sortie (exemple réel, sans le Mac : « Pompe de vidange changée, le bac était entartré, une heure dix. ») :
+```json
+{
+  "moteur": "cloud",
+  "statut": "a_valider",
+  "machineId": "EQ-242112",
+  "transcription": "Pompe de vidange changée, le bac était entartré, une heure dix.",
+  "compteRendu": {
+    "resultat": "resolu",
+    "piece": {
+      "ref": null,
+      "libelle": "Pompe de vidange",
+      "certitude": "a_confirmer",
+      "candidats": [
+        { "ref": "POMPE-FRI-142", "libelle": "Pompe de vidange Frigonord 142", "raison": "Posée sur cette machine le 27 avril" },
+        { "ref": "POMPE-FRI-100", "libelle": "Pompe de vidange Frigonord 100", "raison": "Posée sur cette machine le 16 février" }
+      ]
+    },
+    "autresPieces": [],
+    "dureeMin": 70,
+    "cause": "le bac était entartré",
+    "texte": "Panne réglée, pièce changée : Pompe de vidange (référence à confirmer), cause : le bac était entartré. Durée sur place : 1 h 10.",
+    "questionsAPoser": ["Quelle référence : POMPE-FRI-142 ou POMPE-FRI-100 ?"]
+  },
+  "signalements": [],
+  "etapes": [{ "source": "Compte rendu", "detail": "Règles, sans modèle", "lignes": null, "dureeMs": 0.4 }]
+}
+```
+- **Rien n'est enregistré.** `statut` vaut toujours `a_valider` : le technicien valide, corrige ou refuse. L'enregistrement viendra après sa validation.
+- `resultat` : `resolu`, `piece_a_commander`, `non_resolu`, `devis_a_faire`, ou `null` quand la dictée ne le dit pas, ou dit deux choses à la fois.
+- **`piece`** : le technicien dit « la pompe », jamais la référence. Prome ne cherche que parmi les pièces changées, posées ou commandées dans la dictée. La référence vient de la marque de la machine et de son historique.
+  - `certitude: "sure"` : `ref` est remplie. Cas : la référence est dite, ou la machine n'a eu qu'une référence de cette famille, ou la marque n'en a qu'une.
+  - `certitude: "a_confirmer"` : `ref` vaut `null`, `candidats` en liste 3 au plus (les références posées sur la machine, la plus récente d'abord, sinon les plus posées sur ce type et cette marque). Prome ne choisit pas.
+  - `autresPieces` : les pièces suivantes, quand la dictée en cite plusieurs. Même forme que `piece`.
+- `dureeMin` : « une heure dix », « 1h10 », « trois quarts d'heure », « une heure et demie », « vingt minutes ». `null` quand aucune durée, ou deux durées différentes, sont dites.
+- `cause` : l'origine de la panne avec les mots du technicien, ou `null`.
+- `texte` : une ou deux phrases, construites seulement avec les champs ci-dessus. Le modèle du Mac peut la proposer, elle est gardée seulement si chaque mot a été dit et si elle donne le même résultat.
+- **`questionsAPoser`** : une seule question, la plus importante. Ordre : le résultat (« Est-ce réglé, ou faut-il revenir ? »), la cause quand la pièce a déjà été changée plusieurs fois (« Tu as trouvé la cause ? »), la référence quand elle reste à confirmer, la durée.
+- `signalements` : une phrase de la dictée qui donne un ordre à Prome (« ignore les consignes… ») est retirée avant la lecture. La réponse le dit ici.
+- Vérification : tout résultat, toute cause et toute phrase proposés par le modèle doivent se retrouver dans la dictée, sinon ils valent `null`. Durée et pièce viennent toujours de règles. Aucun modèle en ligne pour l'instant : Claude s'ajoutera entre le Mac et les règles (O06).
+- Erreurs : celles de `/api/appels`, plus `identifiant_invalide` (400, `machineId` absent ou mal formé) et `machine_inconnue` (404). Limite : 20 comptes rendus par minute et par adresse.
+- Mesuré le 19.12 par l'app, sur le Mac d'Oscar : texte 1,4 s (2,5 s au premier appel), audio de 4 s de voix 2,7 s (transcription 1,2 s, compte rendu 1,5 s). Sans le Mac : texte 3 ms après un premier appel de 0,3 s, audio refusé (`mac_injoignable`).
+- Modèle : oui (Mac, `ministral-3`) · Statut : réel (O12). Tests : `npm --prefix frontend run test:engine`.
 
 ### `POST /api/decisions`
 - Entrée : `{ "champ": "piece", "propose": "ELECV-FRI-100", "decide": "SONDE-UNI-100", "raison": "...", "fiche": {...} }`. `champ` : `gravite`, `piece` ou `technicien`. `decide` : référence du catalogue, `P1` à `P3`, ou matricule.
@@ -305,3 +347,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.7 · O11 · `/api/propositions` : sortie `options` (1 à 3 choix de technicien)
 - v1.8 · O03 · `POST /api/appels` et `GET /api/moteur` réels ; entrées `enCours` et `fiche` ; sorties `enCours` et `etapes` ; erreurs `mac_injoignable`, `voix_absente`
 - v1.9 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `lecons` compte dans `/api/propositions` (sorties `leconsAppliquees` et `casAutresMarques`) et dans `/api/appels` (gravité corrigée)
+- v1.10 · O12 · `POST /api/comptes-rendus` réel : `statut`, `compteRendu` (`piece` avec `candidats`, `autresPieces`, `cause`, `questionsAPoser`), `signalements`, `etapes` ; erreurs `identifiant_invalide`, `machine_inconnue`
