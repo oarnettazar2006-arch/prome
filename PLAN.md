@@ -263,6 +263,11 @@ Bloquée par : A12 · Critère : démo 35 · Infos manquantes : -
 - [x] Un bouton FR/EN sur l'accueil et sur chaque écran (demande d'Amdy, 16h20) ; l'anglais reste la langue par défaut
 - [x] En FR, l'écran reprend la phrase française du moteur et un lexique par écran (`frontend/components/prome/fr/`) ; un texte inconnu reste en anglais
 
+### A14 · Table d'appel en mots, envoyer quelqu'un d'autre · fini · 16h58
+Bloquée par : A13 · Critère : démo 35 · Infos manquantes : -
+- [x] Chaque case de la table dit le fait en mots (« Free », « Same site »), et « Not stated » quand le moteur ne dit rien (demande d'Amdy, 16h39)
+- [x] Un lien « Send someone else » ouvre la décision pour écrire un autre nom : le moteur ne compare que trois personnes
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
