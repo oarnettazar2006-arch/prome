@@ -66,10 +66,10 @@ Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
 - [x] Où elles sont : magasin, camion d'un collègue, autre site
 - [x] Technicien : présent ce jour, pièce à bord, niveau
 
-### O05 · Brief du technicien et information manquante · à faire · 14h30
+### O05 · Brief du technicien et information manquante · fini · 14h30
 Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
-- [ ] Qui est venu, pour quoi, ce qui a été changé
-- [ ] Une seule demande : l'information qui manque le plus
+- [x] Qui est venu, pour quoi, ce qui a été changé
+- [x] Une seule demande : l'information qui manque le plus
 
 ### O06 · Tunnel, secours Claude et voyant · à faire · 14h15
 Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : clé Anthropic posée par Oscar
