@@ -7,8 +7,8 @@ Pour trouver en une minute où se prend chaque décision. Tenue par la zone Mote
 |---|---|---|
 | 1. La voix devient du texte | `mac/engine.py` | Whisper, sur le Mac |
 | 2. Le texte devient une fiche | `frontend/lib/engine/call/mac.ts`, sinon `call/rules.ts` | Ministral sur le Mac, sinon des règles. `checkForm` compare la réponse du modèle aux mots de l'appel |
-| 3. Le client et la machine | `call/match.ts` | Des règles. Un doute donne une question, jamais un choix au hasard |
-| 4. La gravité | `severity.ts` | Des règles visibles, chacune avec sa raison |
+| 3. Le client et la machine | `call/match.ts`, avec `shops.ts` (les noms), `towns.ts` (les villes) et `listen.ts` (les mots) | Des règles, sur les mots de l'appel. Le modèle ne choisit jamais le client. Un doute donne une question |
+| 4. La gravité | `severity.ts`, avec `speech.ts` (ce qui est nié) et `temperature.ts` | Des règles visibles, chacune avec sa raison |
 | 5. Les trois pièces probables | `parts.ts`, `learning/model.ts` | Un comptage sur les pannes passées, avec la date comme mur |
 | 5 bis. Les pannes passées qui ressemblent | `similar/` | Le Mac propose par le sens (`bge-m3`), des règles de vocabulaire vérifient et complètent. Montrées, jamais utilisées pour choisir les pièces |
 | 6. Le technicien | `technician.ts`, `options.ts` | Des règles : site, présence, créneau, pièce à bord, niveau si la panne revient |
