@@ -35,9 +35,11 @@ Les jalons changent seulement avec l'accord des deux.
 
 ## Oscar · moteur
 
-### O00 · Vercel relié au dépôt · à faire · 12h00
+### O00 · Mise en ligne sur Vercel · cédée à A · 12h00
 Bloquée par : - · Critère : démo 35 · Infos manquantes : adresse en ligne
-- [ ] Importer `prome`, Root Directory `frontend`
+- [ ] Amdy : projet Vercel créé par la ligne de commande, première mise en ligne (étapes dans le Tableau)
+- [ ] Oscar : jeton et identifiants du projet rangés dans les secrets GitHub, en privé
+- [ ] Chaque fusion sur `main` part en ligne par la CI
 - [ ] Adresse dans `AGENTS.md`, partie 11, puis `node scripts/prod.mjs`
 
 ### O01 · Données préparées et client de l'API · à faire · 12h30
