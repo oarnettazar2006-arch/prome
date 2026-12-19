@@ -29,7 +29,7 @@ const COMING_BACK = /\b(je repasse|repasser|repasse|revenir|reviendra|reviendrai
 const CUES: Record<Resultat, RegExp> = {
   devis_a_faire: /\b(devis|remplacement complet|fin de vie|trop vieux|non rentable|changer la machine|machine a remplacer)\b/,
   piece_a_commander:
-    /\b(a commander|fau(t|dra|drait) commander|(repasse\w*|revien\w*|revenir) avec (la|une?|l) piece|(quand|des qu|des que) (il|elle|la piece|les pieces) arrive\w*|a recommander|(on|je|j ai|la|le|les|l) (la |le |les )?commande(r|rai|ra)?|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
+    /\b(a commander|fau(t|dra|drait) commander|(repasse\w*|revien\w*|revenir) avec (la|une?|l) piece|(quand|des qu|des que|une fois que) (il|elle|ils|elles|la piece|les pieces|(la|le|les|l) \w+( de \w+)?) (est |sont |a |ont )?(arrive\w*|livre\w*|recu\w*)|a recommander|(on|je|j ai|j en|j y|en|la|le|les|l) (la |le |les )?commande(r|rai|ra)?|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
   non_resolu:
     /\b(pas trouve|pas reussi|toujours en panne|pas repare|pas pu repar\w*|n ai pas pu|pas regle|non resolu|toujours pas|client absent|diag incomplet|a revoir)\b/,
   resolu:
