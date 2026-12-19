@@ -129,6 +129,14 @@ Bloquée par : O06, O07 · Critère : créativité 25, démo 35 · Infos manquan
 - [x] Mesuré sur 40 phrases écrites à l'aveugle : 37 avec le Mac et les règles, 35 avec les règles seules, 30 avec le Mac seul
 - [x] `etapes` et limite de débit sur les routes de calcul
 
+### O16 · Le harness : ce qui entoure le modèle · à faire · 14h30
+Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
+- [x] Les outils : une liste, les lignes comptées, les outils prévus jamais présentés comme branchés
+- [x] Les droits : chaque route demande avant d'agir, un test échoue si une route sort de la liste
+- [x] Les contrôles : chacun relié à sa fonction et à son test
+- [x] L'examen permanent : 60 cas écrits à la main, dans la CI et dans `GET /api/harness`, échecs compris
+- [ ] Les refus visibles dans l'appel et le compte rendu (`refus[]`), après O06 et O15
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15

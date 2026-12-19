@@ -372,6 +372,29 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Les visites d'un même technicien ou d'un même client ne sont pas indépendantes : l'incertitude en tient compte.
 - Prome cherche seul sur l'année 1 (8 mois pour apprendre, 4 pour comparer). Plus il essaie d'idées, plus la barre monte : 3,1 fois l'incertitude pour 27 essais. Seule l'idée retenue passe l'examen de l'année 2, une fois.
 
+### `GET /api/harness`
+- Ce qui entoure le modèle : ce que Prome lit, ce qu'il a le droit de faire, ce qui l'arrête, et la preuve, calculée pendant la demande.
+- Sortie : `{ "outils", "droits", "controles", "examen" }`. Type `HarnessResponse` dans `frontend/lib/api/types.ts`.
+```json
+{
+  "outils": [
+    { "id": "historique", "nom": "Historique des visites", "systeme": "App terrain de Paris et bons papier de Lyon, fichiers exportés", "etat": "branche", "droit": "lecture", "lignes": 53893, "usage": "..." },
+    { "id": "teams", "nom": "Teams", "systeme": "Microsoft Teams, les canaux internes", "etat": "prevu", "droit": "lecture", "lignes": null, "usage": "Pas encore branché. Lirait : ..." }
+  ],
+  "droits": [{ "action": "Choisir le technicien", "niveau": "humain", "raison": "..." }],
+  "controles": [{ "id": "mots-dits", "nom": "Seuls les mots dits comptent", "empeche": "..." }],
+  "examen": { "faitLe": "<date et heure>", "dureeMs": 0, "cas": 60, "justes": 0, "mauvaisClients": 0, "piecesInventees": 0, "familles": [{ "nom": "Villes fausses", "cas": 8, "justes": 0 }], "echecs": [{ "id": "duree-1", "famille": "Durées", "dit": "...", "ecart": "105 min attendues, reçu 120" }] }
+}
+```
+- Les zéros de `examen` montrent la forme. Les vrais nombres sont calculés à chaque demande : ne les recopie pas dans l'écran.
+- `etat` : `branche` veut dire « lu aujourd'hui dans les fichiers de l'événement », jamais « connecté en direct ». `prevu` : rien n'est lu. L'écran ne laisse pas croire le contraire.
+- `lignes` : compté pendant la demande. `null` pour un outil prévu et pour les modèles locaux, qui ne sont pas un tableau.
+- `niveau` : `seul`, `humain` ou `jamais`. Chaque route demande son droit à `frontend/lib/harness/policy.ts`.
+- `examen` : 60 appels et dictées écrits à la main, avec leur réponse. Passé avec les règles, sans appeler de modèle. `echecs` (facultatif) : chaque cas raté, avec l'écart.
+- Un mauvais client ou une pièce inventée bloque la CI. Les autres échecs sont mesurés et affichés.
+- Erreurs : `trop_de_demandes` (429, 20 par minute), `erreur_interne`.
+- Modèle : non · Statut : réel (O16)
+
 ## Historique
 - v1 · 11h40 · création
 - v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
@@ -386,3 +409,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.10 · O12 · `POST /api/comptes-rendus` réel : `statut`, `compteRendu` (`piece` avec `candidats`, `autresPieces`, `cause`, `questionsAPoser`), `signalements`, `etapes` ; erreurs `identifiant_invalide`, `machine_inconnue`
 - v1.11 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
 - v1.12 · O14 · `/api/propositions` : entrée `transcription`, sorties facultatives `pannesSemblables`, `etapes` et `moteurDetail` ; limite de débit sur `/api/propositions`, `/api/decisions` et `/api/apprentissage/examen`
+- v1.13 · O16 · `GET /api/harness` : outils, droits, contrôles et examen permanent
