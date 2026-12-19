@@ -111,6 +111,15 @@ def ollama(path: str, body: dict, timeout: float) -> dict:
         return json.load(response)
 
 
+def ollama_answers() -> bool:
+    """True when Ollama is open and still holds the model that fills the forms."""
+    try:
+        with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=0.4) as response:
+            return any(m["name"] == FORM_MODEL for m in json.load(response)["models"])
+    except OSError:
+        return False
+
+
 def embed(texts: list[str], timeout: float = 120) -> list[list[float]]:
     return ollama("/api/embed", {"model": EMBED_MODEL, "input": texts, "keep_alive": -1}, timeout)["embeddings"]
 

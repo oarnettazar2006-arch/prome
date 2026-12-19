@@ -6,8 +6,11 @@ Run: mac/.venv/bin/python -m unittest discover -s mac
 import io
 import os
 import tempfile
+import threading
+import time
 import unittest
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -46,7 +49,10 @@ def recording(seconds: float, level: int = 8000) -> bytes:
 class ServiceTest(unittest.TestCase):
     def setUp(self) -> None:
         service.engine = FakeEngine()
+        service.line = service.Line()
+        service.ollama_answers = lambda: True
         self.web = TestClient(service.app, headers={"x-prome-secret": SECRET})
+        self.stage = TestClient(service.app, headers={"x-prome-secret": SECRET, "x-prome-scene": "1"})
 
     def code(self, response) -> tuple[int, str]:
         return response.status_code, response.json()["error"]["code"]
@@ -56,7 +62,7 @@ class ServiceTest(unittest.TestCase):
             stranger = TestClient(service.app, headers=headers)
             for method, path in (("GET", "/sante"), ("POST", "/transcription"), ("POST", "/fiche"), ("GET", "/nope")):
                 self.assertEqual(self.code(stranger.request(method, path)), (401, "non_autorise"), path)
-        self.assertEqual(self.web.get("/sante").json(), {"ok": True, "index": False})
+        self.assertEqual(self.web.get("/sante").json(), {"ok": True, "occupe": False, "index": False})
 
     def test_a_missing_secret_on_the_mac_closes_every_door(self):
         os.environ["PROME_MAC_SECRET"] = ""
@@ -93,11 +99,59 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.code(huge), (413, "entree_trop_longue"))
 
     def test_too_many_calls_at_once(self):
-        service.waiting = service.MAX_WAITING
-        try:
-            self.assertEqual(self.code(self.web.post("/fiche", json={"texte": "panne"})), (503, "occupe"))
-        finally:
-            service.waiting = 0
+        service.line.waiting["public"] = service.MAX_WAITING
+        self.assertEqual(self.code(self.web.post("/fiche", json={"texte": "panne"})), (503, "occupe"))
+        # The stage has its own line.
+        self.assertEqual(self.stage.post("/fiche", json={"texte": "panne"}).status_code, 200)
+
+    def test_the_stage_keeps_the_mac_for_itself(self):
+        self.assertEqual(self.web.post("/fiche", json={"texte": "panne"}).status_code, 200)
+        self.assertTrue(self.stage.get("/sante").json()["ok"])
+        self.assertEqual(self.code(self.web.post("/fiche", json={"texte": "panne"})), (503, "occupe"))
+        self.assertEqual(self.web.get("/sante").json(), {"ok": False, "occupe": True, "index": False})
+        self.assertEqual(self.stage.post("/fiche", json={"texte": "panne"}).status_code, 200)
+        # One minute without the stage: the public is back.
+        service.line.stage_until = 0
+        self.assertEqual(self.web.post("/fiche", json={"texte": "panne"}).status_code, 200)
+
+    def test_public_calls_already_in_line_leave_when_the_stage_arrives(self):
+        started, go_on = threading.Event(), threading.Event()
+
+        class Slow(FakeEngine):
+            def form(self, text: str) -> dict:
+                if text == "first":
+                    started.set()
+                    go_on.wait(5)
+                return super().form(text)
+
+        service.engine = Slow()
+        with ThreadPoolExecutor(3) as pool:
+            first = pool.submit(self.web.post, "/fiche", json={"texte": "first"})
+            started.wait(5)
+            second = pool.submit(self.web.post, "/fiche", json={"texte": "second"})
+            while service.line.waiting["public"] < 2:
+                time.sleep(0.01)
+            stage = pool.submit(self.stage.post, "/fiche", json={"texte": "stage"})
+            while service.line.waiting["stage"] < 1:
+                time.sleep(0.01)
+            go_on.set()
+        self.assertEqual(first.result().status_code, 200)
+        self.assertEqual(self.code(second.result()), (503, "occupe"))
+        self.assertEqual(stage.result().json()["symptome"], "stage")
+
+    def test_health_tells_when_the_models_do_not_work(self):
+        service.line.job_since = time.monotonic() - service.MAX_AGE - 1
+        self.assertFalse(self.web.get("/sante").json()["ok"])
+        service.line.job_since = None
+        service.ollama_answers = lambda: False
+        self.assertFalse(self.web.get("/sante").json()["ok"])
+
+    def test_sounds_left_by_a_killed_service_are_deleted(self):
+        old, fresh = (Path(tempfile.mkstemp(prefix="prome-", suffix=".audio")[1]) for _ in range(2))
+        os.utime(old, (time.time() - 90,) * 2)
+        service.forget_old_sounds()
+        self.assertEqual([old.exists(), fresh.exists()], [False, True])
+        fresh.unlink()
 
 
 if __name__ == "__main__":
