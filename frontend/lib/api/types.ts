@@ -1,7 +1,14 @@
 // Types of every input and output of docs/API.md (v1). Keep in step with that file.
 // An unknown field is `null`, never an invented value.
 
+/**
+ * Who computed, the same rule for every route.
+ * "mac": every AI model used for this answer ran on the Mac, or the whole site runs on the Mac.
+ * "cloud": anything else. A computation made online never says "mac".
+ */
 export type Moteur = "mac" | "cloud";
+/** "modele_local": a model on the Mac. "claude": a model online. "regles": no model read the text. */
+export type MoteurDetail = "modele_local" | "claude" | "regles";
 export type Gravite = "P1" | "P2" | "P3";
 
 export interface ApiError {
@@ -18,7 +25,10 @@ export interface HealthResponse {
 /** GET /api/moteur */
 export interface MoteurResponse {
   moteur: Moteur;
+  moteurDetail?: MoteurDetail;
   macJoignable: boolean;
+  /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
+  verifieIlYaMs?: number;
 }
 
 // ---------- POST /api/appels ----------
@@ -64,8 +74,9 @@ export interface GraviteProposee {
   raisons: string[];
 }
 export interface AppelsResponse {
-  /** "mac" when the Mac computed at least one step. `etapes` says which ones. */
   moteur: Moteur;
+  /** Who filled the form. With a voice, the Mac has also written the text: see `etapes`. */
+  moteurDetail?: MoteurDetail;
   /** Same value as in the request. */
   enCours: boolean;
   transcription: string;

@@ -7,7 +7,9 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - En local : `http://localhost:3000/api` · en ligne : `<adresse Vercel>/api`
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
-- `"moteur": "mac"` : le Mac a calculé au moins une étape de la réponse. `"moteur": "cloud"` : tout a été calculé en ligne, sans le Mac. L'interface l'affiche tel quel. Aucune réponse n'est enregistrée à l'avance.
+- **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
+- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne, O06) ou `regles` (aucun modèle).
+- Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
 - Une case inconnue vaut `null`. Jamais de valeur inventée.
 - Les clients, machines, visites et stocks des exemples viennent du jeu de données. L'ordre des pièces est provisoire : il compte seulement les cas semblables.
 
@@ -17,8 +19,10 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie : `{ "ok": true, "commit": "<sha ou local>" }` · Statut : réel
 
 ### `GET /api/moteur`
-- Sortie : `{ "moteur": "mac", "macJoignable": true }`
-- Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret. La réponse est gardée 5 s.
+- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "verifieIlYaMs": 1200 }`
+- Qui remplirait la fiche d'un appel maintenant. Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret.
+- La réponse est gardée 5 s à travers le tunnel, 1 s sur le Mac. `verifieIlYaMs` donne son âge. Un appel qui échoue sur le Mac change le voyant tout de suite, et laisse le Mac de côté 15 s.
+- L'interface met le voyant à jour avec le `moteur` de chaque réponse : lui est toujours exact. Interroge cette route toutes les 10 s au plus souvent, et seulement quand l'onglet est visible.
 - Modèle : non · Statut : réel (O03)
 
 ### `POST /api/appels`
@@ -29,6 +33,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ```json
 {
   "moteur": "cloud",
+  "moteurDetail": "regles",
   "enCours": false,
   "transcription": "Bonjour, c'est Crêpes et Co à Nanterre, ma machine à glaçons ne fait plus de glace.",
   "fiche": {
@@ -243,3 +248,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.6 · O10 · une seule règle de répétition pour le brief et `recurrence` des propositions ; « tant que tu es là » à partir de 3 pannes ; motif des 90 jours avec une date parlée
 - v1.7 · O11 · `/api/propositions` : sortie `options` (1 à 3 choix de technicien)
 - v1.8 · O03 · `POST /api/appels` et `GET /api/moteur` réels ; entrées `enCours` et `fiche` ; sorties `enCours` et `etapes` ; erreurs `mac_injoignable`, `voix_absente`
+- v1.9 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
