@@ -1,5 +1,7 @@
 # Propositions pour le moteur, et comment Prome s'améliore sans arrêt
 
+> Recherche du matin, certains chiffres ont été corrigés depuis : voir `PROJET.md`.
+
 Écrit par la session d'Amdy le 19.12 à 12h00. Ce sont des propositions : Oscar décide de sa zone.
 Chaque chiffre vient de `data/`, sans les 326 doublons. Paris seulement, sauf mention. Les calculs sont dans `docs/brainstorm/analyse/`, et `CHIFFRES.md` dit comment les relancer.
 
