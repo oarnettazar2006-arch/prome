@@ -1,0 +1,57 @@
+/* Night log motion. The case grows into the panel: the panel starts clipped to
+   the rectangle of the case that was clicked (`--depart`), then opens to the
+   whole area. Closing plays it backwards. */
+.ouvre {
+  animation: ouvre 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ferme {
+  animation: ferme 260ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes ouvre {
+  from {
+    clip-path: var(--depart, inset(0 0 100% 0));
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes ferme {
+  from {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  to {
+    clip-path: var(--depart, inset(0 0 100% 0));
+    opacity: 0.4;
+  }
+}
+
+/* A bar of a chart that grows from its left end. `--i` staggers a group. */
+.pousse {
+  transform-origin: left center;
+  animation: pousse 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(180ms + var(--i, 0) * 90ms);
+}
+/* A bar that grows from the zero line, left or right. */
+.pousseCentre {
+  animation: pousse 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(160ms + var(--i, 0) * 18ms);
+}
+@keyframes pousse {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ouvre,
+  .ferme,
+  .pousse,
+  .pousseCentre {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms;
+  }
+}

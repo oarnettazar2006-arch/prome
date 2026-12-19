@@ -1,0 +1,98 @@
+/* Motion of the technician phone: the live viewfinder and the dictation. */
+
+/* The image in the viewfinder lives a little: a hand that holds the phone. */
+.vise {
+  transform: scale(1.08);
+  animation: main 5.2s ease-in-out infinite;
+}
+/* Once taken, the photo stands still and sharp. */
+.prise {
+  transform: scale(1.08);
+}
+
+/* The white flash of the shutter. */
+.eclair {
+  animation: eclair 460ms ease-out both;
+}
+
+/* The dot of "En direct": it breathes, it does not blink. */
+.direct {
+  animation: direct 1.6s ease-in-out infinite;
+}
+
+/* The tick of an answered question, drawn in one stroke. */
+.coche path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: trace 420ms ease-out 80ms forwards;
+}
+
+/* The caret after the last word heard. */
+.curseur {
+  animation: curseur 900ms steps(2) infinite;
+}
+
+@keyframes main {
+  0%,
+  100% {
+    transform: scale(1.08) translate(0, 0) rotate(0deg);
+  }
+  22% {
+    transform: scale(1.08) translate(-4px, 2px) rotate(-0.3deg);
+  }
+  48% {
+    transform: scale(1.085) translate(3px, -2px) rotate(0.2deg);
+  }
+  74% {
+    transform: scale(1.08) translate(-1px, 3px) rotate(-0.15deg);
+  }
+}
+
+@keyframes eclair {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes direct {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes curseur {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vise,
+  .direct,
+  .curseur {
+    animation: none;
+  }
+  .eclair {
+    display: none;
+  }
+  .coche path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
