@@ -27,12 +27,17 @@ export interface MacCase {
   distance: number;
 }
 
-/** A breakdown settled by changing a part, on a known machine, with the words of the client. */
+/**
+ * A breakdown settled by changing a part, on a known machine, with the words of the client.
+ * Most parts are ordered on the first visit and fitted on the return visit, which names the first one (`origine`).
+ */
 interface Settled {
   visit: Visit;
   type: string;
   marque: string | null;
   ref: string;
+  /** Day the part was fitted. The date wall stands here: before that day, nobody knew. */
+  fittedOn: string;
   words: string[];
 }
 
@@ -47,13 +52,25 @@ function memory(): Memory {
   if (kept.memory) return kept.memory;
   const byId = new Map<string, Settled>();
   const byType = new Map<string, Settled[]>();
+  /** The part fitted on a visit that settled the breakdown. */
+  const fitted = (v: Visit) => (v.statut === "terminee" && v.resultat === "resolu" && v.date ? refsChangees(v)[0] : undefined);
+  const returnOf = new Map<string, Visit>();
+  for (const v of getAllVisits()) if (v.type === "revisite" && v.origine && fitted(v)) returnOf.set(v.origine, v);
   for (const visit of getAllVisits()) {
-    if (visit.type !== "depannage" || visit.statut !== "terminee" || visit.resultat !== "resolu" || rienFait(visit)) continue;
+    if (visit.type !== "depannage" || visit.statut !== "terminee" || rienFait(visit)) continue;
     if (!visit.symptome || !visit.date || !visit.machineId) continue;
     const machine = getMachine(visit.machineId);
-    const ref = refsChangees(visit)[0];
-    if (!machine?.type || !ref) continue;
-    const s: Settled = { visit, type: machine.type, marque: machine.marque, ref, words: symptomWords(visit.symptome) };
+    const settledBy = fitted(visit) ? visit : returnOf.get(visit.id);
+    const ref = settledBy && fitted(settledBy);
+    if (!machine?.type || !ref || settledBy.machineId !== visit.machineId) continue;
+    const s: Settled = {
+      visit,
+      type: machine.type,
+      marque: machine.marque,
+      ref,
+      fittedOn: settledBy.date as string,
+      words: symptomWords(visit.symptome),
+    };
     byId.set(visit.id, s);
     const list = byType.get(machine.type);
     if (list) list.push(s);
@@ -62,12 +79,15 @@ function memory(): Memory {
   return (kept.memory = { byId, byType });
 }
 
+/** The right kind of machine, and everything about the breakdown known before the day. */
+const mayShow = (s: Settled, q: SimilarQuestion): boolean =>
+  s.type === q.type &&
+  (q.marque === null || s.marque === q.marque) &&
+  (s.visit.date as string) < q.before &&
+  s.fittedOn < q.before;
+
 /** Breakdowns that may be shown for this question. Also the number of rows read by `byWords`. */
-function readable(q: SimilarQuestion): Settled[] {
-  return (memory().byType.get(q.type) ?? []).filter(
-    (s) => (s.visit.date as string) < q.before && (q.marque === null || s.marque === q.marque),
-  );
-}
+const readable = (q: SimilarQuestion): Settled[] => (memory().byType.get(q.type) ?? []).filter((s) => mayShow(s, q));
 export const countReadable = (q: SimilarQuestion): number => readable(q).length;
 
 interface Ranked {
@@ -90,7 +110,7 @@ function show(found: Ranked[]): PanneSemblable[] {
       date: s.visit.date as string,
       machine: { id: s.visit.machineId as string, type: s.type, marque: s.marque },
       motsDuClient: s.visit.symptome as string,
-      piece: { ref: s.ref, libelle: getPart(s.ref)?.libelle.trim() ?? s.ref },
+      piece: { ref: s.ref, libelle: getPart(s.ref)?.libelle.trim() ?? s.ref, poseeLe: s.fittedOn },
     }));
 }
 
@@ -99,9 +119,7 @@ export function fromMac(q: SimilarQuestion, cases: MacCase[]): PanneSemblable[] 
   const found: Ranked[] = [];
   for (const c of cases) {
     const s = memory().byId.get(c.id);
-    if (!s || s.type !== q.type || (s.visit.date as string) >= q.before) continue;
-    if (q.marque !== null && s.marque !== q.marque) continue;
-    found.push({ s, distance: Math.round(c.distance * 1000) });
+    if (s && mayShow(s, q)) found.push({ s, distance: Math.round(c.distance * 1000) });
   }
   return show(found);
 }

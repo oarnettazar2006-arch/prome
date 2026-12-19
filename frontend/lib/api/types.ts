@@ -182,8 +182,8 @@ export interface PanneSemblable {
   machine: FicheMachine;
   /** The words of that client, as they were written down. */
   motsDuClient: string;
-  /** The part that was changed on that visit. */
-  piece: { ref: string; libelle: string };
+  /** The part that settled it. `poseeLe`: the same day, or the day of the return visit when it had to be ordered. */
+  piece: { ref: string; libelle: string; poseeLe: string };
 }
 export interface LeconAppliquee {
   id: string;

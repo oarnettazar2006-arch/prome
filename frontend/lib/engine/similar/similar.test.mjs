@@ -17,6 +17,7 @@ const Q = { symptom: FICHE.symptome, type: "Machine à glaçons", marque: "Frigo
 const request = (o = {}) => checkRequest({ fiche: FICHE, date: DAY, creneau: "10:00-12:00", ...o });
 const noMac = async () => null;
 const visits = new Map(getAllVisits().map((v) => [v.id, v]));
+const returns = new Map(getAllVisits().filter((v) => v.type === "revisite" && v.origine && v.resultat === "resolu").map((v) => [v.origine, v]));
 /** What the Mac could answer: real visits of this machine type and brand, with a distance for each. */
 const settled = getAllVisits().filter((v) => {
   const m = v.machineId ? getMachine(v.machineId) : null;
@@ -31,9 +32,14 @@ function assertFacts(list, before) {
     assert.ok(v.date < before && v.date === p.date);
     assert.equal(v.symptome, p.motsDuClient);
     assert.equal(v.machineId, p.machine.id);
-    assert.equal(v.resultat, "resolu");
     assert.ok(!rienFait(v));
     assert.ok(getPart(p.piece.ref) && p.piece.libelle);
+    // The part was really fitted before the day: on this visit, or on the return visit that names it.
+    const by = v.resultat === "resolu" ? v : returns.get(v.id);
+    assert.ok(by && by.resultat === "resolu", p.visite);
+    assert.equal(by.date, p.piece.poseeLe);
+    assert.ok(by.date < before && by.date >= v.date);
+    assert.ok([...by.pieces.map((x) => x.ref), ...by.piecesCitees].includes(p.piece.ref));
   }
   // A fact, not a score: no distance, no rate, no name.
   assert.doesNotMatch(JSON.stringify(list), /distance|score|technicien|E\d{3}\b/);
@@ -46,6 +52,19 @@ test("by words: real visits only, before the day, the closest words first", () =
   for (const p of list) assert.match(p.motsDuClient.toLowerCase(), /glace/);
   for (const before of ["2025-03-01", "2025-12-01", "2026-06-15"]) assertFacts(byWords({ ...Q, before }), before);
   assert.deepEqual(byWords({ ...Q, before: "2024-12-01" }), []);
+});
+
+test("a part ordered on the first visit is known only from the day it was fitted", () => {
+  const ordered = getAllVisits().find((v) => {
+    const r = returns.get(v.id);
+    return v.type === "depannage" && v.resultat === "piece_a_commander" && r && r.date > v.date && r.pieces.length > 0 && getMachine(v.machineId)?.marque;
+  });
+  const { type, marque } = getMachine(ordered.machineId);
+  const fitted = returns.get(ordered.id).date;
+  const ask = (before) => fromMac({ symptom: "x", type, marque, before }, [{ id: ordered.id, distance: 0.1 }]);
+  assert.deepEqual(ask(fitted), []);
+  const nextDay = new Date(Date.parse(fitted) + 864e5).toISOString().slice(0, 10);
+  assert.equal(ask(nextDay)[0].piece.poseeLe, fitted);
 });
 
 test("by words: nothing in common gives an empty list, never a random case", () => {

@@ -1,5 +1,6 @@
 // POST /api/propositions, without HTTP: validates the request, ranks 3 parts, finds where they are,
-// proposes a technician. Pure calculation on the dataset, no AI model.
+// proposes a technician. Pure calculation on the dataset. Only the similar breakdowns, shown next to it,
+// use a model (bge-m3, on the Mac), and the words of the client when the Mac does not answer.
 import {
   getClient,
   getMachine,
@@ -21,6 +22,7 @@ import type {
   PropositionsResponse,
   RegleLecon,
 } from "../api/types.ts";
+import { runsOnMac } from "./call/mac.ts";
 import { RequestError } from "./errors.ts";
 import { checkLessons } from "./learning/correction.ts";
 import { YEAR2_START } from "./learning/exam.ts";
@@ -156,7 +158,13 @@ export async function answerProposal(req: CheckedRequest, askMac: AskMac): Promi
   const etapes: Etape[] = [];
   const machine = req.fiche.machine ? getMachine(req.fiche.machine.id) : null;
   const symptom = req.fiche.symptome?.trim();
-  if (!machine?.type || !symptom) return { ...proposer(req, etapes), pannesSemblables: [], etapes };
+  // The same rule as every route: "mac" when the model used ran there, or when this site runs there.
+  const engine = async (byMac: boolean): Promise<Pick<PropositionsResponse, "moteur" | "moteurDetail">> => ({
+    moteur: byMac || (await runsOnMac()) ? "mac" : "cloud",
+    moteurDetail: byMac ? "modele_local" : "regles",
+  });
+  if (!machine?.type || !symptom)
+    return { ...proposer(req, etapes), ...(await engine(false)), pannesSemblables: [], etapes };
   const q: SimilarQuestion = { symptom, type: machine.type, marque: machine.marque, before: req.date };
   // The Mac works while the rest is computed here.
   const asked = askMac(q).catch(() => null);
@@ -176,7 +184,7 @@ export async function answerProposal(req: CheckedRequest, askMac: AskMac): Promi
       lignes: countReadable(q),
     }),
   );
-  return { ...proposal, moteur: byMac ? "mac" : proposal.moteur, pannesSemblables, etapes };
+  return { ...proposal, ...(await engine(byMac)), pannesSemblables, etapes };
 }
 
 /** The proposal for a checked request. `etapes` receives what was read. */
