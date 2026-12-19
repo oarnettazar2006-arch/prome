@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
-import type { AppelsResponse, Etape, Moteur } from "../../api/types.ts";
+import type { AppelsResponse, Etape, Moteur, RegleLecon } from "../../api/types.ts";
+import { withHumanSeverity } from "../learning/correction.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
 import { CallError } from "./errors.ts";
 import { forgetMac, isMacReachable, readByMac, transcribeOnMac } from "./mac.ts";
@@ -25,6 +26,8 @@ export interface CallOptions {
   /** The caller is still talking: rules only, no language model, and the form keeps steady. */
   live?: boolean;
   previous?: Previous;
+  /** Rules drawn from human corrections. Only a severity counts here. */
+  rules?: RegleLecon[];
 }
 
 // ---------- measured steps ----------
@@ -60,7 +63,7 @@ interface Reading {
 }
 
 /** Client, machine, severity and questions, from what was heard. Same code for every engine. */
-export function buildAnswer({ moteur, text, heard }: Reading, { live = false, previous }: CallOptions = {}, etapes: Etape[] = []): AppelsResponse {
+export function buildAnswer({ moteur, text, heard }: Reading, { live = false, previous, rules = [] }: CallOptions = {}, etapes: Etape[] = []): AppelsResponse {
   const before = live ? previous : undefined;
   const questions: string[] = [];
   // While the caller talks, a question is shown only when it offers known answers: the rest may still be said.
@@ -108,17 +111,15 @@ export function buildAnswer({ moteur, text, heard }: Reading, { live = false, pr
       lignes: getVisitsOfMachine(id).length,
     }));
   }
+  const type = machine?.type ?? (heard.types.length === 1 ? heard.types[0] : null);
   const gravite = measured(
     etapes,
     "Gravité",
-    () =>
-      proposeSeverity({
-        text,
-        symptom,
-        type: machine?.type ?? (heard.types.length === 1 ? heard.types[0] : null),
-        visitsIn12Months: visits,
-        underContract: client?.sousContrat ?? false,
-      }),
+    () => {
+      const underContract = client?.sousContrat ?? false;
+      const proposed = proposeSeverity({ text, symptom, type, visitsIn12Months: visits, underContract });
+      return withHumanSeverity(proposed, { type, symptom }, rules);
+    },
     (g) => ({ detail: `${g.niveau}, ${plural(g.raisons.length, "raison")}` }),
   );
 

@@ -6,7 +6,7 @@
 import { getPart, getPartLocations, getPlannedVisits, getTechnicians, getVisitsOfMachine, isWorking } from "../data/index.ts";
 import type { Site, Technician } from "../data/index.ts";
 import type { Recurrence } from "../api/types.ts";
-import { dateParlee, familleDe, pieceRepetee, refsChangees } from "./recurrence.ts";
+import { dateParlee, familleDe, pieceRepetee, refsChangees, rienFait } from "./recurrence.ts";
 
 export interface TechInput {
   site: Site;
@@ -73,6 +73,7 @@ export function recurrenceOf(machineId: string | null, date: string): Recurrence
     (v) =>
       (v.date as string) >= limit &&
       v.statut === "terminee" &&
+      !rienFait(v) &&
       (v.type === "depannage" || v.type === "revisite"),
   );
   if (recent) return { regle: "90_jours", nombre: 0, motif: `Dépannage terminé ${dateParlee(recent.date as string, date)} sur cette machine, moins de 90 jours avant` };
