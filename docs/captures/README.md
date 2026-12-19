@@ -12,7 +12,7 @@ The screens are real: they were captured on the live app on 19 December 2026. Th
 
 **On the iPhone.** Another customer forgets to give the city, and several customers have the same name. Prome does not guess. It gives the question to ask.
 
-Everything here is computed on each call. The screen also says who read the call: our Mac, Claude, or plain rules. On this capture, plain rules did.
+Everything here is computed on each call. The screen also says who read the call: our Mac, Claude, or simple rules. On this capture, simple rules did.
 
 **Try it:** [prome-plum.vercel.app/appel](https://prome-plum.vercel.app/appel), then play the example call · [Plain screenshot](1-call-screen.jpg)
 
