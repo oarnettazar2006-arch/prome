@@ -79,7 +79,7 @@ Chaque demande porte le secret dans l'en-tête `x-prome-secret`. Sans lui : 401,
 
 - `ok` veut dire que les modèles répondraient maintenant : Ollama tient le modèle, et aucun calcul n'est bloqué. Si un modèle a quitté Ollama, cette route le rappelle.
 - `avant` est une date. Aucune visite de ce jour ou d'après n'est lue.
-- `ref` et `distance` sont au format de `similaires`, dans `POST /api/propositions`.
+- `distance` : 0 veut dire identique. Seul le serveur de l'app lit cette réponse, et il relit chaque visite dans ses propres fichiers.
 - Les modèles font un calcul à la fois. Trois demandes au plus attendent. Au-delà, ou si la scène est active : 503 `occupe`.
 - Les dossiers acceptés vivent dans `mac/dossiers.json` : des identifiants et les mots de la panne, aucun nom. 200 au plus pour la scène, et 200 pour le public. Un fichier abîmé est mis de côté, et la liste repart vide. Pour repartir à vide toi-même, arrête le service et supprime ce fichier.
 
