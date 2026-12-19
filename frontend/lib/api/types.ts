@@ -61,7 +61,11 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
-  lecons: Lecon[];
+  lecons?: Lecon[];
+  /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
+  date?: string;
+  /** "HH:MM-HH:MM", for example "08:00-10:00". Optional: without it the planning slot is not checked. */
+  creneau?: string;
 }
 export interface PieceMagasin {
   site: string;
@@ -73,12 +77,24 @@ export interface PieceCamion {
   site: string;
   quantite: number;
 }
+export type StatutDisponibilite = "magasin" | "camion" | "autre_site" | "indisponible";
+export interface PieceDisponibilite {
+  statut: StatutDisponibilite;
+  /** One short French sentence, ready to display. */
+  texte: string;
+}
 export interface PieceProposee {
   ref: string;
   libelle: string;
+  /** Past cases of this machine type and brand where this part was the one used. */
   casSemblables: number;
+  /** Store of the client's site. */
   magasin: PieceMagasin;
+  /** The other site's store. */
+  autreSite: PieceMagasin;
+  /** Vans holding the part, only technicians present that day. */
   camions: PieceCamion[];
+  disponibilite: PieceDisponibilite;
 }
 export interface TechnicienPropose {
   matricule: string;
@@ -86,9 +102,15 @@ export interface TechnicienPropose {
   raisons: string[];
 }
 export interface PropositionsResponse {
+  moteur: Moteur;
+  /** Day the proposal is computed for. Only visits before it were read. */
+  date: string;
   pieces: PieceProposee[];
   technicien: TechnicienPropose | null;
+  /** Past cases of this machine type and brand. */
   casSemblables: number;
+  /** Why `pieces` or `technicien` is empty, or `null`. */
+  raison: string | null;
 }
 
 // ---------- GET /api/machines/{id}/brief ----------
