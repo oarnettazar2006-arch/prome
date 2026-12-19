@@ -1,7 +1,14 @@
 // Types of every input and output of docs/API.md (v1). Keep in step with that file.
 // An unknown field is `null`, never an invented value.
 
+/**
+ * Who computed, the same rule for every route.
+ * "mac": every AI model used for this answer ran on the Mac, or the whole site runs on the Mac.
+ * "cloud": anything else. A computation made online never says "mac".
+ */
 export type Moteur = "mac" | "cloud";
+/** "modele_local": a model on the Mac. "claude": a model online. "regles": no model read the text. */
+export type MoteurDetail = "modele_local" | "claude" | "regles";
 export type Gravite = "P1" | "P2" | "P3";
 
 export interface ApiError {
@@ -18,14 +25,34 @@ export interface HealthResponse {
 /** GET /api/moteur */
 export interface MoteurResponse {
   moteur: Moteur;
+  moteurDetail?: MoteurDetail;
   macJoignable: boolean;
+  /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
+  verifieIlYaMs?: number;
 }
 
 // ---------- POST /api/appels ----------
 
-/** `multipart/form-data` with an `audio` field, or this JSON body. */
+/** One source read for an answer. Every number is measured during the request. */
+export interface Etape {
+  /** "Transcription", "Fiche", "Clients", "Machines", "Visites", "Gravité". */
+  source: string;
+  /** One short French sentence, ready to display. */
+  detail: string;
+  /** Rows of the source, or `null` when it is not a table. */
+  lignes: number | null;
+  dureeMs: number;
+}
+
+/** This JSON body, or `multipart/form-data` with `audio`, and `enCours`, `fiche` and `lecons` as text fields. */
 export interface AppelsRequestTexte {
   texte: string;
+  /** True while the caller is still talking: rules only, no language model. */
+  enCours?: boolean;
+  /** With `enCours`: the last `fiche` received. A cell then changes only when the call contradicts it. */
+  fiche?: Fiche;
+  /** Lessons drawn from corrections. Only a corrected severity counts here, and only its `regle` is read. */
+  lecons?: Lecon[];
 }
 
 export interface FicheClient {
@@ -50,17 +77,24 @@ export interface GraviteProposee {
 }
 export interface AppelsResponse {
   moteur: Moteur;
+  /** Who filled the form. With a voice, the Mac has also written the text: see `etapes`. */
+  moteurDetail?: MoteurDetail;
+  /** Same value as in the request. */
+  enCours: boolean;
   transcription: string;
   fiche: Fiche;
   gravite: GraviteProposee;
-  /** Filled when the client is in doubt (`fiche.client` is then `null`). */
+  /** One question for each empty cell. During the call, only the questions that offer a choice. */
   questionsAPoser: string[];
+  /** What was read to answer, in order. */
+  etapes: Etape[];
 }
 
 // ---------- POST /api/propositions ----------
 
 export interface PropositionsRequest {
   fiche: Fiche;
+  /** Lessons drawn from corrections. Only `regle` is read: the verdict is computed again. */
   lecons?: Lecon[];
   /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
   date?: string;
@@ -88,6 +122,8 @@ export interface PieceProposee {
   libelle: string;
   /** Past cases of this machine type and brand where this part was the one used. */
   casSemblables: number;
+  /** Past cases of this machine type, other brands, with a part of the same family. 0 when Prome has not kept that lesson. */
+  casAutresMarques: number;
   /** Store of the client's site. */
   magasin: PieceMagasin;
   /** The other site's store. */
@@ -140,8 +176,19 @@ export interface PropositionsResponse {
   casSemblables: number;
   /** The fault comes back on this machine, with the reason, or `null`. */
   recurrence: Recurrence | null;
+  /** Lessons that changed, or could change, this proposal. */
+  leconsAppliquees: LeconAppliquee[];
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
+}
+export interface LeconAppliquee {
+  id: string;
+  texte: string;
+  statut: StatutLecon;
+  /** True when it changed this list of parts. False for a part the exam did not keep, and for a severity. */
+  appliquee: boolean;
+  /** Severity asked by a person on calls like this one, or `null`. */
+  gravite: Gravite | null;
 }
 
 // ---------- GET /api/machines/{id}/brief ----------
@@ -211,23 +258,6 @@ export interface BriefResponse {
   texteALire: string;
 }
 
-// ---------- POST /api/comptes-rendus ----------
-
-export interface CompteRenduRequestTexte {
-  texte: string;
-  machineId: string;
-}
-export interface CompteRendu {
-  resultat: ResultatVisite;
-  piece: string | null;
-  dureeMin: number | null;
-  texte: string;
-}
-export interface ComptesRendusResponse {
-  moteur: Moteur;
-  compteRendu: CompteRendu;
-}
-
 // ---------- POST /api/decisions ----------
 
 export type ChampDecision = "gravite" | "piece" | "technicien";
@@ -238,17 +268,76 @@ export interface DecisionRequest {
   raison: string;
   fiche: Fiche;
 }
-export type StatutLecon = "gardee" | "rejetee" | "regle_humaine";
+export type StatutLecon = "gardee" | "rejetee" | "pas_assez_de_cas" | "regle_humaine";
+
+/** Corrected part: on this machine type and brand, when the client says all these words, show this part first. */
+export interface RegleMotPiece {
+  type: "piece";
+  typeMachine: string;
+  marque: string;
+  /** One precise word, or the words that only say something together. */
+  mots: string[];
+  ref: string;
+}
+/** Corrected severity: on this machine type, when the client says all these words. Never scored. */
+export interface RegleGravite {
+  type: "gravite";
+  typeMachine: string | null;
+  mots: string[];
+  niveau: Gravite;
+}
+export type RegleLecon = RegleMotPiece | RegleGravite;
+
 export interface Lecon {
+  id?: string;
   texte: string;
   statut: StatutLecon;
-  /** Measured top-3 rate before and after, or `null` (human rule). */
+  /** Measured rate without and with the rule, 0 to 1, or `null` (human rule, or no case). */
   avant: number | null;
   apres: number | null;
   nbCasTestes: number | null;
+  /** To send back in `lecons` of `POST /api/propositions`. Only lessons drawn from a correction have one. */
+  regle?: RegleLecon | null;
+}
+
+/** `regle_connue`: a belief of the trade. `trouvee_seule`: chosen by Prome in our list of ideas. `correction`: from a human decision. */
+export type SourceLecon = "regle_connue" | "trouvee_seule" | "correction";
+
+/** One line of the journal. */
+export interface LeconJournal extends Lecon {
+  id: string;
+  source: SourceLecon;
+  /** What is compared, written before the test. */
+  mesure: string;
+  /** Gap declared before the test, 0 to 1. `null`: human rule, no score. */
+  ecartAttendu: number | null;
+  /** One standard error of the gap, 0 to 1. */
+  incertitude: number | null;
+  /** The gap a rule must beat, 0 to 1: a multiple of `incertitude` that rises with the number of rules tested. */
+  barre: number | null;
+  /** Why this verdict, ready to display. */
+  motif: string;
+  /**
+   * The last three months alone. They belong to year 2: they can remove a rule, not prove it.
+   * `confirme`: true above the bar alone, null when too short to say, false when no gap is left.
+   */
+  retest: { avant: number; apres: number; incertitude: number; nbCas: number; confirme: boolean | null } | null;
+  regle: RegleLecon | null;
+  /** What the verdict does not prove, ready to display, or `null`. */
+  limite: string | null;
 }
 export interface DecisionResponse {
-  lecon: Lecon;
+  lecon: LeconJournal;
+  calcul: Calcul;
+}
+
+/** Proof that the result was computed now. */
+export interface Calcul {
+  /** ISO date and time of the computation. */
+  faitLe: string;
+  dureeMs: number;
+  /** Visits read in the two files of the dataset, without duplicates. */
+  visitesLues: number;
 }
 
 // ---------- GET /api/apprentissage ----------
@@ -256,12 +345,54 @@ export interface DecisionResponse {
 export interface PointCourbe {
   /** For example "2024-T4". */
   trimestre: string;
+  /** Share of breakdowns whose part was in the 3 probable parts, 0 to 1. */
   top3: number;
+  /** Same, with the lessons Prome kept. `null` before it learned them (end of year 1). */
+  top3AvecLecons: number | null;
   nbCas: number;
+}
+export interface PointCourbeMois extends Omit<PointCourbe, "trimestre"> {
+  /** For example "2024-12". */
+  mois: string;
+}
+/** One idea Prome tried on year 1. Its gap was never measured on year 2, unless `retenue`. */
+export interface IdeeEssayee {
+  id: string;
+  texte: string;
+  /** 1, then 2 when a first idea was kept and the others are tried again on top of it. */
+  tour: number;
+  ecart: number;
+  incertitude: number;
+  retenue: boolean;
+}
+export interface RechercheSeule {
+  /** Ready to display. */
+  phrase: string;
+  nbEssais: number;
+  /** How many times the uncertainty a gap must reach. Rises with the number of tries. */
+  barre: number;
+  casAppris: number;
+  casCompares: number;
+  idees: IdeeEssayee[];
 }
 export interface ApprentissageResponse {
   courbe: PointCourbe[];
-  lecons: Lecon[];
+  courbeMois: PointCourbeMois[];
+  lecons: LeconJournal[];
+  recherche: RechercheSeule;
+  calcul: Calcul;
+}
+
+// ---------- POST /api/apprentissage/examen ----------
+
+/** Either the `id` of a line of the journal, or the `regle` of a correction. */
+export interface ExamenRequest {
+  id?: string;
+  regle?: RegleLecon;
+}
+export interface ExamenResponse {
+  lecon: LeconJournal;
+  calcul: Calcul;
 }
 
 // ---------- GET /api/decisions/direction ----------
@@ -323,4 +454,60 @@ export interface DecisionDirectionResponse {
     achatRemplacementsHt: number;
   };
   limites: string[];
+}
+
+// ---------- POST /api/comptes-rendus ----------
+
+export type ResultatCompteRendu = "resolu" | "piece_a_commander" | "non_resolu" | "devis_a_faire";
+
+/** One reference the technician may mean. */
+export interface PieceCandidate {
+  ref: string;
+  libelle: string;
+  /** Why this one: « Déjà posée sur cette machine le 10 avril ». */
+  raison: string;
+}
+
+/** A part said by its name. `ref` is `null` while several references are possible: the technician picks. */
+export interface CompteRenduPiece {
+  ref: string | null;
+  /** The name of the part as the technician says it: « Pompe de vidange ». */
+  libelle: string;
+  certitude: "sure" | "a_confirmer";
+  /** 3 at most. One only when `certitude` is `sure`. */
+  candidats: PieceCandidate[];
+}
+
+export interface CompteRendu {
+  resultat: ResultatCompteRendu | null;
+  piece: CompteRenduPiece | null;
+  /** A second part, a third... when several were changed. */
+  autresPieces: CompteRenduPiece[];
+  dureeMin: number | null;
+  /** The origin of the fault, in the words of the technician. */
+  cause: string | null;
+  /** One or two clean sentences. Nothing that was not said. */
+  texte: string;
+  /** At most one: the most important missing answer. */
+  questionsAPoser: string[];
+}
+
+/** `{ "texte": "...", "machineId": "EQ-..." }`, or `multipart/form-data` with `audio` and `machineId`. */
+export interface ComptesRendusRequestTexte {
+  texte: string;
+  machineId: string;
+}
+
+export interface ComptesRendusResponse {
+  moteur: Moteur;
+  /** Who read the dictation. */
+  moteurDetail?: MoteurDetail;
+  /** Never saved before the technician validates it. */
+  statut: "a_valider";
+  machineId: string;
+  transcription: string;
+  compteRendu: CompteRendu;
+  /** Orders hidden in the dictation, ignored. Empty most of the time. */
+  signalements: string[];
+  etapes: Etape[];
 }

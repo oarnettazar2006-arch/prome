@@ -3,6 +3,7 @@
 // Everything is read once, then kept in memory.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { shared } from "../shared.ts";
 import type {
   CamionStock,
   Client,
@@ -86,7 +87,7 @@ interface Db {
   planned: PlannedVisit[];
 }
 
-let db: Db | null = null;
+const kept = shared("data", () => ({ db: null as Db | null }));
 
 function push<K, V>(m: Map<K, V[]>, k: K, v: V): void {
   const a = m.get(k);
@@ -95,7 +96,7 @@ function push<K, V>(m: Map<K, V[]>, k: K, v: V): void {
 }
 
 function load(): Db {
-  if (db) return db;
+  if (kept.db) return kept.db;
 
   const clients = decode(readJson<RawTable>("clients.json")).map((o) => ({
     ...o,
@@ -151,7 +152,7 @@ function load(): Db {
 
   const technicians = readJson<Technician[]>("techniciens.json");
 
-  db = {
+  const db: Db = {
     clients,
     clientById,
     clientIndex,
@@ -169,7 +170,7 @@ function load(): Db {
     presence: readJson("presence.json"),
     planned: readJson<PlannedVisit[]>("planning.json"),
   };
-  return db;
+  return (kept.db = db);
 }
 
 // ---------- text matching ----------
@@ -286,6 +287,11 @@ export function getVisitsOfClient(clientId: string): Visit[] {
 
 export function getPart(ref: string): Part | null {
   return load().parts.get(ref) ?? null;
+}
+
+/** The whole catalogue. Read only: do not modify. */
+export function getParts(): Part[] {
+  return [...load().parts.values()];
 }
 
 const STORE_SITES: Site[] = ["Gennevilliers", "Vénissieux"];

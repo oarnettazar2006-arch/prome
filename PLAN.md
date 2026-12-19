@@ -54,11 +54,14 @@ Mesuré le 19.12 entre 11h46 et 11h53 sur le Mac d'Oscar (M4, 16 Go).
 - [x] Cas semblables avec bge-m3 et ChromaDB : 62 % de bonne pièce dans les 3, contre 60 % par le calcul simple
 - [ ] Même essai avec de vraies voix dans l'amphi (Amdy)
 
-### O03 · Appel, fiche et gravité, moteur cloud · à faire · 13h15
-Bloquée par : O01, devis accepté · Critère : démo 35 · Infos manquantes : clés d'API
-- [ ] Transcription, puis fiche vérifiée par un schéma
-- [ ] Client et machine retrouvés, case vide si doute
-- [ ] Gravité avec ses raisons
+### O03 · Appel, fiche et gravité, sur le Mac ou en ligne · fini · 13h15
+Bloquée par : O01 · Critère : démo 35 · Infos manquantes : -
+- [x] Service local `mac/` : transcription, fiche, cas semblables. Aucune API payante
+- [x] Sans le Mac : la fiche est calculée en ligne par des règles, depuis le texte du micro du navigateur
+- [x] Client et machine retrouvés, case vide et question si doute
+- [x] Gravité avec ses raisons, d'après la procédure de Brévane
+- [x] Fiche qui se remplit pendant l'appel (`enCours`), étapes mesurées (`etapes`)
+- [ ] Essai avec de vraies voix dans l'amphi (Amdy)
 
 ### O04 · Propositions : pièces, endroit, technicien · fini · 14h00
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
@@ -79,12 +82,13 @@ Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [ ] Dépense comptée et plafonnée
 - [ ] Essai sans Internet, par un réseau local
 
-### O07 · Boucle d'apprentissage et journal · à faire · 14h45
+### O07 · Boucle d'apprentissage et journal · fini · 14h45
 Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : -
-- [ ] Une leçon apprend sur l'année 1 et passe l'examen sur l'année 2
-- [ ] Verdicts : gardée, rejetée, pas assez de cas. Les six garde-fous d'Amdy
-- [ ] Règles déjà testées, recalculées par l'app, y compris les rejetées
-- [ ] Courbe sur 24 mois
+- [x] Une leçon apprend sur l'année 1 et passe l'examen sur l'année 2
+- [x] Verdicts : gardée, rejetée, pas assez de cas. Les six garde-fous d'Amdy
+- [x] Règles déjà testées, recalculées par l'app, y compris les rejetées
+- [x] Courbe sur 24 mois
+- [x] Prome cherche seul sur l'année 1, une leçon gardée sert aux propositions
 
 ### O08 · Relecture et sécurité · à faire · 16h00
 Bloquée par : O03, O06, O07 · Critère : code 10 · Infos manquantes : -
@@ -106,6 +110,17 @@ Demandée par Amdy (A), acceptée par Oscar à 12h10 · Critère : valeur 30 · 
 - [x] `options` dans `POST /api/propositions` : pièce à bord, habitude, niveau, une seule conseillée
 - [x] Mêmes filtres que le conseillé, une carte par personne, jamais de taux ni de mot de réussite
 - [ ] Duo : plus tard. `etapes` : le type `Etape` n'est pas sur `main` (O03)
+
+### O12 · Compte rendu dicté · fini · 14h00
+Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] Une phrase du technicien devient un compte rendu, qu'il valide (`POST /api/comptes-rendus`, `statut: a_valider`)
+- [x] La pièce retrouvée par la machine, la durée comprise, rien d'inventé : chaque mot du modèle se retrouve dans la dictée, sinon `null`
+
+### O13 · Essai complet de la scène · à faire · 15h00
+Bloquée par : O03, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] Une commande joue toute la scène, en local ou en ligne : `npm --prefix frontend run scene -- --url <adresse>`
+- [x] Les tests du moteur tournent dans la CI
+- [ ] La scène passe en entier, avec le Mac puis sans lui
 
 ## Amdy · interface et récit
 
