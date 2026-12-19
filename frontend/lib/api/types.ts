@@ -61,7 +61,11 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
-  lecons: Lecon[];
+  lecons?: Lecon[];
+  /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
+  date?: string;
+  /** "HH:MM-HH:MM", for example "08:00-10:00". Optional: without it the planning slot is not checked. */
+  creneau?: string;
 }
 export interface PieceMagasin {
   site: string;
@@ -73,22 +77,51 @@ export interface PieceCamion {
   site: string;
   quantite: number;
 }
+export type StatutDisponibilite = "magasin" | "camion" | "autre_site" | "indisponible";
+export interface PieceDisponibilite {
+  statut: StatutDisponibilite;
+  /** One short French sentence, ready to display. */
+  texte: string;
+}
 export interface PieceProposee {
   ref: string;
   libelle: string;
+  /** Past cases of this machine type and brand where this part was the one used. */
   casSemblables: number;
+  /** Store of the client's site. */
   magasin: PieceMagasin;
+  /** The other site's store. */
+  autreSite: PieceMagasin;
+  /** Vans holding the part, only technicians present that day. */
   camions: PieceCamion[];
+  disponibilite: PieceDisponibilite;
 }
 export interface TechnicienPropose {
   matricule: string;
   prenom: string;
   raisons: string[];
 }
+/** Why the fault is said to come back on this machine. */
+export interface Recurrence {
+  /** `90_jours`: a finished breakdown in the 90 days before. `piece_repetee`: same part family replaced twice or more within 12 months. */
+  regle: "90_jours" | "piece_repetee";
+  /** One French sentence, ready to display, for example "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026". */
+  motif: string;
+  /** Number of replacements of the part family (0 for `90_jours`). */
+  nombre: number;
+}
 export interface PropositionsResponse {
+  moteur: Moteur;
+  /** Day the proposal is computed for. Only visits before it were read. */
+  date: string;
   pieces: PieceProposee[];
   technicien: TechnicienPropose | null;
+  /** Past cases of this machine type and brand. */
   casSemblables: number;
+  /** The fault comes back on this machine, with the reason, or `null`. */
+  recurrence: Recurrence | null;
+  /** Why `pieces` or `technicien` is empty, or `null`. */
+  raison: string | null;
 }
 
 // ---------- GET /api/machines/{id}/brief ----------
@@ -113,15 +146,39 @@ export interface BriefVisite {
 }
 export interface BriefADemander {
   champ: string;
+  /** The sentence to say to the technician. */
   phrase: string;
+  /** Why this information matters. */
+  raison: string;
+}
+export interface PieceChangee {
+  /** Common name, never the reference. */
+  piece: string;
+  date: string;
+  /** First name only. */
+  technicien: string | null;
+}
+export interface BriefFaits {
+  nbVisites12Mois: number;
+  nbTechniciens12Mois: number;
+  /** Oldest first, the last 10 at most. */
+  piecesChangees: PieceChangee[];
+  /** Same part changed at least twice in under 6 months, or `null`. */
+  pieceRepetee: { piece: string; fois: number; derniere: string } | null;
+  /** Date of the last breakdown call that was never settled, or `null`. */
+  panneNonReglee: string | null;
+  sousContrat: boolean;
 }
 export interface BriefResponse {
   machine: FicheMachine;
+  /** All visits before the brief date (data starts 2024-12-01). */
   nbVisites: number;
   nbTechniciens: number;
-  /** Oldest first, most recent last. */
+  /** The last 3, oldest first, most recent last. Technician = first name. */
   visites: BriefVisite[];
+  faits: BriefFaits;
   aDemander: BriefADemander | null;
+  /** At most 60 words, built from the facts without any AI model. */
   texteALire: string;
 }
 
@@ -176,4 +233,65 @@ export interface PointCourbe {
 export interface ApprentissageResponse {
   courbe: PointCourbe[];
   lecons: Lecon[];
+}
+
+// ---------- GET /api/decisions/direction ----------
+
+/** The decision card of DESIGN.md, part 4. */
+export interface CarteDecision {
+  salle: string;
+  espace: "service_client" | "technicien" | "logistique" | "direction";
+  contexte: { label: string; docId: string }[];
+  detection: string;
+  preuves: { texte: string; valeur?: string }[];
+  recommandation: string;
+  gain?: string;
+  gain_type?: "mesure" | "estime";
+  suivi: string;
+  statut: "en_attente" | "acceptee" | "modifiee" | "refusee";
+  raison_du_refus?: string;
+  regle_source?: string;
+  effet_mesure?: string;
+}
+
+/** One effect: a number of returns avoided in a year, and the sentence that explains it. */
+export interface EffetDecision {
+  retours: number;
+  phrase: string;
+}
+
+export interface PieceDecision {
+  ref: string;
+  libelle: string;
+  /** "frigoriste" or "cuisine": the list is the same for every technician of a trade. */
+  metier: "frigoriste" | "cuisine";
+  prixAchatHt: number;
+  /** Vans that receive the part. */
+  nbCamions: number;
+  /** Cost of the part in those vans (price times vans). */
+  coutHt: number;
+  /** Demands for this part by this trade in year 1 (the reason it was chosen). */
+  demandesAn1: number;
+  /** Returns avoided in year 2, with immediate replacement. */
+  retoursEvites: number;
+}
+
+export interface DecisionDirectionResponse {
+  moteur: Moteur;
+  carte: CarteDecision;
+  effets: { ideal: EffetDecision; avecRuptures: EffetDecision; prudent: EffetDecision };
+  /** Parts bought, best ratio first. */
+  pieces: PieceDecision[];
+  budget: { plafondHt: number; coutHt: number; nbCouples: number; nbPieces: number; nbCamions: number };
+  /** Everything measured on year 2, never used to choose the list. */
+  mesures: {
+    anneeApprentissage: { debut: string; fin: string };
+    anneeMesure: { debut: string; fin: string };
+    /** Parts of the kit target actually on board when asked: served / asked. */
+    kitPresent: { servies: number; demandes: number; taux: number };
+    /** Any asked part actually on board: served / asked. */
+    demandePresente: { servies: number; demandes: number; taux: number };
+    achatRemplacementsHt: number;
+  };
+  limites: string[];
 }
