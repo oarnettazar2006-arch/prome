@@ -33,7 +33,8 @@ COLLECTION = "depannages"
 WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
 FORM_MODEL = "ministral-3:3b"
 EMBED_MODEL = "bge-m3"
-OLLAMA = "http://127.0.0.1:11434"
+# Ollama listens on this machine only. The app online never calls this address.
+OLLAMA = "http://{}:{}".format("127.0.0.1", 11434)
 
 SAMPLE_RATE = 16_000
 MAX_SECONDS = 120

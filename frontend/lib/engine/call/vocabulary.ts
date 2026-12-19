@@ -139,7 +139,9 @@ const GLACEO_MISHEARD = /\bglace(e|es|s)? (et )?(haut|eau|o|oh|os)\b|\b(glacons?
 /** Single words and pairs of words: the transcription may cut « Frigonord » in two. */
 function spokenUnits(text: string): string[] {
   const words = norm(text.replace(/œ/g, "oe")).replace(GLACEO_MISHEARD, " glaceo ").split(/ +/);
-  return [...words, ...words.slice(1).map((w, i) => words[i] + w)].filter((w) => w.length >= 5 && w.length <= 14 && !ICE_WORD.test(w));
+  // « plus de glace à Nanterre »: "glace" and "à" glued together would read as the brand.
+  const pairs = words.slice(1).flatMap((w, i) => (ICE_WORD.test(words[i]) ? [] : [words[i] + w]));
+  return [...words, ...pairs].filter((w) => w.length >= 5 && w.length <= 14 && !ICE_WORD.test(w));
 }
 
 /** Brands said in a call, even misspelled by the transcription. */

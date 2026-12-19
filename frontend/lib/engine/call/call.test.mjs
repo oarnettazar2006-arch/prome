@@ -165,6 +165,21 @@ test("words: brands, machines and towns as they are really said", () => {
   assert.equal(townSaid("le four est en panne à cause du joint"), null);
 });
 
+test("« plus de glace à Nanterre » is a town after the ice, never the brand Glacéo", () => {
+  for (const after of ["à Nanterre", "a Nanterre", "au restaurant", "ah oui", "et on a du monde"])
+    assert.deepEqual(brandsSaid(`notre machine à glaçons ne fait plus de glace ${after}`), [], after);
+  for (const call of [
+    "Bonjour, c'est Crêpes et Co, notre machine à glaçons ne fait plus de glace à Nanterre.",
+    "bonjour la machine à glaçons ne fait plus de glace à Nanterre c'est Crêpes et Co",
+  ]) {
+    const { fiche, questionsAPoser } = online(call);
+    assert.deepEqual([fiche.machine?.id, fiche.symptome, questionsAPoser], ["EQ-242112", "ne fait plus de glace", []], call);
+  }
+  // The brand itself is still heard, well said or misspelled.
+  for (const call of ["la Glacéo ne fait plus de glace à Paris", "une machine glacé haut", "la machine à glaçons glacé"])
+    assert.deepEqual(brandsSaid(call), ["Glacéo"], call);
+});
+
 // ---------- the form fills while the caller talks ----------
 
 /** Plays a call two words at a time, and sends back the form shown on screen, as the interface does. */
