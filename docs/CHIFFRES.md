@@ -16,11 +16,13 @@ Tous les prix sont hors taxes. « Estimé » veut dire calculé sur le passé, p
 
 Prome n'est pas une société : on n'invente ni SIRET, ni numéro de TVA, ni adresse.
 
-### Les lignes à recopier
+### Les lignes du devis
+
+Le devis d'une page est prêt : `docs/devis-prome-en.pdf`.
 
 | En anglais | En français | Quantité | Prix unitaire | Total HT | TVA 20 % | Total TTC |
 |---|---|---|---|---|---|---|
-| Four-week trial, per van | Essai de 4 semaines, par camion | 10 | 20 € | **200 €** | 40 € | 240 € |
+| Four-week trial, 10 vans, set-up included | Essai de 4 semaines, 10 camions, installation comprise | 1 | 1 000 € | **1 000 €** | 200 € | 1 200 € |
 | Then: Prome, per van and per month | Ensuite : Prome, par camion et par mois | 44 | 20 € | **880 € par mois** | 176 € | 1 056 € |
 | The same, over one year | La même chose, sur un an | 44 x 12 | 20 € | **10 560 € par an** | 2 112 € | 12 672 € |
 
@@ -36,7 +38,7 @@ Brévane les achète à ses fournisseurs et les garde dans son stock. Prome ne l
 
 Pour l'essai, avec 7 camions de frigoriste et 3 de cuisine : 2 253,17 € de pièces. La liste complète, avec les références : `GET /api/decisions/direction`.
 
-La première année, pour les 44 camions : 10 560 € de Prome et 9 931 € de pièces, soit **20 491 €**.
+La première année, pour les 44 camions : 1 000 € d'essai, 10 560 € de Prome et 9 931 € de pièces, soit **21 491 €**.
 Les pièces utilisées se rachètent ensuite : environ 10 662 € dans l'année, estimé.
 
 ### Ce qui est compris
@@ -58,7 +60,7 @@ Les pièces utilisées se rachètent ensuite : environ 10 662 € dans l'année,
 - Prome propose, une personne décide.
 - Aucun technicien n'est noté.
 - L'essai s'arrête au bout de 4 semaines, sans suite automatique. Ensuite, Brévane peut arrêter à la fin de n'importe quel mois.
-- Aucun frais d'installation, aucun prix par appel ni par utilisateur.
+- L'installation est comprise dans le prix de l'essai. Aucun prix par appel ni par utilisateur.
 
 ### Ce qu'on mesure pendant l'essai
 
@@ -80,7 +82,7 @@ On attend environ 5 retours évités : **c'est trop peu pour prouver une baisse*
 | Argument | Chiffre | Calcul |
 |---|---|---|
 | Visites de plus à faire pour payer Prome | **62 par an**, estimé | 10 560 € / 171 € |
-| La première année, avec les pièces | 120 par an, estimé | 20 491 € / 171 € |
+| La première année, avec l'essai et les pièces | 126, estimé | 21 491 € / 171 € |
 | Créneaux libérés | environ 300 par an, estimé | les retours évités |
 | Salaires de ces heures aujourd'hui | environ 13 800 € par an, estimé | 520 h x 26,5 €, bas des tranches de `rh/salaries.csv` |
 | Si tous les créneaux sont remplis | jusqu'à 51 300 € par an, estimé | 300 x 171 € |

@@ -180,6 +180,13 @@ Bloquée par : O09, O18, X01 · Critère : valeur 30 · Infos manquantes : qui f
 - [x] `docs/CHIFFRES.md` : lignes du devis, pièces par camion, sources, limites, phrases à dire
 - [ ] Devis avec le logo et le nom : Amdy
 
+### O21 · Corrections avant le rendu · fini · 16h45
+Bloquée par : A03, X04 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] « Plus de glace à Nanterre » n'est plus compris comme la marque Glacéo
+- [x] La ville ne reste plus collée à la panne dans la fiche
+- [x] `docs/CHIFFRES.md` : essai à 1 000 €, installation comprise
+- [x] Contrôle officiel de rendu : zéro problème
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15

@@ -118,6 +118,13 @@ const ABOUT_PEOPLE = /(?:^|\s)(?:je|on|nous|vous|tu|j)\s+$/;
 /** « n'est plus », once « en panne » is blanked: the caller says that it works. */
 const EMPTY = /^(?:ne?\s+)?\S+\s+(?:plus|pas)?\s*$/;
 
+/** « plus de glace à Nanterre »: the town says where the client is, not what is broken. */
+function withoutTown(said: string): string {
+  const tokens = listen(said);
+  const town = placesSaid(tokens, said).find((p) => p.town !== null && p.from > 1 && tokens[p.from - 1].word === "a");
+  return town ? said.slice(0, tokens[town.from - 1].at) : said;
+}
+
 /** The caller's own words for the breakdown, cut short. `null` when no breakdown is described. */
 export function symptomSaid(text: string): string | null {
   // Same length as the text, so a match gives the caller's words with their accents.
@@ -133,8 +140,7 @@ export function symptomSaid(text: string): string | null {
     }
   }
   if (!best) return null;
-  const said = text
-    .slice(best.at, best.at + best.length)
+  const said = withoutTown(text.slice(best.at, best.at + best.length))
     .trim()
     .replace(/(?:\s+(?:dans|sur|sous|avec|de|du|des|dès|à|que|le|la|les|et|en))+$/i, "");
   return said.length <= 120 ? said : said.slice(0, said.lastIndexOf(" ", 120));
