@@ -1,0 +1,26 @@
+{
+  "moteur": "cloud",
+  "transcription": "Bonjour, c'est Crêpes & Co à Nanterre. Plus de glaçons, on a un événement ce soir. C'est encore la machine à glaçons sur le toit.",
+  "fiche": {
+    "client": {
+      "id": "CLI-21741",
+      "nom": "Crêpes & Co Sud 50",
+      "ville": "Nanterre",
+      "sousContrat": false
+    },
+    "machine": {
+      "id": "EQ-242112",
+      "type": "Machine à glaçons",
+      "marque": "Frigonord"
+    },
+    "symptome": "plus de glaçons"
+  },
+  "gravite": {
+    "niveau": "P1",
+    "raisons": [
+      "Panne totale",
+      "9 pannes sur cette machine depuis mars 2025"
+    ]
+  },
+  "questionsAPoser": []
+}

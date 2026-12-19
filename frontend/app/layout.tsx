@@ -3,28 +3,30 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 // Self-hosted so that builds never depend on reaching Google Fonts.
-const geistSans = localFont({
-  src: "./fonts/geist-latin.woff2",
-  variable: "--font-geist-sans",
+// Inter: titles and text. JetBrains Mono: data, references and the night log.
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  variable: "--font-inter",
   weight: "100 900",
 });
 
-const geistMono = localFont({
-  src: "./fonts/geist-mono-latin.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
+  variable: "--font-jetbrains-mono",
+  weight: "100 800",
 });
 
 export const metadata: Metadata = {
-  title: "Kaoly Hackathon · Oscar et Amdy",
-  description: "Projet d'Oscar et Amdy au Kaoly Hackathon, Paris, 19.12.2026",
+  title: "PROME",
+  description:
+    "PROME travaille à côté de chaque personne de Brévane. Chaque panne rend Brévane plus intelligente.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
