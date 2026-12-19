@@ -99,13 +99,24 @@ export function buildOptions(input: OptionsInput): OptionTechnicien[] {
   });
   const weight = (m: string) => (board.get(m) ?? []).reduce((s, r) => s + input.parts[r].score, 0);
   const boardText = (m: string) => `Pièce probable à bord : ${(board.get(m) ?? []).map((r) => input.parts[r].libelle).join(", ")}`;
-  const byBoardThenLoad = (a: Technician, b: Technician) =>
-    weight(b.matricule) - weight(a.matricule) || loadOf(a.matricule) - loadOf(b.matricule) || a.matricule.localeCompare(b.matricule);
+  const loadText = (m: string) =>
+    loadOf(m) === 0
+      ? "Aucune visite planifiée ce jour-là"
+      : `${plural(loadOf(m), "visite")} planifiée${loadOf(m) > 1 ? "s" : ""} ce jour-là`;
 
-  const knownMachine = (m: string) =>
-    getVisitsOfMachine(input.machineId).some(
-      (v) => v.technicien === m && v.statut === "terminee" && v.date !== null && v.date < input.date,
-    );
+  const visitors = new Set(
+    getVisitsOfMachine(input.machineId)
+      .filter((v) => v.statut === "terminee" && v.date !== null && v.date < input.date)
+      .map((v) => v.technicien),
+  );
+  const knownMachine = (m: string) => visitors.has(m);
+
+  // Ties only: someone who already came has a fact to bring. It is not a ranking rule, see the note above.
+  const byBoardThenLoad = (a: Technician, b: Technician) =>
+    weight(b.matricule) - weight(a.matricule) ||
+    loadOf(a.matricule) - loadOf(b.matricule) ||
+    Number(knownMachine(b.matricule)) - Number(knownMachine(a.matricule)) ||
+    a.matricule.localeCompare(b.matricule);
 
   const won = new Map<string, Won[]>();
   const add = (m: string, w: Won) => won.set(m, [...(won.get(m) ?? []), w]);
@@ -131,7 +142,7 @@ export function buildOptions(input: OptionsInput): OptionTechnicien[] {
   if (senior) {
     const raisons = ["Niveau senior"];
     if (weight(senior.matricule) > 0) raisons.push(boardText(senior.matricule));
-    else raisons.push(`${plural(loadOf(senior.matricule), "visite")} planifiée${loadOf(senior.matricule) > 1 ? "s" : ""} ce jour-là`);
+    else raisons.push(loadText(senior.matricule));
     if (knownMachine(senior.matricule)) raisons.push("A déjà fait une visite sur cette machine");
     add(senior.matricule, { type: "niveau", raisons });
   }
@@ -140,7 +151,7 @@ export function buildOptions(input: OptionsInput): OptionTechnicien[] {
   if (!won.has(input.conseille)) {
     const t = byId.get(input.conseille) as Technician;
     const raisons = ["Personne n'a de pièce probable à bord", ...input.raisonsConseille.filter((r) => r.startsWith("Panne qui revient"))];
-    raisons.push(`${plural(loadOf(t.matricule), "visite")} planifiée${loadOf(t.matricule) > 1 ? "s" : ""} ce jour-là`);
+    raisons.push(loadText(t.matricule));
     add(input.conseille, { type: "charge", raisons });
   }
 
