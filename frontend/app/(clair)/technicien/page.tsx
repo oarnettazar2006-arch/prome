@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Coquille } from "@/components/prome/Coquille";
 import { Attente } from "@/components/prome/Etats";
 import { TechnicienPoste } from "@/components/prome/TechnicienPoste";
-import { DATE_PAR_DEFAUT, MACHINE_PAR_DEFAUT } from "@/components/prome/espaces";
+import { DATE_PAR_DEFAUT, LIEN_JOURNEE, MACHINE_PAR_DEFAUT } from "@/components/prome/espaces";
 
 export const metadata: Metadata = { title: "PROME · Technician" };
 
@@ -21,6 +22,8 @@ function lire(valeur: string | string[] | undefined, defaut: string): string {
 // so the frame of the page is still prerendered (cacheComponents).
 async function Poste({ searchParams }: { searchParams: Parametres }) {
   const parametres = await searchParams;
+  // No machine asked: the technician's real day. The iPhone app opens this address.
+  if (!parametres.machine) redirect(LIEN_JOURNEE);
   return (
     <TechnicienPoste
       machine={lire(parametres.machine, MACHINE_PAR_DEFAUT)}

@@ -17,6 +17,8 @@ export const SOCLE: Lexique = {
     "Spaces, in the order of the loop": "Espaces, dans l'ordre de la boucle",
     // Home tiles: the verb of each space (TEMPS)
     Listen: "Écouter",
+    Plan: "Planifier",
+    Team: "Équipe",
     "Act right": "Agir juste",
     Decide: "Décider",
     Learn: "Apprendre",
@@ -40,8 +42,12 @@ export const SOCLE: Lexique = {
     // Spaces: what each one is for
     "During the call: the action plan and the technician to send.":
       "Pendant l'appel : le plan d'action et le technicien à envoyer.",
-    "The repeated breakdown, the likely parts, the report.":
-      "La panne répétée, les pièces probables, le rapport.",
+    "Who is where today, until when, and who is free.":
+      "Qui est où aujourd'hui, jusqu'à quand, et qui est libre.",
+    "Team. Who is where today, until when, and who is free.":
+      "Équipe. Qui est où aujourd'hui, jusqu'à quand, et qui est libre.",
+    "The day's visits, the brief, the van, the report.":
+      "Les visites du jour, le brief, le camion, le rapport.",
     "One decision, with its proof.": "Une seule décision, avec sa preuve.",
     "The rules tested, kept or rejected.": "Les règles testées, gardées ou rejetées.",
     "The exam, the rights and the limits of PROME.": "L'examen, les droits et les limites de PROME.",
@@ -52,8 +58,8 @@ export const SOCLE: Lexique = {
     // Rail links: aria-label = `${titre}. ${pour}`
     "Customer service and scheduling. During the call: the action plan and the technician to send.":
       "Service client et planning. Pendant l'appel : le plan d'action et le technicien à envoyer.",
-    "Technician. The repeated breakdown, the likely parts, the report.":
-      "Technicien. La panne répétée, les pièces probables, le rapport.",
+    "Technician. The day's visits, the brief, the van, the report.":
+      "Technicien. Les visites du jour, le brief, le camion, le rapport.",
     "Logistics and management. One decision, with its proof.":
       "Logistique et direction. Une seule décision, avec sa preuve.",
     "Night log. The rules tested, kept or rejected.":

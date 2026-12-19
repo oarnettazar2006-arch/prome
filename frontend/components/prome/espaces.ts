@@ -16,9 +16,11 @@ export type EspaceConfig = {
   pret: boolean;
 };
 
+/** The technician's day, computed live: Lucas, on duty that day. */
+export const LIEN_JOURNEE = "/tournee?tech=E084";
+
 /**
- * The technician screen opens with the link of the QR code: the machine and the day
- * travel in the address, so the phone can ask the engine again on its own.
+ * The earlier example, in three saved screens: the machine and the day travel in the address.
  * These two values are used when the address gives none.
  */
 export const MACHINE_PAR_DEFAUT = "EQ-242112";
@@ -37,11 +39,21 @@ export const ESPACES: EspaceConfig[] = [
     pret: true,
   },
   {
-    href: LIEN_TECHNICIEN,
+    href: "/equipe",
+    chemin: "/equipe",
+    nom: "Team",
+    titre: "Team",
+    pour: "Who is where today, until when, and who is free.",
+    format: "Desktop",
+    picto: "planning",
+    pret: true,
+  },
+  {
+    href: LIEN_JOURNEE,
     chemin: "/technicien",
     nom: "Technician",
     titre: "Technician",
-    pour: "The repeated breakdown, the likely parts, the report.",
+    pour: "The day's visits, the brief, the van, the report.",
     format: "Phone",
     picto: "outil",
     pret: true,

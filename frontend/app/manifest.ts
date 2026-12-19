@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/brand/icone-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Technician", url: "/technicien" },
+      { name: "Technician", url: "/tournee?tech=E084" },
       { name: "Calls", url: "/appel" },
       { name: "Management", url: "/direction" },
     ],
