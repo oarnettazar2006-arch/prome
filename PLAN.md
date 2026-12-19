@@ -208,6 +208,11 @@ Bloquée par : O22, O23 · Critère : démo 35, créativité 25, code 10 · Info
 - [x] `docs/README.md` : une ligne en anglais par document
 - [x] Les réponses « à compléter » et les parties vides ont disparu
 
+### O25 · La question pendant l'appel · en cours · 17h20
+Bloquée par : - · Critère : démo 35 · Infos manquantes : l'accord d'Amdy pour `AppelC.tsx`
+- [x] Moteur : dès que la panne est dite, ce qui manque est demandé avant le raccroché
+- [x] Écran `/appel` : la question s'affiche en grand pendant l'écoute, et part quand le client répond
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15

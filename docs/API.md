@@ -94,7 +94,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Aucun modèle de langue. Le texte passe par des règles. L'audio est d'abord transcrit par le Mac.
 - Renvoie la dernière `fiche` reçue : une case remplie ne change alors que si l'appel la contredit clairement. Le moteur en relit seulement les identifiants et le symptôme, et garde le client seulement si un mot de son nom est dans l'appel.
 - Un nom qui finit le texte attend le mot suivant : la ville va peut-être être dite.
-- `questionsAPoser` contient seulement les questions avec un choix. Le reste peut encore être dit.
+- `questionsAPoser` contient les questions avec un choix. Dès que la panne est dite, elle contient aussi ce qui manque encore : le nom, la ville ou la machine. La question part quand le client répond.
 - Pas encore de voix : réponse normale, fiche vide. Affiche la gravité quand `fiche.symptome` n'est plus `null`.
 - Rythme : une requête à la fois, toutes les 3 à 4 secondes. Puis l'appel final, sans `enCours`, passe par le modèle du Mac.
 
