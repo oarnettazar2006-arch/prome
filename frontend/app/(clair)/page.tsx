@@ -23,8 +23,8 @@ const TEMPS: Record<string, string> = {
   "/journal": "Apprendre",
 };
 
-// Home: one screen, no scroll. The material fills the window, still, in full
-// definition (3840 px, grain kept), the logo coils into place in the middle,
+// Home: one screen, no scroll. The material fills the window, still: a clean
+// 3840 px picture under a film-grain tile, the logo coils into place in the middle,
 // the pitch sits low on the left, and the four spaces wait at the bottom, each
 // under its dash, in the order of the loop.
 export default function Home() {

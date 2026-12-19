@@ -23,13 +23,13 @@ const ECRANS: { ecran: EcranTechnicien; titre: string; texte: string }[] = [
   {
     ecran: "verdict",
     titre: "Le verdict",
-    texte: `Panne répétée, pièces probables, brief lu à voix haute. Lu : ${brief.nbVisites} déplacements, ${propositions.casSemblables} cas semblables, les stocks.`,
+    texte: `D'abord la photo que PROME demande, puis la panne répétée et le matériel à prendre. Lu : ${brief.nbVisites} déplacements, ${propositions.casSemblables} cas semblables, les stocks.`,
   },
   {
     ecran: "rapport",
     titre: "Le compte rendu",
     texte:
-      "Le technicien dit ce qu'il a fait. La caméra reste éteinte tant qu'il ne l'allume pas.",
+      "La cause, le matériel utilisé, le résultat, à voix haute. Le matériel dit se coche, le matériel en plus s'ajoute. Réponse trop courte : PROME demande une précision.",
   },
   {
     ecran: "envoye",
@@ -138,19 +138,20 @@ export function TechnicienNotice({ ecran, onEcran, vignette, className }: Props)
               <span className="etiquette text-vermilion-texte">PROME demande une photo</span>
               <span className="text-[14px] leading-snug">{brief.aDemander.phrase}</span>
               <span className="etiquette font-normal text-secondaire">
-                Photo d&apos;exemple, générée par IA. Prise de vue : pas encore branchée.
+                Photo d&apos;exemple, générée par IA. Ici la prise est jouée : l&apos;appareil
+                photo n&apos;est pas encore branché.
               </span>
             </figcaption>
           </figure>
         ) : null}
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="etiquette text-vermilion-texte">Le technicien dicte une note vocale</h3>
+          <h3 className="etiquette text-vermilion-texte">Le technicien dicte ses réponses</h3>
           <p className="text-[14px] leading-snug">
-            Prévu : il raconte ce qu&apos;il a fait, et PROME range sa note dans le rapport.
+            Prévu : il répond à voix haute, PROME écrit le rapport et relance quand une réponse
+            manque de détail.
           </p>
           <p className="etiquette font-normal text-secondaire">
-            Aujourd&apos;hui le micro s&apos;ouvre et l&apos;orbe suit sa voix. Rien n&apos;est
-            enregistré : il écrit son compte rendu.
+            Ici la dictée est jouée pour la démonstration : le micro reste fermé.
           </p>
         </div>
       </div>

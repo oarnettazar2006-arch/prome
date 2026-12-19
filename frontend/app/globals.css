@@ -107,6 +107,11 @@
   --matiere: url("/brand/fond-origine.webp");
   /* The same picture, mirrored: dark on the left, for the rail and the banners. */
   --bande: url("/brand/fond-origine-bande.webp");
+  /* Film grain, as a seamless tile laid over the material at the screen's own
+     resolution: 480 px shown on 240, so one grain is one pixel of a Retina screen.
+     The picture under it is clean: the grain is never stretched nor compressed. */
+  --grain: url("/brand/grain.png");
+  --grain-pas: 240px;
   --rail: 72px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* Three speeds. Hover and press: fast. Tabs and panels: medium. Large surfaces: slow. */
@@ -280,13 +285,20 @@
     isolation: isolate;
     /* On a phone: the dark and red half only, so that white reads everywhere on it.
        `--bande-y` keeps the strip of the frame and the head under it in one piece. */
-    background: #160b0a var(--bande) left calc(-140px - var(--bande-y, 0px)) / 250% auto no-repeat;
+    background:
+      var(--grain) 0 0 / var(--grain-pas) var(--grain-pas) repeat,
+      #160b0a var(--bande) left calc(-140px - var(--bande-y, 0px)) / 250% auto no-repeat;
+    background-blend-mode: soft-light, normal;
     color: var(--text-frost);
   }
   @media (min-width: 48rem) {
     .bande {
-      background-size: max(100vw, 178dvh) auto;
-      background-position: calc(var(--bande-x, 0px) * -1) calc(var(--bande-y, 0px) * -1);
+      background-size:
+        var(--grain-pas) var(--grain-pas),
+        max(100vw, 178dvh) auto;
+      background-position:
+        0 0,
+        calc(var(--bande-x, 0px) * -1) calc(var(--bande-y, 0px) * -1);
     }
   }
 
@@ -297,7 +309,10 @@
   .verre-cannele {
     position: relative;
     isolation: isolate;
-    background: #2a1411 var(--matiere) center / cover no-repeat;
+    background:
+      var(--grain) 0 0 / var(--grain-pas) var(--grain-pas) repeat,
+      #2a1411 var(--matiere) center / cover no-repeat;
+    background-blend-mode: soft-light, normal;
     color: var(--text-frost);
   }
   /* Dark veil under text set on the material, so that it reads everywhere. */

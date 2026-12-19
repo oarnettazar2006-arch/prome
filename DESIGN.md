@@ -12,15 +12,16 @@
 * **Positionnement visuel :** Industriel, précis, sobre et ultra-lisible. Fait le pont entre le terrain (gants, lumière forte, un seul gros bouton) et le bureau (preuves chiffrées, décisions rapides).
 * **Écrans blancs :** c'est une application de travail. Le fond est blanc (`#FFFFFF`), le texte est encre (`#111214`). Une seule teinte de papier (`#F7F5F0`) marque la ligne active.
 * **Matière signature (le verre cannelé du logo, en image) :** `frontend/public/brand/fond-origine.webp`, classe `.matiere`.
+  * **Deux couches :** une image nette en 3840 px, sans grain, et par-dessus un grain de pellicule en tuile (`/brand/grain.png`, variable `--grain`, fusion `soft-light`). Le grain est posé à la résolution de l'écran : il n'est jamais agrandi ni compressé. Ne jamais remettre le grain dans l'image.
   * À utiliser **uniquement** sur les bords : le rail de gauche des écrans d'ordinateur, la bande haute du téléphone, la bannière de la direction, l'accueil.
   * **Jamais** dans une décision, ni en fond d'écran entier.
   * **Rail et bannière sont collés :** les deux portent la classe `.bande` (`fond-origine-bande.webp`, Origine en miroir, sombre à gauche). C'est une seule image posée sur toute la fenêtre : le rail et la bannière en sont deux découpes, sans couture ni gris au raccord. La bannière donne son décalage par `--bande-x` et `--bande-y`.
-* **Orbe (composant `Orbe`) :** une bulle de verre blanc cannelé, un liquide braise et noir qui tourne dedans, le nœud blanc au centre (référence choisie par Amdy le 19/12, refaite à nos couleurs). Trois états, jamais d'autre :
-  * **Repos :** grise, immobile.
-  * **Écoute :** le liquide tourne lentement, le contour ondule, la bulle gonfle avec la voix (`--niveau`, de 0 à 1), deux arcs fins en braise gravitent autour.
-  * **Analyse :** le liquide et les arcs tournent plus vite.
+* **Orbe (composant `Orbe`) :** une bulle de verre, des rubans de liquide rose braise et prune qui tournent dedans, le nœud blanc pris dans le verre (deuxième référence choisie par Amdy le 19/12, « un peu plus rose »). En CSS seulement. Trois états, jamais d'autre :
+  * **Repos :** éteinte, immobile.
+  * **Écoute :** le liquide tourne lentement, la bulle gonfle avec la voix (`--niveau`, de 0 à 1).
+  * **Analyse :** le liquide tourne trois fois plus vite, sans saut au changement d'état.
 
-  Les **vagues sonores** (`Ondes`, six barres rondes) l'accompagnent. Jamais d'orbe pour décorer : elle dit toujours un état réel. Pas de bleu, pas de lueur : seulement la braise, le sang de bœuf, le noir et le blanc.
+  Quand la décision arrive, l'orbe devient l'emblème de la carte par une transition (`view-transition-name: prome-orbe`). Les **vagues sonores** (`Ondes`, six barres rondes) l'accompagnent. Jamais d'orbe pour décorer : elle dit toujours un état réel. Pas de bleu : le rose braise, le prune, le noir et le blanc.
 * **Couleur = onglet :** une information importante porte un onglet de 3 px à gauche. Braise pour ce qui attend une décision, vert pour ce qui est appris ou accepté, gris pour le reste. Pas de pastille, pas de boîte.
 * **Emblème :** le nœud à cinq brins, tracé depuis le logo (`frontend/public/brand/prome-sprite.svg`, composant `Embleme`). Trois états : fixe ; `enroule` à l'entrée (les brins se révèlent en arc pendant que le nœud vrille) ; `vivant` seulement quand PROME travaille vraiment (une lumière fait le tour du nœud comme un serpent, et chaque brin se soulève à son passage). Le filigrane (emblème géant, coupé par le bord, qui tourne très lentement) vit sur la bannière de la direction.
 * **Pictogrammes :** la banque Tressée (16 dessins dans la main de l'emblème, composant `Picto`). Les flèches et chevrons restent ceux de `lucide-react`.
@@ -125,7 +126,7 @@ type Decision = {
 * Sur téléphone, le rail se couche et devient la bande du haut.
 
 ### Accueil
-* **Plein écran, sans défilement :** le fond « Origine » en 4K sur toute la fenêtre, sans animation de fond. Le logo et le mot PROME en très grand.
+* **Plein écran, sans défilement :** le fond « Origine » sur toute la fenêtre (image nette en 3840 px sous le grain en tuile), sans animation de fond. Le logo et le mot PROME en très grand.
 * **En haut :** la version à gauche, « Par Amdy et Oscar » à droite.
 * **En bas :** la phrase du pitch en `.titre` (*« Chaque panne rend Brévane plus intelligente. Aujourd'hui, elle l'oublie. »*), une phrase qui dit la boucle, puis uniquement les espaces prêts, chacun sous un tiret braise, avec son temps de la boucle (Écouter, Agir juste, Décider, Apprendre).
 
@@ -140,20 +141,28 @@ type Decision = {
 * *Note : Si ouvert sur ordinateur, afficher dans un cadre de téléphone centré (`max-width: 430px`).*
 * **Cibles tactiles :** Minimum `56px` de hauteur (usage avec gants).
 * **Bande haute en matière (94 px) :** l'emblème, le numéro de machine, « Données simulées ».
-* **Trois écrans, un seul gros bouton noir chacun, fixé en bas :**
-  1. **Le verdict :** l'alerte en `.titre`, le nombre de fois en braise (*« Pompe de vidange changée 3 fois… »*), ce que PROME demande (onglet braise), la liste des **« Pièces probables »** (jamais « la bonne pièce »). Bouton : `Démarrer l'intervention`.
-  2. **Le compte rendu :** un grand champ sans cadre, la caméra en lien. Bouton : `Valider et envoyer`.
-  3. **L'envoi :** l'emblème qui s'enroule, la confirmation.
+* **Sur ordinateur :** le téléphone à gauche, « Une visite en 3 écrans » à droite (composant `TechnicienNotice`).
+* **Trois écrans, un seul gros bouton noir chacun, collé en bas :**
+  1. **Le verdict (`TechnicienVerdict`) :** la photo d'abord. Le viseur vit (repères aux coins, « En direct »), le déclencheur fige l'image avec l'heure de la prise. Puis l'alerte en `.titre`, le nombre de fois en braise (*« Pompe de vidange changée 3 fois »*), et **« Matériel à prendre »** : un pictogramme, la pièce, où la trouver (jamais « la bonne pièce »). Boutons : `Prendre la photo`, puis `Démarrer l'intervention`.
+  2. **Le compte rendu (`TechnicienCompteRendu`) :** trois questions dans l'ordre (la cause, le matériel utilisé, le résultat). Le technicien dicte : les mots s'écrivent un à un, la question passe au vert, la suivante s'ouvre. Une réponse trop courte : PROME demande une précision (« Dis-en plus »). Le matériel se coche quand il est dit, le matériel pris en plus s'ajoute à la liste. Bouton final : `Valider le rapport` (jamais « envoyer » : rien ne part).
+  3. **Rapport validé :** l'emblème, les trois réponses, le matériel utilisé (prévu ou en plus).
+* **Ce qui est joué se dit :** « Image d'exemple générée par IA » sous la photo, « Dictée d'exemple, jouée pour la démonstration » sous le bouton.
 
 ### C. Logistique & Direction (Desktop, blanc)
-* **Bannière en matière** avec le filigrane, puis **trois chiffres** : chacun dit s'il est **Mesuré**, **Calculé** ou **Estimé**, et montre sa source au clic.
-* **Focus unique :** une seule décision (ex. `9 931 €` de pièces dans 44 camions → `environ 300 retours évités`), avec son cheminement à côté (la mesure, les kits, la liste d'achat, les trois estimations, les limites).
-* **« Ce que PROME a fait » (composant `Avancement`) :** sous la décision, lu en direct du moteur (`GET /api/apprentissage`), jamais en donnée d'exemple : les visites relues, les idées essayées seul, les règles passées à l'examen, la courbe d'apprentissage par trimestre (gris : sans les leçons ; vert : avec), et les règles gardées avec leur avant et leur après.
-* **Indicateurs globaux :** masqués par défaut derrière *« Voir les chiffres »* (jamais en page d'accueil), avec ce que l'estimation ne prouve pas.
+* **Un écran, quatre panneaux (composant `DirectionPanneaux`, choix d'Amdy du 19/12) :** la décision à gauche, en grand ; à droite quatre panneaux fermés, lisibles d'un coup d'œil, qui s'agrandissent au clic.
+* **Focus unique :** une seule décision (ex. `environ 10 000 €` de pièces pour les camions de Paris → `environ 300 retours évités`).
+* **Les quatre panneaux :**
+  * **Le constat :** un chiffre, qui dit s'il est **Mesuré**, **Calculé** ou **Estimé**, avec sa source au clic.
+  * **Pourquoi :** le cheminement (la mesure, les kits, la liste d'achat, l'estimation, les limites).
+  * **Où part l'argent (composant `Pertes`, lu en direct de `GET /api/pertes`) :** le total ne s'affiche jamais sans son avertissement, et le panneau fermé écrit « pertes constatées, pas ce que PROME rapporte ».
+  * **Ce qu'il a appris (composant `Avancement`) :** lu en direct du moteur (`GET /api/apprentissage`), jamais en donnée d'exemple.
 
 ### D. Journal de nuit (Grand écran, blanc)
 * **Même cadre que les autres écrans :** plus de mode sombre, plus de police à chasse fixe.
-* **Contenu :** la courbe d'apprentissage interactive (composant `JournalCourbe` : survol, doigt, flèches du clavier ; gris sans les leçons, vert avec), et les règles testées sur 2 ans. Le verdict d'une règle est un mot coloré (« Gardée », « Rejetée », « Pas assez de cas »), jamais un badge. Son gain se lit sur des `Cannelures`. « Voir pourquoi » ouvre les cas testés.
+* **Six cases (composant `JournalCases`, choix d'Amdy du 19/12) :** une case par règle testée. Les règles gardées passent en tête et prennent plus de place. Une case : un pictogramme, le verdict en mot coloré (« Gardée », « Rejetée », « Pas assez de cas », jamais un badge), l'écart en grand, une ligne, une petite barre.
+* **Au clic, on entre dans la case :** elle grandit jusqu'à couvrir la zone. Le graphique d'abord (avant et après le test), l'écart en grand avec sa source, puis « Pourquoi ce verdict » en petit. Retour par le bouton ou Échap, le focus revient sur la case.
+* **En tête :** la courbe d'apprentissage (composant `JournalCourbe`) et les idées essayées seul s'ouvrent de la même façon.
+* **Tous les graphiques du journal passent par `JournalGraphiques` :** un seul fichier à changer quand le style des graphiques du site est choisi. Le gain est en vert franc, l'avant en gris pâle : jamais le vert collé au noir.
 
 ---
 
