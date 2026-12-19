@@ -8,6 +8,8 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
 - **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
+- **Depuis un écran** : les hooks de `frontend/lib/client/` appellent ces routes, avec un exemple à coller pour chacun dans [CLIENT.md](CLIENT.md).
+- **Le micro du navigateur n'est pas local.** Quand le Mac ne répond pas, la voix passe par la reconnaissance vocale du navigateur : dans Chrome, par les serveurs de Google. L'écran le dit quand `useAppel` donne `ecoute: "navigateur"`. Avec le Mac, le son ne va jamais à Google.
 - `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne) ou `regles` (aucun modèle). Dès que le texte est parti chez Claude, la réponse dit `cloud`, même si le Mac a transcrit la voix, et même si Claude n'a pas répondu. `etapes` montre alors « Claude, en ligne : pas de réponse ».
 - **L'écran affiche « règles simples » dès que `moteurDetail` vaut `regles`**, même si `moteur` vaut `mac`. Il ne laisse jamais croire que l'IA locale a travaillé.
 - Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
@@ -20,8 +22,9 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie : `{ "ok": true, "commit": "<sha ou local>" }` · Statut : réel
 
 ### `GET /api/moteur`
-- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "macOccupe": false, "verifieIlYaMs": 1200 }`
+- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "macOccupe": false, "voixMaxS": 45, "verifieIlYaMs": 1200 }`
 - `macOccupe` : le Mac marche, mais il travaille pour l'ordinateur de scène seulement (voir `GET /api/scene`). Le public reçoit alors `cloud` et `regles`.
+- `voixMaxS` : les secondes de voix que le Mac accepte de cet ordinateur. 45 pour le public, 120 pour la scène.
 - Qui remplirait la fiche d'un appel maintenant. Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret.
 - La réponse est gardée 5 s à travers le tunnel, 1 s sur le Mac. `verifieIlYaMs` donne son âge. Un appel qui échoue sur le Mac change le voyant tout de suite, et laisse le Mac de côté 15 s.
 - L'interface met le voyant à jour avec le `moteur` de chaque réponse : lui est toujours exact. Interroge cette route toutes les 10 s au plus souvent, et seulement quand l'onglet est visible.
@@ -444,3 +447,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.14 · O16 · `GET /api/harness` : outils, droits, contrôles et examen permanent ; `/api/appels` : sortie facultative `refus`
 - v1.15 · O06 · Claude quand le Mac ne répond pas (`moteurDetail: "claude"`), `GET` et `POST /api/dossiers`, `GET /api/scene`, erreur `mac_occupe`, champ `macOccupe`, limites par adresse plus larges
 - v1.16 · O16 · `/api/comptes-rendus` : sortie facultative `refus` ; `GET /api/harness` : budget de Claude avec ses deux limites, Outlook cité en premier
+- v1.17 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`) ; `GET /api/moteur` : sortie facultative `voixMaxS`
