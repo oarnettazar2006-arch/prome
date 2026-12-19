@@ -9,7 +9,7 @@
     "lint": "eslint",
     "data": "node lib/data/prepare.mjs",
     "test:data": "node --test lib/data/data.test.mjs",
-    "test:engine": "node --test \"lib/engine/**/*.test.mjs\"",
+    "test:engine": "node --test \"lib/engine/**/*.test.mjs\" \"lib/client/**/*.test.mjs\"",
     "scene": "node scripts/scene.mjs"
   },
   "dependencies": {

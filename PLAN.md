@@ -137,6 +137,14 @@ Bloquée par : O03 · Critère : démo 35, code 10 · Infos manquantes : -
 - [x] 40 phrases écrites avant le code, et tout le fichier clients, passés dans les tests
 - [ ] Essai avec de vraies voix dans l'amphi (Amdy)
 
+### O17 · Du micro à la fiche, prêt à afficher · fini · 14h20
+Bloquée par : O03, O04, O05, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] `useAppel` : micro, envoi toutes les 3 s, raccroché, propositions (`docs/CLIENT.md`)
+- [x] Sans le Mac, même au milieu de l'appel : le micro du navigateur prend le relais, ou un texte tapé
+- [x] `useBrief`, `useCompteRendu`, `useLecons`, sur le même code
+- [x] Essayé dans Chrome avec une voix de synthèse, avec le Mac puis sans lui
+- [ ] Reconnaissance vocale de Chrome et iPhone : à essayer à la main
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15

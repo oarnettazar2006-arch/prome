@@ -8,6 +8,8 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
 - **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
+- **Depuis un écran** : les hooks de `frontend/lib/client/` appellent ces routes, avec un exemple à coller pour chacun dans [CLIENT.md](CLIENT.md).
+- **Le micro du navigateur n'est pas local.** Quand le Mac ne répond pas, la voix passe par la reconnaissance vocale du navigateur : dans Chrome, par les serveurs de Google. L'écran le dit quand `useAppel` donne `ecoute: "navigateur"`. Avec le Mac, le son ne va jamais à Google.
 - `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne, O06) ou `regles` (aucun modèle).
 - **L'écran affiche « règles simples » dès que `moteurDetail` vaut `regles`**, même si `moteur` vaut `mac`. Il ne laisse jamais croire que l'IA locale a travaillé.
 - Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
@@ -392,3 +394,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.11 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
 - v1.12 · O14 · `/api/propositions` : entrée `transcription`, sorties facultatives `pannesSemblables`, `etapes` et `moteurDetail` ; limite de débit sur `/api/propositions`, `/api/decisions` et `/api/apprentissage/examen`
 - v1.13 · O15 · `/api/appels` : le client vient des mots de l'appel, jamais du modèle ; une ville inconnue, un nom incomplet ou une machine non nommée donnent une question ; gravité qui lit les températures et les négations. Aucun champ changé
+- v1.14 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useLecons`). Aucun champ changé

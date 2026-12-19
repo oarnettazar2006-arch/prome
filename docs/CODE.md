@@ -33,6 +33,7 @@ Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 | Dossier | Contenu |
 |---|---|
 | `frontend/app/api/` | Les routes. Elles vérifient l'entrée, appellent le moteur, formatent la réponse. Aucune décision ici |
+| `frontend/lib/client/` | Le code du navigateur : micro, secours, envoi. `machine.ts` décide, `devices.ts` parle au navigateur, `use*.ts` branchent React. Exemples : [CLIENT.md](CLIENT.md) |
 | `frontend/lib/data/` | `prepare.mjs` nettoie les fichiers de Paris et de Lyon, deux formats différents. `index.ts` est la seule porte de lecture |
 | `frontend/lib/engine/decision.ts` | La décision de la présidente : quelles pièces ajouter aux camions, et l'effet simulé |
 | `frontend/lib/api/types.ts` | Le contrat, partagé par les routes et les écrans |
@@ -47,7 +48,7 @@ Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 ## Vérifier
 ```text
 npm --prefix frontend run test:data      les données préparées contre les fichiers d'origine
-npm --prefix frontend run test:engine    les décisions, la boucle, l'appel, le compte rendu
+npm --prefix frontend run test:engine    les décisions, la boucle, l'appel, le compte rendu, le micro
 npm --prefix frontend run scene          toute la démo (ajoute -- --url <adresse> pour le site en ligne)
 mac/.venv/bin/python -m unittest discover -s mac
 ```
