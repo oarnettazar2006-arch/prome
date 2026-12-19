@@ -95,6 +95,34 @@ export interface Visit {
   pieces: PieceUtilisee[];
 }
 
+export type Formule = "Essentiel" | "Confort" | "Premium";
+
+/** One line of contrats_maintenance.csv. A client has one contract at most. */
+export interface Contract {
+  id: string;
+  clientId: string;
+  formule: Formule;
+  debut: string;
+  /** "expresse": the contract stops at its end date when the client does not sign again. */
+  reconduction: "tacite" | "expresse";
+  prixAnnuelHt: number;
+  nbMachines: number;
+  /** Last day covered. Null while the contract runs. */
+  fin: string | null;
+  statut: "actif" | "échu non renouvelé" | "résilié";
+  dernierRenouvellement: string | null;
+}
+
+/** Invoices of both sites, amounts excluding tax. */
+export interface Invoices {
+  /** Amount by visit id. A visit has one invoice at most. */
+  byVisit: Map<string, number>;
+  /** Lyon invoices of a visit without the number of the bon. */
+  withoutVisit: { clientId: string; date: string; montantHt: number }[];
+  /** Yearly invoices of the contracts. */
+  contracts: { clientId: string; date: string }[];
+}
+
 export interface Part {
   ref: string;
   libelle: string;

@@ -38,6 +38,9 @@ Tenu par la zone Moteur. Chiffres mesurés le 19.12.2026 sur `data/`. Dictionnai
 4. Initiales : 6 paires de techniciens actifs ont les mêmes. Vérifie le site et le métier.
 5. Une même machine ou un même client peut exister sous deux fiches.
 6. Dans un texte, une pièce s'écrit `FAMILLE-MARQUE-NUMÉRO`, par exemple `VEVAP-KAL-100`.
+7. Paris : 1 082 visites sur une machine sous contrat n'ont pas leur `contrat_id`. Lis celui de la machine dans le parc. Le contrat peut être au nom d'une autre fiche du même client.
+8. Quelques durées de visite sont négatives : les factures comptent la durée sans le signe.
+9. Lyon : 1 721 factures de visite n'ont pas de numéro de bon. Rapproche-les par client, montant et date.
 
 ## Volumes par mois (total sur 24 mois, divisé par 24)
 | Flux | Par mois | Source |

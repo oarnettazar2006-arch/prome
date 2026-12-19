@@ -42,7 +42,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  O["Outils, en lecture<br/>visites, clients, parc,<br/>stocks, planning, équipe"] --> M(("Le modèle<br/>propose"))
+  O["Outils, en lecture<br/>visites, clients, parc,<br/>contrats, factures,<br/>stocks, planning, équipe"] --> M(("Le modèle<br/>propose"))
   F["Prévu, pas branché<br/>Teams, messagerie,<br/>téléphone, planning en direct"] -.-> O
   D["Droits<br/>seul, humain, jamais"] --> R["La route demande<br/>son droit"]
   R --> M

@@ -86,6 +86,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. Elles lisent les températures, en chiffres ou en lettres, et laissent de côté ce que l'appelant nie, suppose ou dit réparé. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score. Une gravité corrigée envoyée dans `lecons` remplace le niveau sur les appels semblables. La première raison le dit : « Consigne humaine, sans score : P2 si le client dit « fait » et « glace ». Prome proposait P1 ». Elle ne baisse jamais un appel qui parle de gaz, de feu ou d'électricité.
 - **`etapes`** : ce qui a été lu, dans l'ordre. Type `Etape` dans `frontend/lib/api/types.ts`. `source` : `Transcription`, `Fiche`, `Clients`, `Machines`, `Visites`, `Gravité`. `lignes` : taille de la source, ou `null`. Une étape qui n'a pas eu lieu n'est pas dans la liste. `dureeMs` est mesuré pendant la requête.
 - **`refus`** (facultatif) : ce que le modèle avait proposé et que le code a écarté. Exemple : `[{ "champ": "client", "propose": "Tom Voire", "raison": "Ce nom est dit, mais l'appel vient d'un autre établissement." }]`. `champ` : `client`, `machine`, `marque` ou `symptome`. `propose` : 60 caractères au plus, sans balise ni lien. Liste vide : tout a été gardé. Champ absent : aucun modèle n'a lu cet appel.
+- **`contratEchu`** (facultatif) : le client reconnu avait un contrat, que personne n'a renouvelé. Exemple : `{ "depuis": "2024-12-31", "formule": "Premium", "prixAnnuelHt": 3250 }`. `depuis` est le dernier jour du contrat. Présent aussi pendant l'appel. Absent pour un client sous contrat, sans contrat, ou qui a résilié. La personne au téléphone décide de le proposer : Prome n'envoie rien.
 
 **Pendant l'appel : `enCours: true`**
 - Texte : `{ "texte": "<tout depuis le début>", "enCours": true, "fiche": <la dernière fiche reçue> }`.
@@ -299,6 +300,53 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Aucune entrée. Calculée à chaque démarrage depuis les fichiers, aucun résultat écrit en dur. Test : `npm --prefix frontend run test:engine`.
 - Modèle : non · Statut : réel (O09). `moteur` vaut `cloud` jusqu'à O06.
 
+### `GET /api/pertes`
+- Où Brévane perd de l'argent, du 01.12.2025 au 30.11.2026, Paris et Lyon, à ses propres tarifs hors taxes. Aucune entrée. Type `PertesResponse` dans `frontend/lib/api/types.ts`.
+- **À dire à l'écran, partout où `total` s'affiche** : `avertissement`. Ce sont des pertes constatées. Ce n'est pas ce que Prome rapporte. `objectif` est un résultat, `total` est une valeur au tarif : jamais un pourcentage ni une jauge entre les deux.
+```json
+{
+  "moteur": "cloud",
+  "calculeLe": "<date et heure>", "dureeMs": 0,
+  "periode": { "debut": "2025-12-01", "fin": "2026-11-30" },
+  "dateReference": "2026-12-01",
+  "avertissement": "Ce sont des pertes constatées, aux tarifs de Brévane. ...",
+  "objectif": { "montant": 1000000, "texte": "...", "source": "cr_codir_2026-11-19.md" },
+  "total": { "montant": 806596, "texte": "..." },
+  "partRetours": { "montant": 591428, "part": 0.733, "texte": "73 % du total vient des retours. ..." },
+  "fuites": [
+    {
+      "id": "deplacements_retour", "nom": "Déplacements de retour",
+      "montant": 425650, "nombre": 5560, "unite": "retours",
+      "formule": "...", "source": ["interventions_idf.csv", "..."], "limite": "...",
+      "premierPas": { "etat": "aujourdhui", "texte": "..." },
+      "details": [{ "nom": "Paris", "montant": 331879, "nombre": 4201 }]
+    }
+  ],
+  "aFaireLundi": {
+    "visitesAFacturer": { "titre": "...", "nombre": 293, "montant": 61211, "note": "...", "lignes": [{ "visite": "LY26-5536", "client": { "id", "nom", "ville" }, "site", "type", "date", "dateLimite", "montantHt" }] },
+    "contratsAReproposer": { "lignes": [{ "contrat", "client", "formule", "depuis", "prixAnnuelHt", "appels", "visites", "dernierAppel" }] },
+    "contratsARenouveler": { "lignes": [{ "contrat", "client", "formule", "echeance", "proposerAvant", "prixAnnuelHt" }] }
+  },
+  "controle": { "factures": 35002, "justes": 34121, "taux": 0.975, "parSite": [{ "site", "factures", "justes", "taux" }], "texte": "..." }
+}
+```
+- Les quatre `fuites`, dans l'ordre :
+
+| `id` | Montant | Nombre | Ce qui est compté |
+|---|---|---|---|
+| `deplacements_retour` | 425 650 € | 5 560 retours | Le forfait de chaque retour terminé. Sur 24 mois, un seul retour a été facturé avec son déplacement, à Lyon : il est retiré |
+| `main_oeuvre_retour` | 165 778 € | 1 448 retours | La main-d'œuvre des retours sous contrat, moins 11 013 € que Lyon a facturés quand même |
+| `jamais_facture` | 96 310 € | 472 visites | Ce que les conditions permettent de facturer, sans facture, six semaines passées |
+| `contrats_echus` | 118 858 € | 223 contrats | 233 749 € manqués sur la période, moins 114 891 € dus en plus hors contrat. Valeur annuelle de ces contrats : 306 260 € |
+
+- `limite` : ce que le chiffre ne prouve pas. À montrer à côté du montant. `premierPas.etat` : `aujourdhui` (Prome le fait) ou `prevu`.
+- `aFaireLundi` : `nombre` et `montant` comptent tout, `lignes` donne les 20 plus gros montants. `dateLimite` : six semaines après la visite. `proposerAvant` : un mois avant la fin, parfois déjà passé.
+- **Aucun euro compté deux fois.** Les contrats ne laissent pas facturer les fuites 1 et 2 ; la fuite 3 est ce qu'ils permettent. Pour un client au contrat échu, ce qu'il doit en plus est retiré de la fuite 4, que la visite soit facturée ou non.
+- **Qui est sous contrat** : le contrat écrit sur la visite, sinon celui de la machine dans le parc, sinon celui du client quand le bon n'a pas de numéro de machine. 1 082 visites de Paris, sur une machine sous contrat, n'ont pas leur numéro de contrat : sans la machine, environ 250 d'entre elles passeraient à tort pour du travail jamais facturé.
+- **`controle`** : la même règle, essayée sur les 35 002 factures qui nomment leur visite, en 24 mois. Paris 99,3 %, Lyon 90,1 %. À Lyon, des clients sous contrat sont parfois facturés au tarif plein : le directeur financier et la planificatrice le disent aussi.
+- Aucun salarié nommé. Calculée à chaque démarrage du serveur, aucun résultat écrit en dur. Le même compte, fait à part depuis les fichiers bruts par un autre programme, donne les mêmes montants.
+- Erreur : `erreur_interne` (500). Modèle : non · Statut : réel (O18)
+
 ### `POST /api/comptes-rendus`
 - Entrée, au choix, toujours avec `machineId` :
   - `{ "texte": "...", "machineId": "EQ-242112" }`, 2 000 caractères au plus.
@@ -449,3 +497,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.16 · O16 · `/api/comptes-rendus` : sortie facultative `refus` ; `GET /api/harness` : budget de Claude avec ses deux limites, Outlook cité en premier
 - v1.17 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`) ; `GET /api/moteur` : sortie facultative `voixMaxS`
 - v1.18 · O08 · `/api/propositions` : entrée `similaires` retirée. Personne ne s'en servait, et elle laissait une demande ajouter une pièce absente du catalogue
+- v1.19 · O18 · `GET /api/pertes` : les quatre fuites, les listes du lundi et le contrôle ; `/api/appels` : sortie facultative `contratEchu` ; `GET /api/harness` : outils `factures` et `journal-appels`, trois droits de plus

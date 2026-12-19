@@ -151,7 +151,33 @@ test("technicians exist and carry no contact data", () => {
   assert.ok(t.some((x) => x.matricule === "E056"));
 });
 
-test("generated files hold no email or phone number, and weigh 10 MB at most", () => {
+test("contracts, invoices and calls: every row read, and less than 1 MB in all", () => {
+  const meta = JSON.parse(readFileSync(GEN + "meta.json", "utf8"));
+  const rows = (path, sep) => {
+    const [head, ...lines] = parseCsv(readFileSync(ROOT + "data/" + path, "utf8"), sep);
+    return lines.map((l) => Object.fromEntries(head.map((name, i) => [name.replace("\ufeff", ""), l[i]])));
+  };
+  const paris = rows("finance/factures_idf_sage.csv", ",");
+  const lyon = rows("finance/factures_lyon_ebp.csv", ";");
+  const invoices = data.getInvoices();
+  assert.equal(data.getContracts().length, 1675);
+  assert.equal(data.countRows().invoices, meta.factures);
+  assert.equal(invoices.contracts.length, paris.filter((f) => f.nature === "contrat").length + lyon.filter((f) => f.Nature === "CONTRAT").length);
+  for (const f of paris) if (f.intervention_id) assert.equal(invoices.byVisit.get(f.intervention_id), Number(f.montant_ht), f.numero);
+  const amount = (s) => Number(s.replace(/\s/g, "").replace(",", "."));
+  const visits = lyon.filter((f) => f.Nature === "INTERVENTION");
+  for (const f of visits) if (f["Réf. bon"]) assert.equal(invoices.byVisit.get(f["Réf. bon"]), amount(f["Total HT"]), f["N° pièce"]);
+  const total = (list) => Math.round(list.reduce((s, x) => s + x, 0) * 100);
+  const noNumber = visits.filter((f) => !f["Réf. bon"]);
+  assert.equal(invoices.withoutVisit.length, noNumber.length);
+  assert.equal(total(invoices.withoutVisit.map((i) => i.montantHt)), total(noNumber.map((f) => amount(f["Total HT"]))));
+  assert.ok(data.getCallDays("CLI-10860").length > 0);
+  assert.deepEqual(data.getCallDays("CLI-21741"), [], "the calls of the other clients are not kept");
+  const weight = ["contrats.json", "factures.json", "appels-contrats-echus.json"].reduce((s, f) => s + statSync(GEN + f).size, 0);
+  assert.ok(weight < 1_000_000, `weight ${weight}`);
+});
+
+test("generated files hold no email or phone number, and weigh 11 MB at most", () => {
   let total = 0;
   for (const f of readdirSync(GEN)) {
     total += statSync(GEN + f).size;
@@ -159,5 +185,5 @@ test("generated files hold no email or phone number, and weigh 10 MB at most", (
     assert.doesNotMatch(text, /[\w.-]+@[\w-]+\.\w{2,}/, `email in ${f}`);
     assert.doesNotMatch(text, /(?:\+33|\b0)[1-9](?:[ .]?\d{2}){4}\b/, `phone in ${f}`);
   }
-  assert.ok(total <= 10_000_000, `total ${total}`);
+  assert.ok(total <= 11_000_000, `total ${total}`);
 });

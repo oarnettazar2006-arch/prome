@@ -6,7 +6,9 @@ export async function register() {
   if (process.env.PROME_PREPARE === "0") return;
   try {
     const { prepare } = await import("./lib/engine/learning/journal");
+    const { pertes } = await import("./lib/engine/pertes");
     prepare();
+    pertes();
   } catch {
     // The routes compute the same thing at the first request: a failure here must not stop the server.
     console.error("Prome: preparation at startup failed, the first request will compute.");

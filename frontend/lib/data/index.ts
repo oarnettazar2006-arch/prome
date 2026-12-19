@@ -7,6 +7,8 @@ import type {
   CamionStock,
   Client,
   ClientCandidat,
+  Contract,
+  Invoices,
   Machine,
   MagasinStock,
   Part,
@@ -155,6 +157,21 @@ function load(): Db {
     presence: readJson("presence.json"),
   };
   return (kept.db = db);
+}
+
+interface Billing {
+  contracts: Contract[];
+  contractByClient: Map<string, Contract>;
+  invoices: Invoices | null;
+  callDays: Map<string, string[]> | null;
+}
+const billing = shared("billing", () => ({ db: null as Billing | null }));
+
+/** Contracts first: a call reads them. The invoices are read only when the losses are counted. */
+function loadBilling(): Billing {
+  if (billing.db) return billing.db;
+  const contracts = decode(readJson<RawTable>("contrats.json")) as unknown as Contract[];
+  return (billing.db = { contracts, contractByClient: new Map(contracts.map((c) => [c.clientId, c])), invoices: null, callDays: null });
 }
 
 /** The van lines by part, sorted again only when the source hands over new rows. */
@@ -362,13 +379,58 @@ export function getPlannedVisits(date?: string): PlannedVisit[] {
   return date ? all.filter((p) => p.date === date) : all;
 }
 
+// ---------- contracts, invoices, calls ----------
+
+/** Every maintenance contract, whatever its state. Read only: do not modify. */
+export function getContracts(): Contract[] {
+  return loadBilling().contracts;
+}
+
+/** The contract of a client, running or ended. A client has one at most. */
+export function getContractOfClient(clientId: string): Contract | null {
+  return loadBilling().contractByClient.get(clientId) ?? null;
+}
+
+interface RawInvoices {
+  visites: { prefixe: string; chiffres: number; lignes: number[] }[];
+  sansBon: [string, number, number][];
+  contrats: [string, number][];
+}
+
+export function getInvoices(): Invoices {
+  const db = loadBilling();
+  if (db.invoices) return db.invoices;
+  const raw = readJson<RawInvoices>("factures.json");
+  const byVisit = new Map<string, number>();
+  for (const { prefixe, chiffres, lignes } of raw.visites)
+    for (let i = 0; i < lignes.length; i += 2) byVisit.set(prefixe + String(lignes[i]).padStart(chiffres, "0"), lignes[i + 1] / 100);
+  return (db.invoices = {
+    byVisit,
+    withoutVisit: raw.sansBon.map(([clientId, day, cents]) => ({ clientId, date: dayIso(day), montantHt: cents / 100 })),
+    contracts: raw.contrats.map(([clientId, day]) => ({ clientId, date: dayIso(day) })),
+  });
+}
+
+/** Days of the calls of a client whose contract ended, oldest first. Empty for any other client: those are not read. */
+export function getCallDays(clientId: string): string[] {
+  const db = loadBilling();
+  db.callDays ??= new Map(
+    Object.entries(readJson<Record<string, number[]>>("appels-contrats-echus.json")).map(([id, days]) => [id, days.map(dayIso).sort()]),
+  );
+  return db.callDays.get(clientId) ?? [];
+}
+
 /** How many rows of each source are in memory now. */
 export function countRows() {
   const d = load();
+  const { contracts } = loadBilling();
+  const invoices = getInvoices();
   return {
     visits: d.visits.length,
     clients: d.clients.length,
-    underContract: d.clients.filter((c) => c.sousContrat).length,
+    contracts: contracts.length,
+    invoices: invoices.byVisit.size + invoices.withoutVisit.length + invoices.contracts.length,
+    calls: contracts.reduce((sum, c) => sum + getCallDays(c.clientId).length, 0),
     machines: d.machines.length,
     parts: d.parts.size,
     stores: d.stores.size,
