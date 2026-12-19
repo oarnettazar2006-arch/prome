@@ -12,9 +12,9 @@ const LIST_MEMORY_MS = 5_000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SLOT = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
 
-/** The phone finds everything again from this link, even without the Mac. */
-export const linkOf = (machineId: string, date: string): string =>
-  `/technicien?machine=${encodeURIComponent(machineId)}&date=${encodeURIComponent(date)}`;
+/** The phone finds everything again from this link, even without the Mac. With a person, it opens their day. */
+export const linkOf = (machineId: string, date: string, matricule?: unknown): string =>
+  `${typeof matricule === "string" ? `/tournee?tech=${encodeURIComponent(matricule)}&` : "/technicien?"}machine=${encodeURIComponent(machineId)}&date=${encodeURIComponent(date)}`;
 
 /** The Mac is off, or gets too many requests: the route says which, and gives the link when it can. */
 export class NoSharedFiles extends Error {
@@ -76,7 +76,7 @@ function describe(raw: Record<string, unknown>): Dossier | null {
     technicien: person ? { matricule: person.matricule, prenom: person.prenom } : null,
     pieces: ((raw.pieces as string[]) ?? []).map((ref) => ({ ref, libelle: getPart(ref)?.libelle ?? ref })),
     accepteLe: String(raw.accepteLe ?? ""),
-    lien: linkOf(machine.id, raw.date),
+    lien: linkOf(machine.id, raw.date, person?.matricule),
   };
 }
 
@@ -102,7 +102,7 @@ export async function keepDossier(body: unknown): Promise<DossiersResponse> {
   const job = check(body);
   const answer = await askMacFiles(TIMEOUT_MS, { json: job });
   const dossier = answer?.status === 201 ? describe(answer.data) : null;
-  if (!dossier) throw new NoSharedFiles(linkOf(job.machineId, job.date), answer?.status === 503);
+  if (!dossier) throw new NoSharedFiles(linkOf(job.machineId, job.date, job.technicien), answer?.status === 503);
   last[side()] = null; // the next phone sees it at once
   return { moteur: "mac", dossiers: [dossier] };
 }

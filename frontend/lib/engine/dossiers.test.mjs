@@ -12,7 +12,9 @@ import * as files from "./dossiers.ts";
 const { findDossiers, keepDossier } = files;
 
 const JOB = { machineId: "EQ-242112", date: "2026-12-01", creneau: "10:00-12:00", symptome: "ne fait plus de glace", gravite: "P1", technicien: "E073", pieces: ["POMPE-FRI-100"] };
-const LINK = "/technicien?machine=EQ-242112&date=2026-12-01";
+const LINK = "/tournee?tech=E073&machine=EQ-242112&date=2026-12-01";
+/** Nobody is named: the page of the machine. */
+const MACHINE_LINK = "/technicien?machine=EQ-242112&date=2026-12-01";
 
 const realFetch = globalThis.fetch;
 let server;
@@ -119,7 +121,7 @@ test("a crowd of addresses never gives back the paid answers already used", asyn
 
 test("Mac off: the route says it, and gives the link that works without it", async () => {
   await assert.rejects(keepDossier(JOB), { message: "mac_injoignable", lien: LINK });
-  await assert.rejects(findDossiers(new URLSearchParams({ machine: "EQ-242112", date: "2026-12-01" })), { lien: LINK });
+  await assert.rejects(findDossiers(new URLSearchParams({ machine: "EQ-242112", date: "2026-12-01" })), { lien: MACHINE_LINK });
   await assert.rejects(findDossiers(new URLSearchParams()), { lien: null });
 });
 

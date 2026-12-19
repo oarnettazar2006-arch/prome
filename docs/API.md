@@ -42,7 +42,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie des deux : `{ "moteur": "mac", "dossiers": [{ "machine", "client", "date", "creneau", "symptome", "gravite", "technicien": { "matricule", "prenom" }, "pieces": [{ "ref", "libelle" }], "accepteLe", "lien" }] }`. Types : `Dossier` et `DossiersResponse`.
 - La scène et le public ont chacun leurs dossiers : personne ne peut écrire sur le téléphone montré sur scène. Le téléphone ouvre donc lui aussi `/api/scene?cle=...`.
 - Un dossier par machine et par jour : accepter de nouveau remplace le précédent. Les noms sont relus dans nos fichiers, jamais pris dans la demande.
-- **Mac éteint** : 503 `{ "error": { "code": "mac_injoignable", ... }, "lien": "/technicien?machine=EQ-242112&date=2026-12-01" }`. Le téléphone ouvre ce lien : le brief se recalcule sans le Mac.
+- **Mac éteint** : 503 `{ "error": { "code": "mac_injoignable", ... }, "lien": "/tournee?tech=E073&machine=EQ-242112&date=2026-12-01" }`. Le téléphone ouvre ce lien : le brief se recalcule sans le Mac.
 - Une liste lue est gardée 5 s : un dossier accepté par un autre serveur apparaît avec ce retard au plus.
 - Erreurs : `entree_invalide` (400), `requete_invalide` (400), `trop_de_demandes` (429), `mac_occupe` (503, trop de demandes du public pour le Mac, avec `lien`).
 - Modèle : non · Statut : réel (O06)
@@ -346,6 +346,20 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - **`controle`** : la même règle, essayée sur les 35 002 factures qui nomment leur visite, en 24 mois. Paris 99,3 %, Lyon 90,1 %. À Lyon, des clients sous contrat sont parfois facturés au tarif plein : le directeur financier et la planificatrice le disent aussi.
 - Aucun salarié nommé. Calculée à chaque démarrage du serveur, aucun résultat écrit en dur. Le même compte, fait à part depuis les fichiers bruts par un autre programme, donne les mêmes montants.
 - Erreur : `erreur_interne` (500). Modèle : non · Statut : réel (O18)
+
+### `GET /api/techniciens/<matricule>`
+- La journée d'un technicien, pour son téléphone. Écran : `/tournee?tech=E084`. Types : `JourneeResponse` dans `frontend/lib/api/types.ts`.
+- `?date=AAAA-MM-JJ`, facultatif : sans lui, le prochain jour où cette personne a une visite. `?machine=EQ-...`, facultatif : la visite que le planning vient d'envoyer, rendue dans `visiteEnvoyee`.
+- Sortie : `technicien`, `date`, `present`, `visites` (créneau, client, machine, pièce attendue, note du planning), `camion` (ce que dit `stock_vehicules.csv`, lignes doubles additionnées), `catalogue` (pour ajouter une pièce), `collegues` présents sur le même site.
+- Les corrections du camion, le compte rendu et les photos restent sur le téléphone. Aucune route n'écrit dans un outil de Brévane. Aucun score.
+- Erreurs : `identifiant_invalide` et `date_invalide` (400), `technicien_inconnu` et `machine_inconnue` (404).
+- Modèle : non · Statut : réel (O22)
+
+### `POST /api/questions`
+- Un technicien demande comment une panne a été réparée avant. Entrée : `{ "texte": "...", "machineId": "EQ-..." }`, 500 lettres au plus, `machineId` facultatif (« comment je répare ça ? »).
+- Sortie : `compris` (type, marque, panne), `nbCas`, `memePanne` (vrai : seulement la même panne), `pieces` (les 3 plus fréquentes), `exemples` (visites passées, avec les mots du collègue et la pièce qui a réglé la panne), `question` quand il manque quelque chose.
+- Aucun modèle n'écrit la réponse : chaque ligne est une visite passée. Sans machine reconnue, la réponse est une question.
+- Modèle : non · Statut : réel (O22)
 
 ### `POST /api/comptes-rendus`
 - Entrée, au choix, toujours avec `machineId` :
