@@ -118,10 +118,10 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Statut : réel (O03). Tests : `npm --prefix frontend run test:engine`.
 
 ### `POST /api/propositions`
-- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "transcription": "...", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
+- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "transcription": "..." }`
 - `fiche.machine.id` doit exister dans le jeu de données : type et marque sont lus là, pas dans la fiche.
-- `lecons`, `date`, `creneau`, `similaires` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
-- `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` : leçons tirées de corrections, telles que rendues par `POST /api/decisions`, 50 au plus. Seul leur champ `regle` est lu : le verdict est recalculé, celui du navigateur n'est jamais cru.
+- `lecons`, `date`, `creneau` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
+- `creneau` : sans lui, le planning n'est pas vérifié. `lecons` : leçons tirées de corrections, telles que rendues par `POST /api/decisions`, 50 au plus. Seul leur champ `regle` est lu : le verdict est recalculé, celui du navigateur n'est jamais cru.
 - `transcription`, facultatif, 2 000 caractères au plus : celle de `POST /api/appels`. **Envoie-la toujours.** Elle sert seulement à trouver les pannes semblables quand `fiche.symptome` est vide, ce qui arrive souvent quand le client parle avec des images.
 - Corps : 16 Ko au plus. 60 demandes par minute et par adresse. Erreurs : `trop_de_demandes` (429), `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
 - Sortie (exemple réel : machine EQ-242112, Frigonord, au 01.12.2026) :
@@ -448,3 +448,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.15 · O06 · Claude quand le Mac ne répond pas (`moteurDetail: "claude"`), `GET` et `POST /api/dossiers`, `GET /api/scene`, erreur `mac_occupe`, champ `macOccupe`, limites par adresse plus larges
 - v1.16 · O16 · `/api/comptes-rendus` : sortie facultative `refus` ; `GET /api/harness` : budget de Claude avec ses deux limites, Outlook cité en premier
 - v1.17 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`) ; `GET /api/moteur` : sortie facultative `voixMaxS`
+- v1.18 · O08 · `/api/propositions` : entrée `similaires` retirée. Personne ne s'en servait, et elle laissait une demande ajouter une pièce absente du catalogue

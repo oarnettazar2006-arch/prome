@@ -30,7 +30,7 @@ import { infosAt } from "./learning/history.ts";
 import { learnedSettings, lessonsFor } from "./learning/journal.ts";
 import { BASE } from "./learning/model.ts";
 import { rankParts } from "./parts.ts";
-import type { RankedPart, SimilarCase } from "./parts.ts";
+import type { RankedPart } from "./parts.ts";
 import { countReadable, similarBreakdowns } from "./similar/index.ts";
 import type { MacCase, SimilarQuestion } from "./similar/index.ts";
 import { measured, measuredAsync, plural } from "./steps.ts";
@@ -57,7 +57,6 @@ export interface CheckedRequest {
   creneau: string | null;
   /** The words of the whole call. Only read to find similar breakdowns, when the symptom is empty. */
   transcription?: string | null;
-  similar?: SimilarCase[];
   /** Rules drawn from corrections. Their verdict is computed again before use. */
   rules?: RegleLecon[];
 }
@@ -101,20 +100,7 @@ export function checkRequest(body: unknown): CheckedRequest {
   if (creneau !== null && !SLOT_RX.test(creneau))
     throw new RequestError("creneau_invalide", "Le créneau doit ressembler à 08:00-10:00.");
 
-  const rules = checkLessons(b.lecons);
-
-  let similar: SimilarCase[] | undefined;
-  if (b.similaires !== undefined) {
-    if (!Array.isArray(b.similaires) || b.similaires.length > 100)
-      throw new RequestError("entree_invalide", "Les cas proches doivent être une liste de 100 au plus.");
-    similar = b.similaires.map((s) => {
-      const o = s as Record<string, unknown>;
-      if (typeof o?.ref !== "string" || typeof o?.distance !== "number" || !Number.isFinite(o.distance))
-        throw new RequestError("entree_invalide", "Un cas proche doit avoir une référence et une distance.");
-      return { ref: o.ref.slice(0, 40), distance: o.distance };
-    });
-  }
-  return { fiche, date, creneau, transcription: str(b.transcription, "transcription", 2000), similar, rules };
+  return { fiche, date, creneau, transcription: str(b.transcription, "transcription", 2000), rules: checkLessons(b.lecons) };
 }
 
 function availability(
@@ -205,7 +191,6 @@ export function proposer(req: CheckedRequest, etapes: Etape[] = []): Proposition
         marque,
         symptome: fiche.symptome,
         before: date,
-        similar: req.similar,
         settings,
         infos:
           settings.infos.length > 0
