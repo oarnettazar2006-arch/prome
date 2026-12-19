@@ -107,6 +107,17 @@ Demandée par Amdy (A), acceptée par Oscar à 12h10 · Critère : valeur 30 · 
 - [x] Mêmes filtres que le conseillé, une carte par personne, jamais de taux ni de mot de réussite
 - [ ] Duo : plus tard. `etapes` : le type `Etape` n'est pas sur `main` (O03)
 
+### O12 · Compte rendu dicté · à faire · 14h00
+Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [ ] Une phrase du technicien devient un compte rendu, qu'il valide
+- [ ] La pièce retrouvée par la machine, la durée comprise, rien d'inventé
+
+### O13 · Essai complet de la scène · à faire · 15h00
+Bloquée par : O03, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
+- [x] Une commande joue toute la scène, en local ou en ligne : `npm --prefix frontend run scene -- --url <adresse>`
+- [x] Les tests du moteur tournent dans la CI
+- [ ] La scène passe en entier, avec le Mac puis sans lui
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · à faire · 12h15
