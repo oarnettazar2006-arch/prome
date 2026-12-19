@@ -5,5 +5,5 @@ import { checkFiche } from "@/lib/engine/propositions";
 
 export async function POST(request: Request) {
   await connection();
-  return answer(request, (body) => decide(checkDecision(body, checkFiche)));
+  return answer(request, { kind: "decisions", perMinute: 30 }, (body) => decide(checkDecision(body, checkFiche)));
 }
