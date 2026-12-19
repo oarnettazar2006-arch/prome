@@ -1,6 +1,6 @@
 # docs/ARCHITECTURE.md · schémas
 
-Tenu par la zone Moteur. v1 du 19.12 à 11h35 : **c'est la cible**. Chaque boîte est corrigée quand son code est fusionné. Les schémas finaux vont dans `README.md`.
+Tenu par la zone Moteur. Mis à jour le 19.12 à 13h05. Chaque boîte est corrigée quand son code est fusionné. Où se trouve chaque étape dans le code : [CODE.md](CODE.md). Les schémas finaux vont dans `README.md`.
 
 ## Schéma 1 · workflow IA du produit
 
@@ -45,7 +45,8 @@ flowchart TB
 | Reconnaître le client et la machine | | oui |
 | Gravité et raisons | | oui, règles visibles |
 | Pièces, stock, technicien | | oui, depuis l'historique |
-| Brief et compte rendu | oui, seulement à partir des faits fournis | |
+| Brief du technicien | | oui, phrases écrites par des règles à partir de l'historique |
+| Compte rendu dicté | oui, Ministral sur le Mac, puis chaque mot vérifié | oui, règles sans le Mac |
 | Test d'une leçon | | oui, historique rejoué |
 
 Les décisions importantes viennent donc de calculs qu'on peut expliquer.
@@ -56,13 +57,13 @@ Les décisions importantes viennent donc de calculs qu'on peut expliquer.
 | L'app Next.js décide, un petit service Python sur le Mac fait tourner les modèles (`mac/`) | Whisper et ChromaDB vivent en Python. Le service ne connaît ni les clients ni les règles | Deux copies de l'app à garder identiques |
 | Modèles locaux, aucune API payante pour l'appel | 0 € par appel, 3 s pour 18 s de voix | Transcription et fiche en ligne, payées à chaque appel |
 | Un moteur local et un secours, derrière la même fonction | Le jury peut tester même si le Mac est éteint | Un tunnel seul : l'app tombe avec le Mac |
-| ChromaDB et bge-m3 sur le Mac | 62 % de bonne pièce dans les 3, contre 60 % sans | Une base de vecteurs en ligne, à payer et à surveiller |
+| ChromaDB et bge-m3 sur le Mac | Retrouver des pannes passées dites avec d'autres mots. Pour choisir la pièce, aucun gain net mesuré une fois la leçon de la boucle apprise : on ne s'en sert pas pour cela | Une base de vecteurs en ligne, à payer et à surveiller |
 | `ministral-3` 3b | 10 machines sur 10 en 3 s | Le 8b : plus lent et moins juste sur nos 10 appels |
 | Données préparées une fois en petits fichiers | Réponse rapide en ligne, 47 Mo à ne pas relire | Lire les CSV à chaque appel |
-| Leçons gardées dans la session en ligne, dans un fichier sur le Mac | Pas de base de données à installer | Une base en ligne |
+| Corrections gardées par le navigateur, réexaminées par le serveur à chaque demande | Pas de base de données, et un visiteur ne change rien pour les autres | Une base en ligne |
 | Voix du brief lue par le téléphone | Gratuit et rapide | Une voix payante |
 
 ## Points à trancher par un essai
 - Modèles locaux : oui, 3,2 à 3,6 s pour 18 s de voix, par l'app (O03, 12h32).
 - Mode sans Internet : un navigateur n'ouvre le micro que sur une adresse sécurisée ou sur la machine elle-même. (O06)
-- Boucle : les leçons améliorent-elles vraiment les propositions ? (O07)
+- Boucle : oui. Sur les pannes de Paris de l'année 2, la pièce posée est dans les 3 propositions 71 fois sur 100, contre 57 sans la leçon que Prome a trouvée (O07).
