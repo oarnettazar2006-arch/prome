@@ -6,17 +6,18 @@ import { useLecons } from "@/lib/client";
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { cn } from "@/lib/utils";
 import { Chiffre } from "./Chiffre";
+import { en } from "./anglais";
 import { milliers } from "./depuis-api";
 import { notifier } from "./notifs";
 
 const VERDICT: Record<StatutLecon, { titre: string; mot: string; onglet: string }> = {
-  gardee: { titre: "Leçon gardée", mot: "text-keep-texte", onglet: "border-keep" },
-  regle_humaine: { titre: "Consigne humaine", mot: "text-keep-texte", onglet: "border-keep" },
-  rejetee: { titre: "Leçon rejetée", mot: "text-reject-texte", onglet: "border-reject" },
-  pas_assez_de_cas: { titre: "Pas assez de cas", mot: "text-edit-texte", onglet: "border-edit" },
+  gardee: { titre: "Lesson kept", mot: "text-keep-texte", onglet: "border-keep" },
+  regle_humaine: { titre: "Human instruction", mot: "text-keep-texte", onglet: "border-keep" },
+  rejetee: { titre: "Lesson rejected", mot: "text-reject-texte", onglet: "border-reject" },
+  pas_assez_de_cas: { titre: "Not enough cases", mot: "text-edit-texte", onglet: "border-edit" },
 };
 
-const pourcent = (taux: number) => `${Math.round(taux * 100)}\u00a0%`;
+const pourcent = (taux: number) => `${Math.round(taux * 100)}%`;
 
 /** The verdict of the engine on a correction, with its own figures. */
 function Verdict({ lecon }: { lecon: LeconJournal }) {
@@ -24,12 +25,12 @@ function Verdict({ lecon }: { lecon: LeconJournal }) {
   return (
     <div role="status" className={cn("entre flex flex-col gap-1 border-l-[3px] pl-4", v.onglet)}>
       <p className={cn("etiquette", v.mot)}>{v.titre}</p>
-      <p className="text-[16px] leading-snug font-medium">{lecon.texte}</p>
+      <p className="text-[16px] leading-snug font-medium">{en(lecon.texte)}</p>
       <p className="text-[14px] leading-snug text-secondaire">
         {lecon.avant !== null && lecon.apres !== null && lecon.nbCasTestes !== null
-          ? `${pourcent(lecon.avant)} sans la règle, ${pourcent(lecon.apres)} avec, sur ${milliers(lecon.nbCasTestes)} pannes passées. `
+          ? `${pourcent(lecon.avant)} without the rule, ${pourcent(lecon.apres)} with it, on ${milliers(lecon.nbCasTestes)} past breakdowns. `
           : null}
-        {lecon.motif}
+        {en(lecon.motif)}
       </p>
     </div>
   );
@@ -58,7 +59,7 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
     e.preventDefault();
     const raison = String(new FormData(e.currentTarget).get("raison") ?? "").trim();
     if (!corrige || raison === "") {
-      setErreur("Écris une raison en quelques mots. PROME en a besoin pour apprendre.");
+      setErreur("Write a reason in a few words. PROME needs it to learn.");
       return;
     }
     setEnCours(true);
@@ -76,20 +77,20 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
       notifier({
         id: `correction-${l.id}`,
         ton: l.statut === "gardee" ? "appris" : "a_tester",
-        titre: `${VERDICT[l.statut].titre} après ta correction`,
-        texte: l.texte,
-        detail: l.motif,
+        titre: `${VERDICT[l.statut].titre} after your correction`,
+        texte: en(l.texte),
+        detail: en(l.motif),
       });
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "La correction n'est pas partie. Réessaie.");
+      setErreur(cause instanceof Error ? cause.message : "The correction was not sent. Try again.");
     } finally {
       setEnCours(false);
     }
   }
 
   return (
-    <section aria-label="Pièces probables" className="flex flex-col gap-3">
-      <h3 className="text-[15px] font-semibold">Pièces probables, et où elles sont</h3>
+    <section aria-label="Likely parts" className="flex flex-col gap-3">
+      <h3 className="text-[15px] font-semibold">Likely parts, and where they are</h3>
       {lecon ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Chiffre
@@ -99,8 +100,8 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
             className="no-underline"
           />
           <p className="max-w-[34ch] flex-1 basis-60 text-[15px] leading-snug text-secondaire">
-            des pannes passées : la pièce posée était dans les 3 premières. C&apos;était{" "}
-            {PIECES_PROBABLES.sans} avant la leçon que PROME a trouvée seul.
+            of past breakdowns: the part fitted was in the top 3. It was{" "}
+            {PIECES_PROBABLES.sans} before the lesson PROME found on its own.
           </p>
         </div>
       ) : null}
@@ -114,19 +115,19 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
               {i + 1}
             </span>
             <span className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
-              <span className="text-[16px] leading-snug font-semibold">{piece.libelle}</span>
+              <span className="text-[16px] leading-snug font-semibold">{en(piece.libelle)}</span>
               <span className="text-[14px] leading-snug text-secondaire">
-                {piece.disponibilite.texte}
+                {en(piece.disponibilite.texte)}
                 {piece.camions.length > 0
-                  ? ` · dans le camion de ${piece.camions.map((c) => c.prenom).join(", ")}`
+                  ? ` · in the van of ${piece.camions.map((c) => c.prenom).join(", ")}`
                   : null}
               </span>
             </span>
             <span
-              title={`Source : ${piece.ref}, pannes passées de cette machine et de cette marque`}
+              title={`Source: ${piece.ref}, past breakdowns of this machine and this brand`}
               className="text-[14px] font-medium tabular-nums"
             >
-              {milliers(piece.casSemblables)} cas
+              {milliers(piece.casSemblables)} case{piece.casSemblables > 1 ? "s" : ""}
             </span>
             {i > 0 ? (
               <button
@@ -138,7 +139,7 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
                 aria-pressed={corrige === piece}
                 className="inline-flex min-h-11 items-center text-[14px] font-medium text-secondaire underline decoration-1 underline-offset-4 hover:text-texte"
               >
-                C&apos;est celle-ci
+                It is this one
               </button>
             ) : null}
           </li>
@@ -148,7 +149,7 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
       {corrige ? (
         <form onSubmit={envoyer} className="entre flex flex-col gap-2 border-l-[3px] border-edit pl-4">
           <label htmlFor={champId} className="text-[16px] font-semibold">
-            Pourquoi {corrige.libelle} d&apos;abord ?
+            Why {en(corrige.libelle)} first?
           </label>
           <input
             id={champId}
@@ -156,7 +157,7 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
             name="raison"
             autoFocus
             maxLength={200}
-            placeholder="Elle fait du bruit avant de s'arrêter"
+            placeholder="It makes a noise before it stops"
             aria-invalid={erreur !== null}
             className="min-h-12 w-full rounded-lg border border-input bg-transparent px-3 text-[16px]"
           />
@@ -166,14 +167,14 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
               disabled={enCours}
               className="inline-flex min-h-12 items-center rounded-xl bg-ink px-5 text-[16px] font-semibold text-frost transition-transform duration-150 active:scale-[0.97] disabled:opacity-50"
             >
-              {enCours ? "PROME teste" : "Tester sur l'historique"}
+              {enCours ? "PROME is testing" : "Test on the history"}
             </button>
             <button
               type="button"
               onClick={() => setCorrige(null)}
               className="inline-flex min-h-12 items-center px-3 text-[16px] font-semibold text-secondaire underline decoration-1 underline-offset-[6px]"
             >
-              Annuler
+              Cancel
             </button>
           </div>
         </form>

@@ -20,7 +20,7 @@ export function Chiffre({ valeur, source, cle = false, className }: Props) {
     <span className="inline-flex flex-col items-start gap-1">
       <button
         type="button"
-        title={`Source : ${source}`}
+        title={`Source: ${source}`}
         aria-expanded={ouvert}
         aria-controls={id}
         onClick={() => setOuvert((o) => !o)}
@@ -34,7 +34,7 @@ export function Chiffre({ valeur, source, cle = false, className }: Props) {
       </button>
       {ouvert ? (
         <span id={id} className="font-mono text-[13px] text-secondaire">
-          Source : {source}
+          Source: {source}
         </span>
       ) : null}
     </span>

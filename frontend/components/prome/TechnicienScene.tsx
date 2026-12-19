@@ -13,6 +13,7 @@ import {
   QUESTIONS,
   TOUT_LE_MATERIEL,
   brief,
+  parGroupe,
   propositions,
   vibrer,
 } from "./TechnicienDonnees";
@@ -54,14 +55,14 @@ export function TechnicienScene({ machine, date, ecran: impose, onEcran, fige = 
   if (machine !== brief.machine.id || date !== propositions.date) {
     return (
       <div className="flex flex-1 flex-col gap-5 px-5 py-6">
-        <p className="etiquette text-secondaire">Jour demandé : {jourFr(date)}</p>
+        <p className="etiquette text-secondaire">Day asked: {jourFr(date)}</p>
         <h1 className="titre text-[34px]">Machine {machine}</h1>
         <Vide
-          titre="Pas d'exemple pour cette machine ce jour-là"
-          detail={`L'écran d'exemple connaît seulement la machine ${brief.machine.id} au ${jourFr(propositions.date)}. Il lira toutes les machines quand il appellera le moteur.`}
+          titre="No example for this machine that day"
+          detail={`The example screen only knows machine ${brief.machine.id} on ${jourFr(propositions.date)}. It will read every machine once it calls the engine.`}
         />
         <Link href={LIEN_TECHNICIEN} className={ACTION_DISCRETE}>
-          Ouvrir la machine d&apos;exemple
+          Open the example machine
         </Link>
       </div>
     );
@@ -78,30 +79,37 @@ export function TechnicienScene({ machine, date, ecran: impose, onEcran, fige = 
       <div key="envoye" className={`${entree}flex flex-1 flex-col gap-4 px-5 pt-8 pb-8`}>
         <Embleme mouvement={fige ? undefined : "enroule"} className="text-[64px]" />
         <h1 role="status" className="titre mt-1 text-[44px]">
-          Rapport validé.
+          Report approved.
         </h1>
         <ul className="flex flex-col border-t border-trait">
           {QUESTIONS.map((q) => (
             <li key={q.titre} className="flex flex-col gap-0.5 border-b border-trait py-2.5">
               <span className="etiquette text-keep-texte">
-                {q.materiel ? "Matériel utilisé, noté dans le rapport" : q.court}
+                {q.materiel ? "Material used, noted in the report" : q.court}
               </span>
               {q.materiel ? (
-                <ul className="flex flex-col gap-1 pt-0.5">
-                  {utilise.length === 0 ? (
-                    <li className="text-[15px] text-secondaire">Aucun matériel coché</li>
-                  ) : (
-                    utilise.map((m) => (
-                      <li key={m.id} className="flex min-w-0 items-center gap-2.5 text-[15px] leading-snug">
-                        <Picto id={m.picto} className="shrink-0 text-[20px] text-keep-texte" />
-                        <span className="truncate">{m.nom}</span>
-                        <span className="etiquette shrink-0 text-secondaire">
-                          {m.prevu ? "prévu" : "en plus"}
+                utilise.length === 0 ? (
+                  <p className="text-[15px] text-secondaire">No material ticked</p>
+                ) : (
+                  <ul className="flex flex-col gap-1 pt-0.5">
+                    {parGroupe(utilise, (m) => m.groupe).map((g) => (
+                      <li key={g.id} className="flex min-w-0 items-start gap-2.5">
+                        <Picto id={g.picto} className="mt-px shrink-0 text-[22px] text-keep-texte" />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="etiquette text-secondaire">{g.nom}</span>
+                          {g.items.map((m) => (
+                            <span key={m.id} className="flex min-w-0 items-baseline gap-2 text-[15px] leading-snug">
+                              <span className="truncate">{m.nom}</span>
+                              <span className="etiquette shrink-0 text-secondaire">
+                                {m.prevu ? "planned" : "on top"}
+                              </span>
+                            </span>
+                          ))}
                         </span>
                       </li>
-                    ))
-                  )}
-                </ul>
+                    ))}
+                  </ul>
+                )
               ) : (
                 <span className="line-clamp-2 text-[15px] leading-snug">{q.prises.join(" ")}</span>
               )}
@@ -109,7 +117,7 @@ export function TechnicienScene({ machine, date, ecran: impose, onEcran, fige = 
           ))}
         </ul>
         <p className="max-w-[32ch] text-[15px] leading-normal text-secondaire">
-          Écran d&apos;exemple : rien n&apos;est parti chez Brévane.
+          Example screen: nothing was sent to Brévane.
         </p>
         <button
           type="button"
@@ -119,7 +127,7 @@ export function TechnicienScene({ machine, date, ecran: impose, onEcran, fige = 
           }}
           className={`${ACTION_DISCRETE} mt-auto self-start`}
         >
-          Revoir la machine
+          See the machine again
         </button>
       </div>
     );

@@ -8,11 +8,11 @@ import { Cheminement } from "@/components/prome/Cheminement";
 import { BILAN_DIRECTION, PAS_DIRECTION } from "@/components/prome/cheminement-donnees";
 import { Chiffre } from "@/components/prome/Chiffre";
 import { DecisionCard } from "@/components/prome/DecisionCard";
-import { jourFr, milliers } from "@/components/prome/depuis-api";
+import { enD } from "@/components/prome/anglais-direction";
 import { CHIFFRES_DIRECTION, DECISION_DIRECTION } from "@/components/prome/DirectionDonnees";
 import { DirectionIndicateurs } from "@/components/prome/DirectionIndicateurs";
 import { Picto, type PictoId } from "@/components/prome/Embleme";
-import { Pertes } from "@/components/prome/Pertes";
+import { euros, Pertes, sourcePertes } from "@/components/prome/Pertes";
 import type { PertesResponse } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +56,7 @@ function Panneau({ picto, titre, resume, corps, ouvert, replie, basculer }: Pann
         <Picto id={picto} className="text-[20px]" />
         <span className="titre text-[19px]">{titre}</span>
         <span className="ml-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-secondaire group-hover:text-texte">
-          {ouvert ? "Réduire" : "Agrandir"}
+          {ouvert ? "Collapse" : "Expand"}
           <ChevronDown
             aria-hidden
             className={cn("size-4 transition-transform duration-300", ouvert && "rotate-180")}
@@ -109,26 +109,25 @@ function ResumePertes() {
   }, []);
 
   if (etat.statut === "charge") {
-    return <span className="text-[14px] text-secondaire">PROME relit une année de factures.</span>;
+    return <span className="text-[14px] text-secondaire">PROME is reading one year of invoices.</span>;
   }
   if (etat.statut === "erreur") {
     return (
       <span className="text-[14px] text-secondaire">
-        Le moteur n&apos;a pas répondu. Agrandis le panneau pour relancer le calcul.
+        The engine did not answer. Expand the panel to run the calculation again.
       </span>
     );
   }
   const { total, avertissement, periode } = etat.reponse;
-  const source = `fichiers de Brévane, du ${jourFr(periode.debut)} au ${jourFr(periode.fin)} (GET /api/pertes)`;
   return (
     <span className="flex flex-col gap-1" style={{ "--taille-chiffre": "36px" } as CSSProperties}>
       <span className="flex flex-wrap items-baseline gap-x-3">
-        <span className="chiffre-cle" title={`Source : ${source}`}>
-          {`${milliers(Math.round(total.montant))}\u00a0€`}
+        <span className="chiffre-cle" title={`Source: ${sourcePertes(periode)}`}>
+          {euros(total.montant)}
         </span>
-        <span className="text-[14px] font-medium">pertes constatées, pas ce que PROME rapporte</span>
+        <span className="text-[14px] font-medium">· losses found, not what PROME brings in</span>
       </span>
-      <span className="text-[12.5px] leading-snug text-secondaire">{avertissement}</span>
+      <span className="text-[12.5px] leading-snug text-secondaire">{enD(avertissement)}</span>
     </span>
   );
 }
@@ -147,11 +146,11 @@ export function DirectionPanneaux() {
     {
       id: "constat",
       picto: "stock",
-      titre: "Le constat",
+      titre: "The facts",
       resume: (
         <span className="flex flex-col gap-1" style={{ "--taille-chiffre": "40px" } as CSSProperties}>
           <span className="flex flex-wrap items-baseline gap-x-3">
-            <span className="chiffre-cle" title={`Source : ${MESURE.source}`}>
+            <span className="chiffre-cle" title={`Source: ${MESURE.source}`}>
               {MESURE.valeur}
             </span>
             <span className="etiquette text-secondaire">{MESURE.nature}</span>
@@ -190,11 +189,11 @@ export function DirectionPanneaux() {
     {
       id: "pourquoi",
       picto: "direction",
-      titre: "Pourquoi",
+      titre: "Why",
       resume: (
         <span className="flex flex-col gap-1.5">
           <span className="etiquette text-secondaire [@media(max-height:780px)]:hidden">
-            {PAS_DIRECTION.length} étapes
+            {PAS_DIRECTION.length} steps
           </span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-snug font-medium">
             {PAS_DIRECTION.map((p, i) => (
@@ -211,7 +210,7 @@ export function DirectionPanneaux() {
     {
       id: "pertes",
       picto: "contrat",
-      titre: "Où part l'argent",
+      titre: "Where the money goes",
       resume: <ResumePertes />,
       // The panel already carries the title: the block's own heading stays for screen readers only.
       corps: <Pertes className="[&>div:first-child]:sr-only" />,
@@ -219,12 +218,12 @@ export function DirectionPanneaux() {
     {
       id: "fait",
       picto: "journal",
-      titre: "Ce qu'il a appris",
+      titre: "What PROME learned",
       resume: (
         <span className="flex flex-col gap-1">
-          <span className="etiquette text-secondaire">Calculé en direct par le moteur</span>
+          <span className="etiquette text-secondaire">Calculated live by the engine</span>
           <span className="text-[15px] leading-snug font-medium">
-            Ce qu&apos;il a relu, essayé et gardé seul, et sa courbe d&apos;apprentissage.
+            What it reread, tried and kept on its own, and its learning curve.
           </span>
         </span>
       ),
@@ -242,7 +241,7 @@ export function DirectionPanneaux() {
             : "md:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]",
         )}
       >
-        <section aria-label="La décision" className="min-h-0 overflow-y-auto px-5 py-6 md:px-10 md:py-8">
+        <section aria-label="The decision"className="min-h-0 overflow-y-auto px-5 py-6 md:px-10 md:py-8">
           <DecisionCard decision={DECISION_DIRECTION} />
         </section>
         <div className="flex min-h-0 flex-col border-t border-trait bg-papier md:overflow-y-auto md:border-t-0 md:border-l">

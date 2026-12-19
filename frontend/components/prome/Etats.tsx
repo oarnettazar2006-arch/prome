@@ -36,7 +36,7 @@ export function Vide({ titre, detail }: { titre: string; detail?: string }) {
 }
 
 /** PROME is reading or listening: the only place the emblem turns. */
-export function Attente({ titre = "PROME travaille", detail }: { titre?: string; detail?: string }) {
+export function Attente({ titre = "PROME is working", detail }: { titre?: string; detail?: string }) {
   return (
     <div role="status" className="flex items-center gap-4 text-texte">
       <Embleme mouvement="vivant" className="text-[44px]" />
@@ -50,7 +50,7 @@ export function Attente({ titre = "PROME travaille", detail }: { titre?: string;
 
 /** What went wrong, then how to fix it. */
 export function Erreur({
-  titre = "Ça n'a pas marché",
+  titre = "That did not work",
   detail,
   onReessayer,
 }: {
@@ -68,7 +68,7 @@ export function Erreur({
           onClick={onReessayer}
           className="inline-flex min-h-11 items-center rounded-xl border-[1.5px] border-texte px-4 text-[16px] font-semibold transition-transform duration-150 active:scale-[0.97]"
         >
-          Réessayer
+          Try again
         </button>
       ) : null}
     </Cadre>
@@ -79,13 +79,13 @@ export function Erreur({
 export function PromeNeSaitPas({ champ, question }: { champ: string; question: string }) {
   return (
     <Cadre role="status" className="border-edit">
-      <p className="texte font-semibold">PROME ne sait pas</p>
+      <p className="texte font-semibold">PROME does not know</p>
       <p className="texte">
-        <span className="text-secondaire">Case laissée vide : </span>
+        <span className="text-secondaire">Field left empty: </span>
         <span className="font-mono">{champ}</span>
       </p>
       <p className="texte">
-        <span className="text-secondaire">Question à poser : </span>« {question} »
+        <span className="text-secondaire">Question to ask: </span>“{question}”
       </p>
     </Cadre>
   );

@@ -1,4 +1,4 @@
-import { Suspense, type CSSProperties } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { ChevronDown } from "lucide-react";
@@ -7,6 +7,9 @@ import { Coquille } from "@/components/prome/Coquille";
 import { Attente, Erreur } from "@/components/prome/Etats";
 import { RefaireExamen } from "@/components/prome/RefaireExamen";
 import { Tete } from "@/components/prome/Tete";
+import { CapotSchema, type EtapeCapot } from "@/components/prome/CapotSchema";
+import { capotEn } from "@/components/prome/CapotTextes";
+import styles from "@/components/prome/Capot.module.css";
 import { milliers } from "@/components/prome/depuis-api";
 import type {
   ControleHarness,
@@ -19,71 +22,94 @@ import type {
 import { harness } from "@/lib/harness/index";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "PROME · Sous le capot" };
+export const metadata: Metadata = { title: "PROME · Under the hood" };
 
-/** The engine writes "Prome", the screens write "PROME". */
-function prome(texte: string): string {
-  return texte.replace(/\bProme\b/g, "PROME");
-}
+/** The AI models among the tools: they get their own step. */
+const IA = new Set(["modeles-locaux", "claude"]);
 
 /** The gap of a failed case names the results by their code: show the words instead. */
 const RESULTATS: Record<string, string> = {
-  resolu: "résolu",
-  piece_a_commander: "pièce à commander",
-  non_resolu: "non résolu",
-  devis_a_faire: "devis à faire",
+  resolu: "solved",
+  piece_a_commander: "part to order",
+  non_resolu: "not solved",
+  devis_a_faire: "quote to make",
 };
 
 function ecartLisible(ecart: string): string {
-  return prome(ecart).replace(/\b[a-z]+(?:_[a-z]+)*\b/g, (mot) => RESULTATS[mot] ?? mot);
+  return capotEn(ecart).replace(/\b[a-z]+(?:_[a-z]+)*\b/g, (mot) => RESULTATS[mot] ?? mot);
 }
 
-function Titre({ id, titre, detail }: { id: string; titre: string; detail: string }) {
+/** One line that unfolds: a short label closed, the explanation open. One open per group. */
+function Ligne({
+  groupe,
+  titre,
+  fin,
+  children,
+}: {
+  groupe: string;
+  titre: string;
+  fin?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-2">
-      <h2 id={id} className="titre text-[34px]">
-        {titre}
-      </h2>
-      <p className="max-w-[68ch] text-[17px] leading-normal text-secondaire">{detail}</p>
-    </div>
+    <li className="flex items-start gap-3 border-t border-trait">
+      <details name={groupe} className={cn(styles.ligne, "group min-w-0 flex-1")}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[15px] leading-snug font-medium [&::-webkit-details-marker]:hidden">
+          {titre}
+          <ChevronDown
+            aria-hidden
+            className="size-4 shrink-0 text-secondaire transition-transform duration-300 group-open:rotate-180"
+          />
+        </summary>
+        <div className="flex flex-col gap-1 pb-3 text-[14px] leading-normal text-secondaire">
+          {children}
+        </div>
+      </details>
+      {fin ? <div className="shrink-0 py-2.5">{fin}</div> : null}
+    </li>
   );
+}
+
+/** The short sentence that opens a panel. */
+function Chapeau({ children }: { children: ReactNode }) {
+  return <p className="max-w-[72ch] text-[16px] leading-normal">{children}</p>;
 }
 
 /** The three figures of the exam, read from the answer of the engine. */
 function Chiffres({ examen }: { examen: ExamenHarness }) {
-  const source = `${examen.cas} appels et dictées écrits à la main avec leur réponse attendue, mesuré par l'app (GET /api/harness)`;
+  const source = `${examen.cas} calls and dictations written by hand with their expected answer, measured by the app (GET /api/harness)`;
   const chiffres = [
     {
-      valeur: `${examen.justes} sur ${examen.cas}`,
-      texte: "appels et dictées traités comme attendu.",
-      detail: `Refait en ${examen.dureeMs} ms`,
+      valeur: `${examen.justes} of ${examen.cas}`,
+      texte: "calls and dictations handled as expected.",
+      detail: `Run again in ${examen.dureeMs} ms`,
     },
     {
       valeur: String(examen.mauvaisClients),
-      texte: `${examen.mauvaisClients > 1 ? "erreurs" : "erreur"} de client pendant l'examen.`,
-      detail: "Dans le doute, il pose une question",
+      texte: `customer ${examen.mauvaisClients > 1 ? "errors" : "error"} during the exam.`,
+      detail: "When in doubt, it asks a question",
     },
     {
       valeur: String(examen.piecesInventees),
-      texte: `${examen.piecesInventees > 1 ? "pièces inventées" : "pièce inventée"} pendant l'examen.`,
-      detail: "Une pièce vient du catalogue",
+      texte: `made-up ${examen.piecesInventees > 1 ? "parts" : "part"} during the exam.`,
+      detail: "A part comes from the catalogue",
     },
   ];
   return (
     <ul
       className="grid border-b border-trait md:grid-cols-3"
-      style={{ "--taille-chiffre": "64px" } as CSSProperties}
+      style={{ "--taille-chiffre": "56px" } as CSSProperties}
     >
       {chiffres.map((c) => (
         <li
           key={c.detail}
-          className="flex flex-col gap-1 border-t border-trait px-5 py-6 first:border-t-0 md:border-t-0 md:border-l md:px-8 md:first:border-l-0"
+          className="flex flex-col gap-1 border-t border-trait px-5 py-4 first:border-t-0 md:border-t-0 md:border-l md:px-8 md:first:border-l-0"
         >
           <div className="flex flex-wrap items-baseline gap-x-3">
             <Chiffre cle valeur={c.valeur} source={source} className="no-underline" />
-            <span className="etiquette text-texte">Mesuré</span>
+            <span className="etiquette text-texte">Measured</span>
           </div>
-          <p className="max-w-[26ch] text-[17px] leading-snug font-medium">{c.texte}</p>
+          <p className="max-w-[30ch] text-[16px] leading-snug font-medium">{c.texte}</p>
           <p className="etiquette text-secondaire">{c.detail}</p>
         </li>
       ))}
@@ -91,22 +117,140 @@ function Chiffres({ examen }: { examen: ExamenHarness }) {
   );
 }
 
+function Lit({ outils }: { outils: OutilHarness[] }) {
+  const branches = outils.filter((o) => o.etat === "branche" && !IA.has(o.id));
+  const prevus = outils.filter((o) => o.etat === "prevu");
+  const ligne = (o: OutilHarness, groupe: string) => (
+    <Ligne
+      key={o.id}
+      groupe={groupe}
+      titre={capotEn(o.nom)}
+      fin={
+        o.etat === "prevu" ? (
+          <span className="etiquette text-secondaire">Planned</span>
+        ) : o.lignes === null ? null : (
+          <Chiffre
+            valeur={`${milliers(o.lignes)} rows`}
+            source="counted by the app when the page opens"
+            className="text-[14px]"
+          />
+        )
+      }
+    >
+      <p className="text-texte">{capotEn(o.usage)}</p>
+      <p>{capotEn(o.systeme)}</p>
+    </Ligne>
+  );
+  return (
+    <div className="flex flex-col gap-6">
+      <Chapeau>
+        Today, PROME reads exported files. These are not live connections. It writes into no tool.
+      </Chapeau>
+      <div className="flex flex-col gap-2">
+        <h3 className="etiquette border-l-[3px] border-keep pl-3">Used today</h3>
+        <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-4">
+          {branches.map((o) => ligne(o, "capot-lit"))}
+        </ul>
+      </div>
+      {prevus.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <h3 className="etiquette border-l-[3px] border-trait pl-3 text-secondaire">
+            Planned, not connected yet
+          </h3>
+          <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-4">
+            {prevus.map((o) => ligne(o, "capot-prevu"))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Propose({ outils, controles }: { outils: OutilHarness[]; controles: number }) {
+  const ia = outils.filter((o) => IA.has(o.id));
+  return (
+    <div className="flex flex-col gap-6">
+      <Chapeau>
+        The AI model proposes. {controles} checks written in the code set aside what does not hold.
+      </Chapeau>
+      <ul className="grid gap-x-10 gap-y-5 lg:grid-cols-2">
+        {ia.map((o) => (
+          <li key={o.id} className="flex flex-col gap-1 border-l-[3px] border-texte pl-4">
+            <p className="text-[17px] leading-snug font-semibold">{capotEn(o.nom)}</p>
+            <p className="etiquette text-secondaire">{capotEn(o.systeme)}</p>
+            <p className="text-[15px] leading-normal">{capotEn(o.usage)}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Controles({ controles }: { controles: ControleHarness[] }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Chapeau>
+        {controles.length} checks written in the code. The AI model proposes, they set aside what
+        does not hold. Tap a check to see what it stops.
+      </Chapeau>
+      <ul className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
+        {controles.map((c) => (
+          <Ligne key={c.id} groupe="capot-controles" titre={capotEn(c.nom)}>
+            <p>Stops: {capotEn(c.empeche).replace(/^./, (l) => l.toLowerCase())}</p>
+          </Ligne>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const NIVEAUX: { niveau: NiveauDroit; titre: string; onglet: string }[] = [
+  { niveau: "seul", titre: "PROME does it alone", onglet: "border-keep" },
+  { niveau: "humain", titre: "A person decides", onglet: "border-vermilion" },
+  { niveau: "jamais", titre: "Never", onglet: "border-texte" },
+];
+
+function Droits({ droits }: { droits: DroitHarness[] }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Chapeau>
+        PROME proposes, a person decides. Each engine route asks for its right before acting. Tap a
+        line to read the reason.
+      </Chapeau>
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
+        {NIVEAUX.map(({ niveau, titre, onglet }) => (
+          <div key={niveau} className="flex flex-col gap-2">
+            <h3 className={cn("titre border-l-[3px] py-0.5 pl-3 text-[22px]", onglet)}>{titre}</h3>
+            <ul className="flex flex-col">
+              {droits
+                .filter((d) => d.niveau === niveau)
+                .map((d) => (
+                  <Ligne key={d.action} groupe="capot-droits" titre={capotEn(d.action)}>
+                    <p>{capotEn(d.raison)}</p>
+                  </Ligne>
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** One stroke per case, like the flutes of the glass. The failed ones stay visible, in vermilion. */
-function Examen({ examen }: { examen: ExamenHarness }) {
-  const heure = new Date(examen.faitLe).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" });
+function Examen({ examen, heure }: { examen: ExamenHarness; heure: string }) {
   const colonnes = examen.familles.map((f) => `minmax(0, ${f.cas}fr)`).join(" ");
   const echecs = examen.echecs ?? [];
   const avant = examen.familles.map((_, i) =>
     examen.familles.slice(0, i).reduce((total, f) => total + f.cas, 0),
   );
   return (
-    <section aria-labelledby="titre-examen" className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <Titre
-          id="titre-examen"
-          titre="Il repasse son examen à chaque ouverture"
-          detail={`${examen.cas} appels et dictées écrits à la main, pièges compris. Un trait par cas. Un cas raté passe en rouge. Dernier passage à ${heure}.`}
-        />
+        <Chapeau>
+          It sits its exam again at every opening: {examen.cas} calls and dictations written by
+          hand, traps included. One stroke per case. A failed case turns red. Last run at {heure}.
+        </Chapeau>
         <RefaireExamen />
       </div>
 
@@ -120,8 +264,10 @@ function Examen({ examen }: { examen: ExamenHarness }) {
             key={f.nom}
             className="grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-x-3 lg:flex lg:flex-col lg:items-stretch lg:gap-2"
           >
-            <span className="text-[15px] leading-tight lg:order-2 lg:text-[14px]">{f.nom}</span>
-            <span aria-hidden className="flex h-7 gap-[5px] lg:order-1 lg:h-20 lg:justify-between">
+            <span className="text-[14px] leading-tight lg:order-2 lg:text-[13px]">
+              {capotEn(f.nom)}
+            </span>
+            <span aria-hidden className="flex h-6 gap-[5px] lg:order-1 lg:h-14 lg:justify-between">
               {Array.from({ length: f.cas }, (_, n) => (
                 <span
                   key={n}
@@ -145,168 +291,39 @@ function Examen({ examen }: { examen: ExamenHarness }) {
         ))}
       </ul>
 
-      {echecs.length > 0 ? (
-        <div className="flex flex-col gap-4">
-          <h3 className="etiquette text-vermilion-texte">Ce qu&apos;il rate encore</h3>
-          <ul className="grid gap-x-10 gap-y-5 lg:grid-cols-3">
-            {echecs.map((e) => (
-              <li key={e.id} className="flex flex-col gap-1 border-l-[3px] border-vermilion pl-4">
-                <p className="text-[17px] leading-snug font-medium">« {e.dit} »</p>
-                <p className="text-[15px] leading-normal text-secondaire">{ecartLisible(e.ecart)}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        // A clean sheet says why it is not a blind measure (PR 33: 57 of 60, PR 34: the three faults fixed).
-        <div className="flex max-w-[68ch] flex-col gap-1 border-l-[3px] border-keep pl-4">
-          <p className="text-[17px] leading-snug font-medium">
-            Cet examen a trouvé trois défauts le 19 décembre. Ils sont corrigés.
-          </p>
-          <p className="text-[15px] leading-normal text-secondaire">
-            Le résultat n&apos;est donc plus une mesure à l&apos;aveugle. Une tournure jamais vue
-            peut encore lui échapper.
-          </p>
-        </div>
-      )}
-
-      <p className="max-w-[68ch] text-[15px] leading-normal text-secondaire">
-        Cet examen juge les règles et les contrôles de PROME. Il n&apos;appelle aucun modèle
-        d&apos;IA.
-      </p>
-    </section>
-  );
-}
-
-const NIVEAUX: { niveau: NiveauDroit; titre: string; onglet: string }[] = [
-  { niveau: "seul", titre: "PROME le fait seul", onglet: "border-keep" },
-  { niveau: "humain", titre: "Une personne décide", onglet: "border-vermilion" },
-  { niveau: "jamais", titre: "Jamais", onglet: "border-texte" },
-];
-
-function Droits({ droits }: { droits: DroitHarness[] }) {
-  return (
-    <section aria-labelledby="titre-droits" className="flex flex-col gap-8">
-      <Titre
-        id="titre-droits"
-        titre="Il propose, une personne décide"
-        detail="Chaque route du moteur demande son droit avant d'agir. Touche une ligne pour lire la raison."
-      />
-      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-3">
-        {NIVEAUX.map(({ niveau, titre, onglet }) => (
-          <div key={niveau} className="flex flex-col gap-3">
-            <h3 className={cn("titre border-l-[3px] py-1 pl-4 text-[24px]", onglet)}>{titre}</h3>
-            <ul className="flex flex-col">
-              {droits
-                .filter((d) => d.niveau === niveau)
-                .map((d) => (
-                  <li key={d.action} className="border-t border-trait first:border-t-0">
-                    <details className="group">
-                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[16px] leading-snug [&::-webkit-details-marker]:hidden">
-                        {prome(d.action)}
-                        <ChevronDown
-                          aria-hidden
-                          className="size-4 shrink-0 text-secondaire transition-transform duration-300 group-open:rotate-180"
-                        />
-                      </summary>
-                      <p className="pb-3 text-[15px] leading-normal text-secondaire">
-                        {prome(d.raison)}
-                      </p>
-                    </details>
-                  </li>
-                ))}
+      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
+        {echecs.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <h3 className="etiquette text-vermilion-texte">What it still misses</h3>
+            <ul className="flex flex-col gap-3">
+              {echecs.map((e) => (
+                <li key={e.id} className="flex flex-col gap-1 border-l-[3px] border-vermilion pl-4">
+                  {/* The words of the case stay as written: the engine reads French. */}
+                  <p className="text-[16px] leading-snug font-medium" lang="fr">
+                    « {e.dit} »
+                  </p>
+                  <p className="text-[14px] leading-normal text-secondaire">{ecartLisible(e.ecart)}</p>
+                </li>
+              ))}
             </ul>
           </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Controles({ controles }: { controles: ControleHarness[] }) {
-  return (
-    <section aria-labelledby="titre-controles" className="flex flex-col gap-8">
-      <Titre
-        id="titre-controles"
-        titre="Ce qui l'arrête"
-        detail={`${controles.length} contrôles écrits dans le code. Le modèle d'IA propose, ils écartent ce qui ne tient pas.`}
-      />
-      <ul className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-        {controles.map((c) => (
-          <li key={c.id} className="flex flex-col gap-1 border-t border-trait pt-3">
-            <p className="text-[17px] leading-snug font-semibold">{prome(c.nom)}</p>
-            <p className="text-[15px] leading-normal text-secondaire">
-              Empêche : {prome(c.empeche).replace(/^./, (l) => l.toLowerCase())}
+        ) : (
+          // A clean sheet says why it is not a blind measure (PR 33: 57 of 60, PR 34: the three faults fixed).
+          <div className="flex flex-col gap-1 border-l-[3px] border-keep pl-4">
+            <p className="text-[16px] leading-snug font-medium">
+              This exam found three faults on 19 Dec. They are fixed.
             </p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Outil({ outil }: { outil: OutilHarness }) {
-  const prevu = outil.etat === "prevu";
-  return (
-    <li
-      className={cn(
-        "grid gap-x-8 gap-y-1 border-t border-trait py-4 first:border-t-0 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)_13rem] lg:items-baseline",
-        prevu && "text-secondaire",
-      )}
-    >
-      <div className="flex flex-col gap-0.5">
-        <p className={cn("text-[17px] leading-snug", prevu ? "font-medium" : "font-semibold")}>
-          {outil.nom}
-        </p>
-        <p className="text-[14px] leading-normal text-secondaire">{prome(outil.systeme)}</p>
-      </div>
-      <p className="text-[15px] leading-normal">{prome(outil.usage)}</p>
-      <div className="lg:text-right">
-        {prevu ? (
-          <span className="etiquette">Prévu</span>
-        ) : outil.lignes === null ? null : (
-          <Chiffre
-            valeur={`${milliers(outil.lignes)} lignes`}
-            source="compté par l'app à l'ouverture de la page"
-            className="text-[14px]"
-          />
+            <p className="text-[14px] leading-normal text-secondaire">
+              So the result is no longer a blind measure. A phrasing never seen can still slip
+              past it.
+            </p>
+          </div>
         )}
+        <p className="self-end text-[14px] leading-normal text-secondaire">
+          This exam judges the rules and checks of PROME. It calls no AI model.
+        </p>
       </div>
-    </li>
-  );
-}
-
-function Outils({ outils }: { outils: OutilHarness[] }) {
-  const branches = outils.filter((o) => o.etat === "branche");
-  const prevus = outils.filter((o) => o.etat === "prevu");
-  return (
-    <section aria-labelledby="titre-outils" className="flex flex-col gap-8">
-      <Titre
-        id="titre-outils"
-        titre="Ce qu'il lit"
-        detail="Aujourd'hui, PROME lit des fichiers exportés. Ce ne sont pas des connexions en direct. Il n'écrit dans aucun outil."
-      />
-      <div className="flex flex-col gap-2">
-        <h3 className="etiquette border-l-[3px] border-keep pl-4">Utilisés aujourd&apos;hui</h3>
-        <ul className="flex flex-col">
-          {branches.map((o) => (
-            <Outil key={o.id} outil={o} />
-          ))}
-        </ul>
-      </div>
-      {prevus.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <h3 className="etiquette border-l-[3px] border-trait pl-4 text-secondaire">
-            Prévus, pas encore branchés
-          </h3>
-          <ul className="flex flex-col">
-            {prevus.map((o) => (
-              <Outil key={o.id} outil={o} />
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -322,40 +339,87 @@ async function Capot() {
   if (reponse === null) {
     return (
       <div className="px-5 py-10 md:px-8">
-        <Erreur detail="L'examen n'a pas pu être refait. Recharge la page pour le relancer." />
+        <Erreur
+          titre="It did not work"
+          detail="The exam could not run again. Reload the page to start it again."
+        />
       </div>
     );
   }
+  const { outils, droits, controles, examen } = reponse;
+  const heure = new Date(examen.faitLe).toLocaleTimeString("en-GB", { timeZone: "Europe/Paris" });
+  const fichiers = outils.filter((o) => o.etat === "branche" && !IA.has(o.id)).length;
+  const prevus = outils.filter((o) => o.etat === "prevu").length;
+  const humain = droits.filter((d) => d.niveau === "humain").length;
+  const jamais = droits.filter((d) => d.niveau === "jamais").length;
+  const etapes: EtapeCapot[] = [
+    {
+      id: "lit",
+      picto: "historique",
+      mot: "It reads",
+      compte: `${fichiers} exported files, ${prevus} planned`,
+      panneau: <Lit outils={outils} />,
+    },
+    {
+      id: "propose",
+      picto: "onde",
+      mot: "AI proposes",
+      compte: "Local first, Claude as backup",
+      panneau: <Propose outils={outils} controles={controles.length} />,
+    },
+    {
+      id: "controles",
+      picto: "alerte",
+      mot: "Checks stop it",
+      compte: `${controles.length} checks in the code`,
+      panneau: <Controles controles={controles} />,
+    },
+    {
+      id: "droits",
+      picto: "direction",
+      mot: "A person decides",
+      compte: `${humain} for a person, ${jamais} never`,
+      panneau: <Droits droits={droits} />,
+    },
+    {
+      id: "examen",
+      picto: "outil",
+      mot: "It sits an exam",
+      compte: `${examen.justes}/${examen.cas} at ${heure}, every opening`,
+      panneau: <Examen examen={examen} heure={heure} />,
+    },
+  ];
   return (
     <>
-      <Chiffres examen={reponse.examen} />
-      <div className="flex w-full max-w-7xl flex-col gap-20 px-5 py-12 md:px-8">
-        <Examen examen={reponse.examen} />
-        <Droits droits={reponse.droits} />
-        <Controles controles={reponse.controles} />
-        <Outils outils={reponse.outils} />
-      </div>
+      <Chiffres examen={examen} />
+      <section aria-label="Under the hood, step by step" className="w-full max-w-7xl px-5 pt-4 md:px-8">
+        <CapotSchema etapes={etapes} ouverte="examen" />
+      </section>
     </>
   );
 }
 
-// Under the hood: the proof first, then what PROME may do, what stops it, and what it reads.
+// Under the hood: the proof first, then the path of a request, each step opening on a click.
 export default function CapotPage() {
   return (
     <Coquille
       ici="/capot"
-      titre="Sous le capot"
-      pour="Ce qui encadre l'IA"
-      simule="Entreprise fictive, examen calculé en direct"
+      titre="Under the hood"
+      pour="What frames the AI"
+      simule="Fictional company, exam calculated live"
     >
-      <main className="flex flex-1 flex-col pb-20">
-        <Tete surtitre="La règle de PROME" titre="Quand il doute, il demande" />
+      <main className="flex flex-1 flex-col pb-12">
+        <Tete
+          surtitre="The rule of PROME"
+          titre="When in doubt, it asks"
+          className="md:min-h-[150px] md:py-6"
+        />
         <Suspense
           fallback={
             <div className="px-5 py-10 md:px-8">
               <Attente
-                titre="PROME repasse son examen"
-                detail="Il compte les lignes qu'il lit et refait ses cas."
+                titre="PROME is sitting its exam again"
+                detail="It counts the rows it reads and runs its cases again."
               />
             </div>
           }

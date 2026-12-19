@@ -1,0 +1,41 @@
+/* Under the hood: the line that joins the steps, and the panel that unfolds. */
+
+/* The thread under the active step grows from the left. */
+.fil {
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 420ms var(--ease);
+}
+.fil[data-actif="true"] {
+  transform: scaleX(1);
+}
+
+/* The content of an opened panel rises a little. */
+.ouvre {
+  animation: ouvre 420ms var(--ease) both;
+}
+@keyframes ouvre {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A detail row opened inside a panel. */
+.ligne[open] > :last-child {
+  animation: ouvre 300ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fil {
+    transition: none;
+  }
+  .ouvre,
+  .ligne[open] > :last-child {
+    animation: none;
+  }
+}

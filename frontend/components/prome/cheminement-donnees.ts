@@ -6,6 +6,7 @@
 import type { AppelsResponse, PropositionsResponse, TypeOption } from "@/lib/api/types";
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { decisionDirectionExemple } from "@/lib/mocks/decisions-direction";
+import { en, enListe } from "./anglais";
 import { jourFr, milliers } from "./depuis-api";
 import type { PictoId } from "./Embleme";
 
@@ -26,25 +27,25 @@ export type Pas = {
   details?: Array<{ titre?: string; texte: string; retenu?: boolean }>;
 };
 
-/** 87.52 becomes "88 ms", 0.39 becomes "0,4 ms". */
+/** 87.52 becomes "88 ms", 0.39 becomes "0.4 ms". */
 function ms(duree: number): string {
   const v = duree >= 10 ? Math.round(duree) : Math.round(duree * 10) / 10;
-  return `${String(v).replace(".", ",")}\u00a0ms`;
+  return `${String(v)}\u00a0ms`;
 }
 
 function mesure(lignes: number | null, dureeMs: number | null): string | undefined {
   const morceaux = [
-    lignes === null ? null : `${milliers(lignes)} ligne${lignes > 1 ? "s" : ""}`,
+    lignes === null ? null : `${milliers(lignes)} line${lignes > 1 ? "s" : ""}`,
     dureeMs === null ? null : ms(dureeMs),
   ].filter(Boolean);
   return morceaux.length > 0 ? morceaux.join(" · ") : undefined;
 }
 
 export const LIBELLE_OPTION: Record<TypeOption, string> = {
-  piece_a_bord: "Pièce à bord",
-  habitude: "Habitude de la machine",
-  niveau: "Niveau",
-  charge: "Charge du jour",
+  piece_a_bord: "Part on board",
+  habitude: "Knows the machine",
+  niveau: "Level",
+  charge: "Day's workload",
 };
 
 function existe<T>(valeur: T | null | false | undefined): valeur is T {
@@ -73,8 +74,8 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
       moment: "ecoute",
       ton: "lu",
       picto: PICTO_SOURCE[e.source] ?? "journal",
-      titre: e.source,
-      texte: e.detail,
+      titre: en(e.source),
+      texte: en(e.detail),
       meta: mesure(e.lignes, e.dureeMs),
     }),
   );
@@ -90,8 +91,8 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
       cle: "cas",
       ton: "lu",
       picto: "historique",
-      titre: "Cas semblables",
-      texte: `${pluriel(p.casSemblables, "panne")} sur ce type de machine et cette marque.`,
+      titre: "Similar cases",
+      texte: `${pluriel(p.casSemblables, "breakdown")} on this machine type and this brand.`,
       meta: lu("Pannes passées"),
     },
     ...p.leconsAppliquees
@@ -100,8 +101,8 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
         cle: `lecon-${l.id}`,
         ton: "appris",
         picto: "journal",
-        titre: "Leçon appliquée",
-        texte: l.texte,
+        titre: "Lesson applied",
+        texte: en(l.texte),
         meta:
           l.id === PIECES_PROBABLES.lecon
             ? `${PIECES_PROBABLES.sans} → ${PIECES_PROBABLES.avec}`
@@ -111,35 +112,35 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
       cle: "pieces",
       ton: "lu",
       picto: "piece",
-      titre: "Pièces probables",
-      texte: `${pluriel(p.pieces.length, "pièce")} tirées des cas passés.`,
+      titre: "Likely parts",
+      texte: `${pluriel(p.pieces.length, "part")} drawn from past cases.`,
       meta: lu("Stocks"),
       details: p.pieces.map((piece) => ({
-        titre: piece.libelle,
-        texte: `${milliers(piece.casSemblables)} cas, ${milliers(piece.casAutresMarques)} sur d'autres marques. ${piece.disponibilite.texte}.`,
+        titre: en(piece.libelle),
+        texte: `${milliers(piece.casSemblables)} case${piece.casSemblables > 1 ? "s" : ""}, ${milliers(piece.casAutresMarques)} on other brands. ${en(piece.disponibilite.texte)}.`,
       })),
     },
     p.recurrence && {
       cle: "recurrence",
       ton: "alerte",
       picto: "alerte",
-      titre: "Panne répétée",
-      texte: `${p.recurrence.motif}.`,
+      titre: "Repeated breakdown",
+      texte: `${en(p.recurrence.motif)}.`,
       meta: lu("Visites"),
     },
     p.options.length > 0 && {
       cle: "options",
       ton: "lu",
       picto: "camion",
-      titre: "Technicien",
+      titre: "Technician",
       texte:
         p.options.length > 1
-          ? `${p.options.length} façons de choisir, comparées.`
-          : "Une seule personne possible sur ce créneau.",
+          ? `${p.options.length} ways to choose, compared.`
+          : "Only one person possible in this slot.",
       meta: lu("Planning"),
       details: p.options.map((o) => ({
-        titre: `${LIBELLE_OPTION[o.type]} : ${o.techniciens.map((t) => t.prenom).join(", ")}`,
-        texte: `${o.raisons.join(". ")}.`,
+        titre: `${LIBELLE_OPTION[o.type]}: ${o.techniciens.map((t) => t.prenom).join(", ")}`,
+        texte: `${enListe(o.raisons).join(". ")}.`,
         retenu: o.conseille,
       })),
     },
@@ -147,14 +148,14 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
       ? {
           cle: "choix",
           ton: "choix",
-          titre: "Proposition",
-          texte: `${p.technicien.prenom}. ${p.technicien.raisons.join(". ")}.`,
+          titre: "Suggestion",
+          texte: `${p.technicien.prenom}. ${enListe(p.technicien.raisons).join(". ")}.`,
         }
       : p.raison !== null && {
           cle: "choix",
           ton: "alerte",
-          titre: "Pas de proposition",
-          texte: p.raison,
+          titre: "No suggestion",
+          texte: en(p.raison),
         },
   ];
   return [...entendu, ...analyse.filter(existe).map((pas): Pas => ({ ...pas, moment: "analyse" }))];
@@ -165,13 +166,13 @@ export function bilanDeLAppel(appel: AppelsResponse, p: PropositionsResponse | n
   const etapes = [...appel.etapes, ...(p?.etapes ?? [])];
   const lignes = etapes.reduce((somme, e) => somme + (e.lignes ?? 0), 0);
   const duree = etapes.reduce((somme, e) => somme + (e.dureeMs ?? 0), 0);
-  return `${pluriel(lignes, "ligne")} lues en ${ms(duree)} par le moteur.`;
+  return `${pluriel(lignes, "line")} read in ${ms(duree)} by the engine.`;
 }
 
 // ---------- The decision of the management (GET /api/decisions/direction) ----------
 
 const d = decisionDirectionExemple;
-const pourcent = (taux: number) => `${Math.round(taux * 100)}\u00a0%`;
+const pourcent = (taux: number) => `${Math.round(taux * 100)}%`;
 
 export const PAS_DIRECTION: Pas[] = [
   {
@@ -179,43 +180,46 @@ export const PAS_DIRECTION: Pas[] = [
     moment: "analyse",
     ton: "lu",
     picto: "camion",
-    titre: "Mesure",
-    texte: `${milliers(d.mesures.demandePresente.servies)} pièces à bord sur ${milliers(d.mesures.demandePresente.demandes)} demandées, soit ${pourcent(d.mesures.demandePresente.taux)}.`,
-    meta: `du ${jourFr(d.mesures.anneeMesure.debut)} au ${jourFr(d.mesures.anneeMesure.fin)}`,
+    titre: "Measure",
+    texte: `${milliers(d.mesures.demandePresente.servies)} parts on board out of ${milliers(d.mesures.demandePresente.demandes)} requested, or ${pourcent(d.mesures.demandePresente.taux)}.`,
+    meta: `from ${jourFr(d.mesures.anneeMesure.debut)} to ${jourFr(d.mesures.anneeMesure.fin)}`,
   },
   {
     cle: "kits",
     moment: "analyse",
     ton: "lu",
     picto: "stock",
-    titre: "Kits des camions",
-    texte: `${milliers(d.mesures.kitPresent.servies)} pièces de kit à bord sur ${milliers(d.mesures.kitPresent.demandes)}, soit ${pourcent(d.mesures.kitPresent.taux)}.`,
+    titre: "Van kits",
+    texte: `${milliers(d.mesures.kitPresent.servies)} kit parts on board out of ${milliers(d.mesures.kitPresent.demandes)}, or ${pourcent(d.mesures.kitPresent.taux)}.`,
   },
   {
     cle: "liste",
     moment: "analyse",
     ton: "lu",
     picto: "piece",
-    titre: "Liste d'achat",
-    texte: `${d.budget.nbPieces} références choisies sur l'année\u00a01, soit ${milliers(d.budget.nbCouples)} pièces dans ${d.budget.nbCamions} camions.`,
-    meta: `${milliers(d.budget.coutHt)}\u00a0€ sur ${milliers(d.budget.plafondHt)}\u00a0€`,
+    titre: "Shopping list",
+    texte: `${d.budget.nbPieces} references chosen over year\u00a01, or ${milliers(d.budget.nbCouples)} parts in ${d.budget.nbCamions} vans.`,
+    meta: `€${milliers(d.budget.coutHt)} out of €${milliers(d.budget.plafondHt)}`,
   },
   {
     cle: "effets",
     moment: "analyse",
     ton: "lu",
     picto: "direction",
-    titre: "Estimation",
-    texte: "3 calculs, du plus large au plus prudent.",
+    titre: "Estimate",
+    texte: "3 calculations, from the widest to the most cautious.",
     details: [
-      { titre: `Idéal : ${milliers(d.effets.ideal.retours)} retours`, texte: d.effets.ideal.phrase },
       {
-        titre: `Avec les ruptures : ${milliers(d.effets.avecRuptures.retours)} retours`,
-        texte: d.effets.avecRuptures.phrase,
+        titre: `Ideal: ${milliers(d.effets.ideal.retours)} return visits`,
+        texte: en(d.effets.ideal.phrase),
       },
       {
-        titre: `Prudent : ${milliers(d.effets.prudent.retours)} retours`,
-        texte: d.effets.prudent.phrase,
+        titre: `With stock-outs: ${milliers(d.effets.avecRuptures.retours)} return visits`,
+        texte: en(d.effets.avecRuptures.phrase),
+      },
+      {
+        titre: `Cautious: ${milliers(d.effets.prudent.retours)} return visits`,
+        texte: en(d.effets.prudent.phrase),
         retenu: true,
       },
     ],
@@ -225,17 +229,17 @@ export const PAS_DIRECTION: Pas[] = [
     moment: "analyse",
     ton: "alerte",
     picto: "alerte",
-    titre: "Limites",
-    texte: `${d.limites.length} limites dites avec l'estimation.`,
-    details: d.limites.map((l) => ({ texte: l })),
+    titre: "Limits",
+    texte: `${d.limites.length} limits stated with the estimate.`,
+    details: d.limites.map((l) => ({ texte: en(l) })),
   },
   {
     cle: "choix",
     moment: "analyse",
     ton: "choix",
-    titre: "Proposition",
-    texte: d.carte.recommandation,
+    titre: "Suggestion",
+    texte: en(d.carte.recommandation),
   },
 ];
 
-export const BILAN_DIRECTION = `Calculé par le moteur sur ${d.carte.contexte.length} fichiers du jeu de données.`;
+export const BILAN_DIRECTION = `Calculated by the engine on ${d.carte.contexte.length} files of the dataset.`;

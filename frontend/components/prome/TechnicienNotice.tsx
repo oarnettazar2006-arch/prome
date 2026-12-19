@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { briefExemple as brief } from "@/lib/mocks/machines-brief";
 import { propositionsExemple as propositions } from "@/lib/mocks/propositions";
 import { PhoneFrame } from "./PhoneFrame";
+import { Picto } from "./Embleme";
 import { Portrait } from "./Portrait";
+import { PHOTO_EXEMPLE, enTech } from "./TechnicienDonnees";
 import type { EcranTechnicien } from "./TechnicienScene";
 
 const technicien = propositions.technicien;
@@ -22,20 +24,20 @@ const VIGNETTE = "min(360px, calc((100dvh - 64px) * 0.365))";
 const ECRANS: { ecran: EcranTechnicien; titre: string; texte: string }[] = [
   {
     ecran: "verdict",
-    titre: "Le verdict",
-    texte: `D'abord la photo que PROME demande, puis la panne répétée et le matériel à prendre. Lu : ${brief.nbVisites} déplacements, ${propositions.casSemblables} cas semblables, les stocks.`,
+    titre: "The verdict",
+    texte: `First the photo PROME asks for, then the repeated breakdown and the material to take, by group. Read: ${brief.nbVisites} visits, ${propositions.casSemblables} similar cases, the stock.`,
   },
   {
     ecran: "rapport",
-    titre: "Le compte rendu",
+    titre: "The dictated report",
     texte:
-      "La cause, le matériel utilisé, le résultat, à voix haute. Le matériel dit se coche, le matériel en plus s'ajoute. Réponse trop courte : PROME demande une précision.",
+      "The cause, the material used, the result, out loud. Material said is ticked, extra material is added. Answer too short: PROME asks for more.",
   },
   {
     ecran: "envoye",
-    titre: "Rapport validé",
+    titre: "The approved report",
     texte:
-      "Le rapport rejoindra l'historique de la machine, relu à la prochaine panne. Ici, rien ne part chez Brévane.",
+      "The report will join the machine history, read again at the next breakdown. Here, nothing is sent to Brévane.",
   },
 ];
 
@@ -58,28 +60,28 @@ type Props = {
 export function TechnicienNotice({ ecran, onEcran, vignette, className }: Props) {
   return (
     <aside
-      aria-label="Ce que voit le technicien"
+      aria-label="What the technician sees"
       className={cn("flex-col gap-3.5 px-8 py-4 xl:px-12 2xl:gap-6 2xl:py-8", className)}
     >
       <div className="flex flex-col gap-1.5">
         <p className="etiquette flex flex-wrap justify-between gap-x-6 text-secondaire">
-          <span>Ce que voit le technicien</span>
+          <span>What the technician sees</span>
           <span>
-            Sur un vrai téléphone :{" "}
+            On a real phone:{" "}
             <span className="text-texte">prome-plum.vercel.app/technicien</span>
           </span>
         </p>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h2 className="titre text-[clamp(32px,3.1vw,50px)]">Une visite en 3 écrans</h2>
+          <h2 className="titre text-[clamp(32px,3.1vw,50px)]">One visit in 3 screens</h2>
           {technicien ? (
             <div className="flex items-center gap-3">
               <Portrait prenom={technicien.prenom} className="text-[42px]" />
               <p className="flex flex-col whitespace-nowrap">
                 <span className="text-[15px] leading-snug font-semibold">
-                  {technicien.prenom}, technicienne
+                  {technicien.prenom}, technician
                 </span>
                 <span className="etiquette text-secondaire">
-                  Matricule {technicien.matricule}
+                  Employee {technicien.matricule}
                   {site ? ` · ${site}` : ""}
                 </span>
               </p>
@@ -114,7 +116,7 @@ export function TechnicienNotice({ ecran, onEcran, vignette, className }: Props)
               <button
                 type="button"
                 aria-pressed={actif}
-                aria-label={`Montrer l'écran « ${e.titre} » dans le téléphone`}
+                aria-label={`Show the screen "${e.titre}" in the phone`}
                 onClick={() => onEcran(e.ecran)}
                 className="absolute inset-0 cursor-pointer rounded-md"
               />
@@ -127,37 +129,43 @@ export function TechnicienNotice({ ecran, onEcran, vignette, className }: Props)
         {brief.aDemander ? (
           <figure className="flex gap-4">
             <Image
-              src="/brand/photos/machine-glacons.webp"
-              alt="Une machine à glaçons ouverte, le bac vide (image générée par IA)"
-              width={1152}
-              height={864}
+              src={PHOTO_EXEMPLE.src}
+              alt={PHOTO_EXEMPLE.alt}
+              width={PHOTO_EXEMPLE.width}
+              height={PHOTO_EXEMPLE.height}
               sizes="120px"
-              className="aspect-[4/3] w-[104px] shrink-0 self-start object-cover ring-1 ring-trait 2xl:w-[132px]"
+              className="aspect-[4/3] w-[104px] shrink-0 self-start object-cover object-[42%_66%] ring-1 ring-trait 2xl:w-[132px]"
             />
             <figcaption className="flex min-w-0 flex-col gap-1">
-              <span className="etiquette text-vermilion-texte">PROME demande une photo</span>
-              <span className="text-[14px] leading-snug">{brief.aDemander.phrase}</span>
+              <span className="etiquette inline-flex items-center gap-2 text-vermilion-texte">
+                <Picto id="camera" className="text-[18px]" />
+                PROME asks for a photo
+              </span>
+              <span className="text-[14px] leading-snug">{enTech(brief.aDemander.phrase)}</span>
               <span className="etiquette font-normal text-secondaire">
-                Photo d&apos;exemple, générée par IA. Ici la prise est jouée : l&apos;appareil
-                photo n&apos;est pas encore branché.
+                Example image, generated by AI. Here the shot is played: the camera is not
+                plugged in yet.
               </span>
             </figcaption>
           </figure>
         ) : null}
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="etiquette text-vermilion-texte">Le technicien dicte ses réponses</h3>
+          <h3 className="etiquette inline-flex items-center gap-2 text-vermilion-texte">
+            <Picto id="micro" className="text-[18px]" />
+            The technician dictates the answers
+          </h3>
           <p className="text-[14px] leading-snug">
-            Prévu : il répond à voix haute, PROME écrit le rapport et relance quand une réponse
-            manque de détail.
+            Planned: they answer out loud, PROME writes the report and asks for more when an
+            answer lacks detail.
           </p>
           <p className="etiquette font-normal text-secondaire">
-            Ici la dictée est jouée pour la démonstration : le micro reste fermé.
+            Here the dictation is played for the demo: the mic stays shut.
           </p>
         </div>
       </div>
 
       <p className="etiquette mt-auto border-t border-trait pt-3 text-secondaire">
-        Portraits et photos générés par IA. Personnes fictives.
+        Portraits and photos generated by AI. Fictional people.
       </p>
     </aside>
   );

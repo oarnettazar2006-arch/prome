@@ -5,11 +5,11 @@ import { Attente } from "@/components/prome/Etats";
 import { TechnicienPoste } from "@/components/prome/TechnicienPoste";
 import { DATE_PAR_DEFAUT, MACHINE_PAR_DEFAUT } from "@/components/prome/espaces";
 
-export const metadata: Metadata = { title: "PROME · Technicien" };
+export const metadata: Metadata = { title: "PROME · Technician" };
 
 type Parametres = Promise<{ [cle: string]: string | string[] | undefined }>;
 
-const SIMULE = "Réponses du moteur copiées le 19/12/2026. Caméra et voix pas encore branchées.";
+const SIMULE = "Engine answers copied on 19 Dec 2026. Camera and voice not plugged in yet.";
 
 /** First value of a query parameter, trimmed and bounded. Empty or missing: the default. */
 function lire(valeur: string | string[] | undefined, defaut: string): string {
@@ -39,8 +39,8 @@ export default function TechnicienPage({ searchParams }: { searchParams: Paramet
   return (
     <Coquille
       ici="/technicien"
-      titre="Technicien"
-      pour="Le téléphone du technicien · une visite"
+      titre="Technician"
+      pour="The technician's phone · one visit"
       simule={SIMULE}
       qui="Charlotte"
       telephoneNu
@@ -48,7 +48,7 @@ export default function TechnicienPage({ searchParams }: { searchParams: Paramet
       <Suspense
         fallback={
           <div className="px-5 py-8 md:px-8">
-            <Attente titre="PROME ouvre la machine" />
+            <Attente titre="PROME opens the machine" />
           </div>
         }
       >

@@ -22,14 +22,14 @@ function Bande({ machine, simule }: { machine: string; simule: string }) {
     <header className="matiere flex h-[94px] shrink-0 items-end justify-between gap-4 px-5 pb-2 before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-t before:from-black/50 before:to-transparent">
       <Link
         href="/"
-        aria-label="Accueil de PROME"
+        aria-label="PROME home"
         className="etiquette inline-flex min-h-11 items-center gap-2.5"
       >
         <Embleme className="text-[20px]" />
         {machine}
       </Link>
       <p role="note" title={simule} className="etiquette inline-flex min-h-11 items-center">
-        Données simulées
+        Simulated data
       </p>
     </header>
   );

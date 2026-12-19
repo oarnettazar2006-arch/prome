@@ -3,6 +3,7 @@
 // marked "house rule" are written here.
 
 import type { AppelsResponse, OptionTechnicien, PropositionsResponse } from "@/lib/api/types";
+import { en, enListe } from "./anglais";
 import { LIBELLE_OPTION } from "./cheminement-donnees";
 import type { Decision, Preuve } from "./decision";
 import { jourFr, milliers } from "./depuis-api";
@@ -16,23 +17,23 @@ export function decisionDeLAppel(
   const { client, machine, symptome } = appel.fiche;
   if (!machine || !option) return null;
   const { prenom } = option.techniciens[0];
-  const source = `réponse du moteur au ${jourFr(p.date)} (POST /api/propositions)`;
+  const source = `engine answer of ${jourFr(p.date)} (POST /api/propositions)`;
 
   const preuves: Preuve[] = [
     {
-      texte: `Pannes passées, ${machine.type} ${machine.marque}`,
+      texte: `Past breakdowns, ${en(machine.type)} ${machine.marque}`,
       valeur: milliers(p.casSemblables),
       source: `data/interventions, ${source}`,
     },
     ...p.pieces.map((piece): Preuve => ({
-      texte: piece.libelle,
-      valeur: `${milliers(piece.casSemblables)} cas`,
-      source: `${piece.ref}, ${piece.disponibilite.texte}, ${source}`,
+      texte: en(piece.libelle),
+      valeur: `${milliers(piece.casSemblables)} case${piece.casSemblables > 1 ? "s" : ""}`,
+      source: `${piece.ref}, ${en(piece.disponibilite.texte)}, ${source}`,
     })),
     ...appel.gravite.raisons.map((raison): Preuve => ({
-      texte: raison,
+      texte: en(raison),
       valeur: appel.gravite.niveau,
-      source: "règles de gravité de la procédure de dépannage (POST /api/appels)",
+      source: "severity rules of the call-out procedure (POST /api/appels)",
     })),
   ];
 
@@ -42,41 +43,41 @@ export function decisionDeLAppel(
     espace: "service_client",
     horodatage: null,
     contexte: [
-      { label: machine.id, docId: `data/parc/parc_equipements.csv, ligne ${machine.id}` },
+      { label: machine.id, docId: `data/parc/parc_equipements.csv, row ${machine.id}` },
       ...(client
         ? [
-            { label: client.nom, docId: `data/crm, client ${client.id}` },
+            { label: client.nom, docId: `data/crm, customer ${client.id}` },
             {
-              label: client.sousContrat ? "Sous contrat" : "Sans contrat",
-              docId: `data/contrats/contrats_maintenance.csv, client ${client.id}`,
+              label: client.sousContrat ? "Under contract" : "No contract",
+              docId: `data/contrats/contrats_maintenance.csv, customer ${client.id}`,
             },
           ]
         : []),
     ],
     detection: p.recurrence
-      ? `Panne répétée : ${p.recurrence.motif}.`
-      : `${machine.type} ${machine.marque} : ${symptome ?? "panne à préciser"}.`,
+      ? `Repeated breakdown: ${en(p.recurrence.motif)}.`
+      : `${en(machine.type)} ${machine.marque}: ${symptome ? en(symptome) : "breakdown to be specified"}.`,
     critique: p.recurrence !== null,
     preuves,
     recommandation: [
-      `Envoyer ${prenom}.`,
-      // The engine lists the planning checks with capitals: here they sit inside a sentence.
-      `${option.raisons.join(". ").replace(/, (Présent|Libre)/g, (m) => m.toLowerCase())}.`,
-      option.limite ? `À savoir : ${option.limite}` : null,
+      `Send ${prenom}.`,
+      // en() already puts the planning checks in lower case inside the sentence.
+      `${enListe(option.raisons).join(". ")}.`,
+      option.limite ? `Note: ${en(option.limite)}` : null,
       // House rule: a part that keeps failing is a symptom, not the cause.
       p.recurrence?.regle === "piece_repetee"
-        ? "Lui demander de chercher la cause avant d'en changer une de plus."
+        ? "Ask them to find the cause before changing one more."
         : null,
     ]
       .filter(Boolean)
       .join(" "),
     // House rule: every decision is checked again after 30 days.
-    suivi: `Dans 30 jours : aucune nouvelle panne sur ${machine.id}.`,
+    suivi: `In 30 days: no new breakdown on ${machine.id}.`,
     statut: "en_attente",
     regle_source:
-      "Pièce probable à bord d'abord, puis l'habitude de la machine et le niveau. Jamais de score par personne.",
-    retient: `Le planning envoie ${prenom} (${LIBELLE_OPTION[option.type].toLowerCase()}). Le dossier porte la machine, la panne et les pièces à prendre.`,
+      "Likely part on board first, then knowing the machine, then the level. Never a score per person.",
+    retient: `The planner sends ${prenom} (${LIBELLE_OPTION[option.type].toLowerCase()}). The file carries the machine, the breakdown and the parts to take.`,
     retient_correction:
-      "Raison notée pour cet appel. PROME ne tire jamais de règle sur une personne : pour lui apprendre quelque chose, corrige la pièce juste en dessous.",
+      "Reason noted for this call. PROME never draws a rule about a person: to teach it something, correct the part just below.",
   };
 }

@@ -30,10 +30,10 @@ export function BadgeStatut({ statut }: { statut: StatutDecision }) {
 }
 
 const VERDICT: Record<StatutLecon, { libelle: string; style: string }> = {
-  gardee: { libelle: "GARDÉE", style: "bg-keep-fort text-white" },
-  rejetee: { libelle: "REJETÉE", style: "bg-reject text-white" },
-  pas_assez_de_cas: { libelle: "PAS ASSEZ DE CAS", style: "border border-steel text-texte" },
-  regle_humaine: { libelle: "RÈGLE HUMAINE", style: "border border-steel text-texte" },
+  gardee: { libelle: "KEPT", style: "bg-keep-fort text-white" },
+  rejetee: { libelle: "REJECTED", style: "bg-reject text-white" },
+  pas_assez_de_cas: { libelle: "NOT ENOUGH CASES", style: "border border-steel text-texte" },
+  regle_humaine: { libelle: "HUMAN RULE", style: "border border-steel text-texte" },
 };
 
 /**
@@ -56,9 +56,9 @@ export function BadgeVerdict({ verdict }: { verdict: StatutLecon }) {
 /** Measured gains are filled, estimated gains are outlined (DESIGN.md, rule 3). */
 export function PastilleGain({ type }: { type: "mesure" | "estime" }) {
   return type === "mesure" ? (
-    <span className={cn(base, "bg-keep-fort text-white")}>Mesuré</span>
+    <span className={cn(base, "bg-keep-fort text-white")}>Measured</span>
   ) : (
-    <span className={cn(base, "border border-steel text-texte")}>Estimé</span>
+    <span className={cn(base, "border border-steel text-texte")}>Estimated</span>
   );
 }
 

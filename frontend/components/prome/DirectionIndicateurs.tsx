@@ -1,3 +1,4 @@
+import { enD } from "@/components/prome/anglais-direction";
 import { Chiffre } from "@/components/prome/Chiffre";
 import { indicateursDirection, limitesDirection } from "@/lib/mocks/decisions";
 import { cn } from "@/lib/utils";
@@ -19,17 +20,17 @@ export function DirectionIndicateurs({
             key={i.libelle}
             className="flex flex-wrap items-center justify-between gap-x-4 border-t border-trait text-[15px] first:border-t-0"
           >
-            <span>{i.libelle}</span>
-            <Chiffre valeur={i.valeur} source={i.source} />
+            <span>{enD(i.libelle)}</span>
+            <Chiffre valeur={enD(i.valeur)} source={enD(i.source)} />
           </li>
         ))}
       </ul>
       <section className="flex flex-col gap-2.5">
-        <h3 className="etiquette text-secondaire">Ce que l&apos;estimation ne prouve pas</h3>
+        <h3 className="etiquette text-secondaire">What the estimate does not prove</h3>
         <ul className="flex flex-col gap-2.5 text-[14px] leading-normal text-secondaire">
           {limitesDirection.map((l) => (
             <li key={l} className="border-l-[3px] border-trait pl-3">
-              {l}
+              {enD(l)}
             </li>
           ))}
         </ul>

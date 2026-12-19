@@ -90,10 +90,10 @@ export function DecisionCard({
       ton: suivant === "acceptee" ? "retenu" : "a_tester",
       titre:
         suivant === "acceptee"
-          ? "Décision prise"
+          ? "Decision made"
           : suivant === "refusee"
-            ? "Refus noté sur cet écran"
-            : "Correction notée sur cet écran",
+            ? "Decline noted on this screen"
+            : "Edit noted on this screen",
       texte: ligneRetenue(suivant, motif),
     });
   }
@@ -134,7 +134,7 @@ export function DecisionCard({
 
   return (
     <article
-      aria-label={`Décision : ${decision.detection}`}
+      aria-label={`Decision: ${decision.detection}`}
       className={cn("entre flex flex-col text-texte", compact ? "gap-4" : "gap-7", className)}
     >
       {/* Two levels: who speaks and what state the decision is in, large; for whom, small. */}
@@ -147,7 +147,7 @@ export function DecisionCard({
             key={statut}
             className={cn("titre monte", compact ? "text-[21px]" : "text-[24px]", TON[statut].mot)}
           >
-            {statut === "en_attente" ? "PROME propose" : LIBELLE_STATUT[statut]}
+            {statut === "en_attente" ? "PROME suggests" : LIBELLE_STATUT[statut]}
           </p>
           <p className="text-[13px] leading-none text-secondaire">
             {LIBELLE_ESPACE[decision.espace]}
@@ -179,7 +179,7 @@ export function DecisionCard({
                   <li key={`${c.label}-${c.docId}`}>
                     <button
                       type="button"
-                      title={`Document : ${c.docId}`}
+                      title={`Document: ${c.docId}`}
                       aria-expanded={ouvert}
                       onClick={() => setDocOuvert(ouvert ? null : c.docId)}
                       className={cn(
@@ -194,7 +194,7 @@ export function DecisionCard({
               })}
             </ul>
             {docOuvert ? (
-              <p className="font-mono text-[13px] text-secondaire">Document : {docOuvert}</p>
+              <p className="font-mono text-[13px] text-secondaire">Document: {docOuvert}</p>
             ) : null}
           </div>
 
@@ -224,12 +224,12 @@ export function DecisionCard({
                 <Chiffre
                   cle
                   valeur={decision.gain}
-                  source={decision.gain_source ?? "source non renseignée"}
+                  source={decision.gain_source ?? "source not given"}
                   className="no-underline"
                 />
                 {decision.gain_type ? (
                   <span className="etiquette text-texte">
-                    {decision.gain_type === "mesure" ? "Mesuré" : "Estimé"}
+                    {decision.gain_type === "mesure" ? "Measured" : "Estimated"}
                   </span>
                 ) : null}
               </div>
@@ -255,7 +255,7 @@ export function DecisionCard({
                     appui,
                   )}
                 >
-                  Accepter
+                  Accept
                   <ArrowRight aria-hidden className="size-5" />
                 </button>
                 <button
@@ -268,7 +268,7 @@ export function DecisionCard({
                   )}
                 >
                   <Pencil aria-hidden className="size-4" />
-                  Modifier
+                  Edit
                 </button>
                 <button
                   type="button"
@@ -278,11 +278,11 @@ export function DecisionCard({
                     hauteur,
                   )}
                 >
-                  Refuser
+                  Decline
                 </button>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-6">
-                <p className="text-[14px] text-secondaire">Rien ne part sans ton clic.</p>
+                <p className="text-[14px] text-secondaire">Nothing leaves without your click.</p>
                 <button
                   type="button"
                   aria-expanded={detail}
@@ -290,7 +290,7 @@ export function DecisionCard({
                   onClick={() => setDetail((d) => !d)}
                   className="etiquette inline-flex min-h-11 items-center gap-2 text-secondaire"
                 >
-                  Détail
+                  Details
                   <ChevronDown
                     aria-hidden
                     className={cn("size-4 transition-transform duration-300", detail && "rotate-180")}
@@ -303,7 +303,7 @@ export function DecisionCard({
           {statut === "en_attente" && formulaire !== null ? (
             <div className="entre flex max-w-[60ch] flex-col gap-2">
               <label htmlFor={champId} className="text-[17px] font-semibold">
-                {formulaire === "refuser" ? "Pourquoi ?" : "Que faut-il changer ?"}
+                {formulaire === "refuser" ? "Why?" : "What should change?"}
               </label>
               <textarea
                 id={champId}
@@ -324,7 +324,7 @@ export function DecisionCard({
               />
               {erreur ? (
                 <p id={erreurId} role="alert" className="text-[14px] text-reject-texte">
-                  Écris une raison en quelques mots. PROME en a besoin pour apprendre.
+                  Write a reason in a few words. PROME needs it to learn.
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
@@ -340,7 +340,7 @@ export function DecisionCard({
                       : "bg-ink text-frost",
                   )}
                 >
-                  {formulaire === "refuser" ? "Confirmer le refus" : "Confirmer le changement"}
+                  {formulaire === "refuser" ? "Confirm decline" : "Confirm change"}
                 </button>
                 <button
                   type="button"
@@ -353,7 +353,7 @@ export function DecisionCard({
                     hauteur,
                   )}
                 >
-                  Annuler
+                  Cancel
                 </button>
               </div>
             </div>
@@ -364,7 +364,7 @@ export function DecisionCard({
               role="status"
               className={cn("entre flex flex-col gap-1 border-l-[3px] pl-4", TON[statut].onglet)}
             >
-              <p className="etiquette text-secondaire">Après ta décision</p>
+              <p className="etiquette text-secondaire">After your decision</p>
               <p className="texte max-w-[60ch]">{retient}</p>
               <div className="flex flex-wrap gap-x-6">
                 <button
@@ -372,7 +372,7 @@ export function DecisionCard({
                   onClick={rouvrir}
                   className="inline-flex min-h-11 items-center text-[14px] text-secondaire underline underline-offset-4"
                 >
-                  Rouvrir la décision
+                  Reopen the decision
                 </button>
                 <button
                   type="button"
@@ -381,7 +381,7 @@ export function DecisionCard({
                   onClick={() => setDetail((d) => !d)}
                   className="inline-flex min-h-11 items-center text-[14px] text-secondaire underline underline-offset-4"
                 >
-                  {detail ? "Masquer le détail" : "Voir le détail"}
+                  {detail ? "Hide details" : "See details"}
                 </button>
               </div>
             </div>
@@ -390,10 +390,10 @@ export function DecisionCard({
 
         {etapes.length > 0 ? (
           <aside
-            aria-label="Ce que PROME a lu"
+            aria-label="What PROME read"
             className="flex flex-col gap-4 xl:border-l xl:border-trait xl:pl-6"
           >
-            <h3 className="etiquette text-secondaire">Ce que PROME a lu</h3>
+            <h3 className="etiquette text-secondaire">What PROME read</h3>
             <ol className="flex flex-col gap-4">
               {etapes.map((e) => (
                 <li key={`${e.source}-${e.detail}`} className="flex flex-col gap-0.5">
@@ -410,7 +410,7 @@ export function DecisionCard({
         <div>
         <div className="grid gap-x-10 gap-y-8 border-t border-trait pt-6 lg:grid-cols-[3fr_2fr]">
           <section className="flex flex-col gap-2">
-            <h3 className="etiquette text-secondaire">Preuve</h3>
+            <h3 className="etiquette text-secondaire">Proof</h3>
             <ul className="flex flex-col">
               {decision.preuves.map((p) => (
                 <li
@@ -418,24 +418,24 @@ export function DecisionCard({
                   className="flex flex-wrap items-center justify-between gap-x-4 border-t border-trait py-1 text-[16px] first:border-t-0"
                 >
                   <span>{p.texte}</span>
-                  <Chiffre valeur={p.valeur ?? "Voir la source"} source={p.source} />
+                  <Chiffre valeur={p.valeur ?? "See the source"} source={p.source} />
                 </li>
               ))}
             </ul>
           </section>
           <div className="flex flex-col gap-6">
             <section className="flex flex-col gap-2">
-              <h3 className="etiquette text-secondaire">Suivi</h3>
+              <h3 className="etiquette text-secondaire">Follow-up</h3>
               <p className="text-[16px] leading-normal">{decision.suivi}</p>
               {decision.effet_mesure ? (
                 <p className="font-mono text-[13px] text-secondaire">
-                  Effet mesuré : {decision.effet_mesure}
+                  Measured effect: {decision.effet_mesure}
                 </p>
               ) : null}
             </section>
             {decision.regle_source ? (
               <section className="flex flex-col gap-2">
-                <h3 className="etiquette text-secondaire">Règle</h3>
+                <h3 className="etiquette text-secondaire">Rule</h3>
                 <p className="text-[15px] leading-normal text-secondaire">
                   {decision.regle_source}
                 </p>

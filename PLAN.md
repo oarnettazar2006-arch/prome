@@ -240,6 +240,12 @@ Bloquée par : A09 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [x] Journal : six cases, un graphique à l'ouverture d'une case
 - [x] Fond : image nette en 3840 px sous un vrai grain, posé à la résolution de l'écran
 
+### A11 · Interface en anglais, matériel par groupe, capot en schémas · fini · 16h35
+Bloquée par : A10 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] Toute l'interface en anglais ; les phrases du moteur traduites à l'affichage (`anglais.ts`) ; l'appel du client reste en français
+- [x] Technicien : photo de la pompe dans le viseur, un pictogramme par groupe de matériel, dictée du rapport plus rapide
+- [x] `/capot` : schémas interactifs, le détail au clic, page plus courte
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle

@@ -41,7 +41,7 @@ export function Coquille({
   titre,
   pour,
   simule,
-  mention = "Données simulées",
+  mention = "Simulated data",
   qui,
   telephoneNu,
   children,
@@ -50,7 +50,7 @@ export function Coquille({
   return (
     <div className="flex min-h-dvh flex-1 flex-col md:flex-row">
       <nav
-        aria-label="Espaces"
+        aria-label="Spaces"
         className={cn(
           "z-40 flex shrink-0 items-center gap-1 bg-obsidian px-3 py-1.5 md:sticky md:top-0 md:h-dvh md:w-[var(--rail)] md:flex-col md:gap-0 md:px-0 md:py-3",
           telephoneNu && "max-md:hidden",
@@ -58,7 +58,7 @@ export function Coquille({
       >
         <Link
           href="/"
-          aria-label="Accueil de PROME"
+          aria-label="PROME home"
           className="grid size-11 place-items-center text-[30px] text-white transition-transform duration-200 hover:rotate-[36deg] active:scale-[0.94] md:mb-4"
         >
           <Embleme />
@@ -89,7 +89,13 @@ export function Coquille({
                   id={e.picto}
                   className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110"
                 />
-                <span className="hidden text-[10.5px] leading-none font-semibold md:block">
+                {/* A long name ("Management") is set a little tighter to stay inside the 60 px cell. */}
+                <span
+                  className={cn(
+                    "hidden leading-none font-semibold md:block",
+                    e.nom.length > 9 ? "text-[9.5px] tracking-[-0.02em]" : "text-[10.5px]",
+                  )}
+                >
                   {e.nom}
                 </span>
 

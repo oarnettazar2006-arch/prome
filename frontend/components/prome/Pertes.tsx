@@ -6,6 +6,7 @@ import type { Fuite, PertesResponse } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { Cannelures } from "./Cannelures";
 import { Chiffre } from "./Chiffre";
+import { enD } from "./anglais-direction";
 import { jourFr, milliers } from "./depuis-api";
 import { Attente, Erreur } from "./Etats";
 
@@ -14,9 +15,9 @@ type Etat = { statut: "charge" } | { statut: "erreur" } | { statut: "pret"; repo
 /** Lines shown when a list opens. The engine sends the 20 largest. */
 const LIGNES_VISIBLES = 5;
 
-/** 806596 becomes "806 596 €". */
-function euros(montant: number): string {
-  return `${milliers(Math.round(montant))}\u00a0€`;
+/** 806596 becomes "€806,596". */
+export function euros(montant: number): string {
+  return `€${milliers(Math.round(montant))}`;
 }
 
 /** A line that opens on its explanation. The closed content leaves the tab order. */
@@ -60,22 +61,22 @@ function LigneFuite({ fuite }: { fuite: Fuite }) {
       montant={euros(montant)}
       tete={
         <>
-          <span className="text-[16px] leading-snug font-medium">{nom}</span>
+          <span className="text-[16px] leading-snug font-medium">{enD(nom)}</span>
           <span className="text-[13px] text-secondaire">
-            {milliers(nombre)} {unite}
+            {milliers(nombre)} {enD(unite)}
           </span>
         </>
       }
     >
-      <p>{formule}</p>
-      <p className="text-secondaire">{limite}</p>
+      <p>{enD(formule)}</p>
+      <p className="text-secondaire">{enD(limite)}</p>
       <p className={cn("border-l-[3px] pl-3", aujourdhui ? "border-keep" : "border-trait")}>
         <span className={cn("font-semibold", aujourdhui ? "text-keep-texte" : "text-secondaire")}>
-          {aujourdhui ? "Aujourd'hui : " : "Prévu : "}
+          {aujourdhui ? "Today: " : "Planned: "}
         </span>
-        {premierPas.texte}
+        {enD(premierPas.texte)}
       </p>
-      <p className="text-[12.5px] break-words text-secondaire">Source : {source.join(", ")}</p>
+      <p className="text-[12.5px] break-words text-secondaire">Source: {source.join(", ")}</p>
     </Ligne>
   );
 }
@@ -103,13 +104,13 @@ function ListeLundi({
       tete={
         <span className="flex items-center gap-3">
           <span className="titre w-[3.2rem] shrink-0 text-[24px] tabular-nums">{milliers(nombre)}</span>
-          <span className="text-[16px] leading-snug font-medium">{titre}</span>
+          <span className="text-[16px] leading-snug font-medium">{enD(titre)}</span>
         </span>
       }
     >
-      <p className="text-secondaire">{note}</p>
+      <p className="text-secondaire">{enD(note)}</p>
       <p className="etiquette pt-1">
-        Les {visibles.length} plus gros montants, sur {milliers(nombre)}
+        The {visibles.length} largest amounts, out of {milliers(nombre)}
       </p>
       <ul className="flex flex-col">
         {visibles.map((l) => (
@@ -124,6 +125,11 @@ function ListeLundi({
       </ul>
     </Ligne>
   );
+}
+
+/** Where the losses figures come from, shown on hover. */
+export function sourcePertes(periode: { debut: string; fin: string }): string {
+  return `Brévane's files, from ${jourFr(periode.debut)} to ${jourFr(periode.fin)} (GET /api/pertes)`;
 }
 
 function nomClient({ nom, ville }: { nom: string; ville: string | null }): string {
@@ -158,16 +164,16 @@ export function Pertes({ className }: { className?: string }) {
     <section aria-labelledby={titreId} className={cn("@container flex flex-col gap-6", className)}>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <h2 id={titreId} className="titre text-[23px]">
-          L&apos;argent qui s&apos;échappe
+          The money that slips away
         </h2>
-        <p className="etiquette text-secondaire">Calculé en direct par le moteur</p>
+        <p className="etiquette text-secondaire">Calculated live by the engine</p>
       </div>
       {etat.statut === "charge" ? (
-        <Attente titre="PROME relit les factures" detail="Une année de visites, à Paris et à Lyon." />
+        <Attente titre="PROME is reading the invoices" detail="One year of visits, in Paris and Lyon." />
       ) : null}
       {etat.statut === "erreur" ? (
         <Erreur
-          detail="Le moteur n'a pas répondu. Relance le calcul."
+          detail="The engine did not answer. Run the calculation again."
           onReessayer={() => {
             setEtat({ statut: "charge" });
             setEssai((n) => n + 1);
@@ -182,8 +188,8 @@ export function Pertes({ className }: { className?: string }) {
 function Compte({ reponse }: { reponse: PertesResponse }) {
   const { total, partRetours, fuites, avertissement, periode, aFaireLundi, controle } = reponse;
   const { visitesAFacturer, contratsAReproposer, contratsARenouveler } = aFaireLundi;
-  const pourcent = `${Math.round(partRetours.part * 100)}\u00a0%`;
-  const source = `fichiers de Brévane, du ${jourFr(periode.debut)} au ${jourFr(periode.fin)} (GET /api/pertes)`;
+  const pourcent = `${Math.round(partRetours.part * 100)}%`;
+  const source = sourcePertes(periode);
 
   return (
     <div className="grid gap-x-14 gap-y-10 @4xl:grid-cols-2">
@@ -193,28 +199,29 @@ function Compte({ reponse }: { reponse: PertesResponse }) {
             <Chiffre cle valeur={euros(total.montant)} source={source} className="no-underline" />
           </div>
           <p className="text-[17px] leading-snug font-semibold">
-            s&apos;échappent en un an, aux tarifs de Brévane. {pourcent} ont une seule cause : revenir chez le client.
+            slips away in one year, at Brévane&apos;s rates. {pourcent} has one cause: going back to the
+            customer.
           </p>
           <Cannelures
             part={partRetours.part}
-            libelle={`${pourcent} du total vient des retours, soit ${euros(partRetours.montant)}`}
+            libelle={`${pourcent} of the total comes from return visits, that is ${euros(partRetours.montant)}`}
             className="h-5 text-vermilion"
           />
-          <p className="max-w-[62ch] text-[13px] leading-snug text-secondaire">{avertissement}</p>
+          <p className="max-w-[62ch] text-[13px] leading-snug text-secondaire">{enD(avertissement)}</p>
         </div>
         <ul className="flex flex-col border-b border-trait">
           {fuites.map((f) => (
             <LigneFuite key={f.id} fuite={f} />
           ))}
         </ul>
-        <p className="max-w-[62ch] text-[13px] leading-snug text-secondaire">{controle.texte}</p>
+        <p className="max-w-[62ch] text-[13px] leading-snug text-secondaire">{enD(controle.texte)}</p>
       </div>
 
       <div className="entre flex flex-col gap-4" style={{ "--i": 2 } as CSSProperties}>
         <div className="flex flex-col gap-1">
-          <h3 className="titre text-[30px]">Quoi faire lundi</h3>
+          <h3 className="titre text-[30px]">What to do on Monday</h3>
           <p className="text-[15px] leading-snug text-secondaire">
-            PROME dresse les listes. Une personne vérifie, puis envoie.
+            PROME draws up the lists. A person checks, then sends.
           </p>
         </div>
         <ul className="flex flex-col border-b border-trait">
@@ -223,7 +230,7 @@ function Compte({ reponse }: { reponse: PertesResponse }) {
             lignes={visitesAFacturer.lignes.map((l) => ({
               cle: l.visite,
               client: nomClient(l.client),
-              detail: `Visite du ${jourFr(l.date)}, à facturer avant le ${jourFr(l.dateLimite)}`,
+              detail: `Visit on ${jourFr(l.date)}, to invoice before ${jourFr(l.dateLimite)}`,
               montant: l.montantHt,
             }))}
           />
@@ -232,7 +239,7 @@ function Compte({ reponse }: { reponse: PertesResponse }) {
             lignes={contratsAReproposer.lignes.map((l) => ({
               cle: l.contrat,
               client: nomClient(l.client),
-              detail: `${l.formule}, terminé le ${jourFr(l.depuis)}. Dernier appel le ${jourFr(l.dernierAppel)}`,
+              detail: `${l.formule}, ended on ${jourFr(l.depuis)}. Last call on ${jourFr(l.dernierAppel)}`,
               montant: l.prixAnnuelHt,
             }))}
           />
@@ -241,7 +248,7 @@ function Compte({ reponse }: { reponse: PertesResponse }) {
             lignes={contratsARenouveler.lignes.map((l) => ({
               cle: l.contrat,
               client: nomClient(l.client),
-              detail: `${l.formule}, s'arrête le ${jourFr(l.echeance)}. À proposer avant le ${jourFr(l.proposerAvant)}`,
+              detail: `${l.formule}, ends on ${jourFr(l.echeance)}. Offer before ${jourFr(l.proposerAvant)}`,
               montant: l.prixAnnuelHt,
             }))}
           />

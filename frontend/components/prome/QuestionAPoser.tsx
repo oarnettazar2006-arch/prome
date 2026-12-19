@@ -21,10 +21,10 @@ export function QuestionAPoser({ question, onRepondre }: Props) {
 
   return (
     <section
-      aria-label="Question à poser au client"
+      aria-label="Question to ask the customer"
       className="entre flex flex-col gap-4 border-l-[3px] border-vermilion pl-5"
     >
-      <p className="etiquette text-vermilion-texte">PROME doute. Demande au client :</p>
+      <p className="etiquette text-vermilion-texte">PROME is unsure. Ask the customer:</p>
       <h2 aria-live="polite" className="titre max-w-[20em] text-[clamp(30px,7.4cqi,56px)]">
         {question}
       </h2>
@@ -32,7 +32,7 @@ export function QuestionAPoser({ question, onRepondre }: Props) {
         <form onSubmit={repondre} className="flex max-w-[34rem] flex-wrap items-end gap-2">
           <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
             <label htmlFor={champId} className="text-[14px] text-secondaire">
-              Sa réponse
+              Their answer
             </label>
             <input
               id={champId}
@@ -47,12 +47,12 @@ export function QuestionAPoser({ question, onRepondre }: Props) {
             type="submit"
             className="inline-flex min-h-[52px] items-center gap-3 rounded-xl bg-ink pr-4 pl-5 text-[17px] font-semibold text-frost transition-transform duration-150 active:scale-[0.97]"
           >
-            Répondre
+            Answer
             <ArrowRight aria-hidden className="size-5" />
           </button>
         </form>
       ) : (
-        <p className="texte text-secondaire">Pose-la maintenant : PROME écoute la réponse.</p>
+        <p className="texte text-secondaire">Ask it now: PROME is listening for the answer.</p>
       )}
     </section>
   );

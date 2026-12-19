@@ -1,3 +1,4 @@
+import { enD } from "@/components/prome/anglais-direction";
 import { jourFr, milliers } from "@/components/prome/depuis-api";
 import { decisionDirection } from "@/lib/mocks/decisions";
 import { decisionDirectionExemple } from "@/lib/mocks/decisions-direction";
@@ -6,8 +7,8 @@ import { decisionDirectionExemple } from "@/lib/mocks/decisions-direction";
 // GET /api/apprentissage and `Pertes` reads GET /api/pertes, both live.
 
 const { budget, effets, mesures } = decisionDirectionExemple;
-const MOTEUR = "réponse du moteur (GET /api/decisions/direction)";
-const ANNEE = `année du ${jourFr(mesures.anneeMesure.debut)} au ${jourFr(mesures.anneeMesure.fin)}`;
+const MOTEUR = "engine response (GET /api/decisions/direction)";
+const ANNEE = `year from ${jourFr(mesures.anneeMesure.debut)} to ${jourFr(mesures.anneeMesure.fin)}`;
 
 export type ChiffreDirection = {
   valeur: string;
@@ -21,28 +22,28 @@ export type ChiffreDirection = {
 /** The three figures of the decision. Each one says how it was obtained, and where it comes from. */
 export const CHIFFRES_DIRECTION: ChiffreDirection[] = [
   {
-    valeur: `${Math.round(mesures.demandePresente.taux * 100)}\u00a0%`,
-    nature: "Mesuré",
-    texte: "des pièces demandées étaient à bord du camion.",
-    detail: `${milliers(mesures.demandePresente.servies)} pièces à bord sur ${milliers(mesures.demandePresente.demandes)} demandées`,
+    valeur: `${Math.round(mesures.demandePresente.taux * 100)}%`,
+    nature: "Measured",
+    texte: "of the parts asked for were on board the van.",
+    detail: `${milliers(mesures.demandePresente.servies)} parts on board out of ${milliers(mesures.demandePresente.demandes)} asked for`,
     part: mesures.demandePresente.taux,
-    source: `${milliers(mesures.demandePresente.servies)} sur ${milliers(mesures.demandePresente.demandes)}, ${ANNEE}, ${MOTEUR}`,
+    source: `${milliers(mesures.demandePresente.servies)} out of ${milliers(mesures.demandePresente.demandes)}, ${ANNEE}, ${MOTEUR}`,
   },
   {
     valeur: milliers(budget.nbCouples),
-    nature: "Calculé",
-    texte: `pièces à ajouter dans ${budget.nbCamions} camions.`,
-    detail: `${milliers(budget.coutHt)}\u00a0€ hors taxes, sur un plafond de ${milliers(budget.plafondHt)}\u00a0€`,
+    nature: "Calculated",
+    texte: `parts to add across ${budget.nbCamions} vans.`,
+    detail: `€${milliers(budget.coutHt)} excluding tax, under a cap of €${milliers(budget.plafondHt)}`,
     part: budget.coutHt / budget.plafondHt,
-    source: `${budget.nbPieces} références différentes, liste choisie sur l'année 1, plafond de ${milliers(budget.plafondHt)}\u00a0€, ${MOTEUR}`,
+    source: `${budget.nbPieces} different part numbers, list chosen on year 1, cap of €${milliers(budget.plafondHt)}, ${MOTEUR}`,
   },
   {
     valeur: decisionDirection.gain ?? "",
-    nature: "Estimé",
-    texte: decisionDirection.gain_detail ?? "",
-    detail: `${milliers(effets.avecRuptures.retours)} avec les ruptures de stock, sur ${milliers(effets.ideal.retours)} dans l'idéal`,
+    nature: "Estimated",
+    texte: enD(decisionDirection.gain_detail),
+    detail: `${milliers(effets.avecRuptures.retours)} with stock-outs, out of ${milliers(effets.ideal.retours)} at best`,
     part: effets.avecRuptures.retours / effets.ideal.retours,
-    source: decisionDirection.gain_source ?? MOTEUR,
+    source: decisionDirection.gain_source ? enD(decisionDirection.gain_source) : MOTEUR,
   },
 ];
 
@@ -52,8 +53,8 @@ export const DECISION_DIRECTION = { ...decisionDirection, gain: undefined };
 /** Props of `Coquille` for the direction screen. */
 export const COQUILLE_DIRECTION = {
   ici: "/direction",
-  titre: "Direction",
-  pour: "Logistique et direction · une seule décision",
+  titre: "Management",
+  pour: "Logistics and management · one single decision",
   simule:
-    "Décision : réponse du moteur copiée le 19/12/2026, l'écran ne l'appelle pas encore en direct. Pertes et apprentissage : calculés en direct par le moteur.",
+    "Decision: engine response copied on 19 Dec 2026, the screen does not call it live yet. Losses and learning: calculated live by the engine.",
 } as const;

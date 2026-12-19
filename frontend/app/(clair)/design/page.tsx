@@ -15,18 +15,18 @@ import { MicButton } from "@/components/prome/MicButton";
 import { Etapes, SourcesBar } from "@/components/prome/SourcesBar";
 import { decisionAppel, decisionDirection } from "@/lib/mocks/decisions";
 
-export const metadata: Metadata = { title: "PROME · Référence de design" };
+export const metadata: Metadata = { title: "PROME · Design reference" };
 
 const COULEURS: Array<{ nom: string; valeur: string; usage: string; clair?: boolean }> = [
-  { nom: "bg-obsidian", valeur: "#0B0B0C", usage: "Fond sombre : technicien, journal, scène" },
-  { nom: "surface-charcoal", valeur: "#16171A", usage: "Carte sur fond sombre" },
-  { nom: "bg-offwhite", valeur: "#F5F2EB", usage: "Fond clair : bureau", clair: true },
-  { nom: "surface-white", valeur: "#FFFFFF", usage: "Carte sur fond clair", clair: true },
-  { nom: "surface-steel", valeur: "#9BA3AA", usage: "Neutre, contour Estimé", clair: true },
-  { nom: "accent-vermilion", valeur: "#E84524", usage: "PROME lit ou écoute. Jamais un statut", clair: true },
-  { nom: "status-keep", valeur: "#17794B", usage: "Accepter, gardée, mesuré" },
-  { nom: "status-edit", valeur: "#D97706", usage: "Modifier", clair: true },
-  { nom: "status-reject", valeur: "#C81E1E", usage: "Refuser, rejetée" },
+  { nom: "bg-obsidian", valeur: "#0B0B0C", usage: "Dark background: technician, log, stage" },
+  { nom: "surface-charcoal", valeur: "#16171A", usage: "Card on a dark background" },
+  { nom: "bg-offwhite", valeur: "#F5F2EB", usage: "Light background: office", clair: true },
+  { nom: "surface-white", valeur: "#FFFFFF", usage: "Card on a light background", clair: true },
+  { nom: "surface-steel", valeur: "#9BA3AA", usage: "Neutral, Estimated outline", clair: true },
+  { nom: "accent-vermilion", valeur: "#E84524", usage: "PROME reads or listens. Never a status", clair: true },
+  { nom: "status-keep", valeur: "#17794B", usage: "Accept, kept, measured" },
+  { nom: "status-edit", valeur: "#D97706", usage: "Edit", clair: true },
+  { nom: "status-reject", valeur: "#C81E1E", usage: "Decline, rejected" },
 ];
 
 function Partie({ titre, children }: { titre: string; children: ReactNode }) {
@@ -41,7 +41,9 @@ function Partie({ titre, children }: { titre: string; children: ReactNode }) {
 function Planche({ theme, children }: { theme: "clair" | "sombre"; children: ReactNode }) {
   return (
     <div data-theme={theme} className="flex flex-col gap-4 rounded-xl border border-trait p-5">
-      <p className="font-mono text-[13px] text-secondaire">Thème {theme}</p>
+      <p className="font-mono text-[13px] text-secondaire">
+        {theme === "clair" ? "Light theme" : "Dark theme"}
+      </p>
       {children}
     </div>
   );
@@ -51,12 +53,12 @@ function Planche({ theme, children }: { theme: "clair" | "sombre"; children: Rea
 export default function DesignPage() {
   return (
     <>
-      <BandeauSimule detail="Page de référence. Les exemples viennent du jeu de données." />
-      <BandeauRole titre="Référence de design" pour="Composants et états" />
+      <BandeauSimule detail="Reference page. The examples come from the dataset." />
+      <BandeauRole titre="Design reference" pour="Components and states" />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-12 px-4 py-8 sm:px-8">
-        <h1 className="text-[32px] leading-tight font-bold">PROME, la référence</h1>
+        <h1 className="text-[32px] leading-tight font-bold">PROME, the reference</h1>
 
-        <Partie titre="Couleurs">
+        <Partie titre="Colours">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {COULEURS.map((c) => (
               <li key={c.nom} className="flex items-center gap-3 rounded-xl border border-trait bg-surface p-3">
@@ -76,29 +78,28 @@ export default function DesignPage() {
           </ul>
         </Partie>
 
-        <Partie titre="Typographie">
+        <Partie titre="Typography">
           <div className="flex flex-col gap-3 rounded-xl border border-trait bg-surface p-5">
             <p className="text-[32px] leading-tight font-bold tracking-tight">
-              Titre et décision, Inter 700, 32 px
+              Title and decision, Inter 700, 32 px
             </p>
             <p className="text-[24px] leading-tight font-bold tracking-tight">
-              Titre et décision, Inter 700, 24 px
+              Title and decision, Inter 700, 24 px
             </p>
             <p className="text-[16px] leading-normal">
-              Corps de lecture, Inter 400, 16 px, interligne 1,5. PROME n&apos;est jamais une
-              interface de chat.
+              Body text, Inter 400, 16 px, line height 1.5. PROME is never a chat interface.
             </p>
             <p className="font-mono text-[14px] font-medium">
-              Données et références, JetBrains Mono 500 : EQ-242112, POMPE-FRI-100, 9 931 €, 71 %
+              Data and references, JetBrains Mono 500: EQ-242112, POMPE-FRI-100, €9,931, 71%
             </p>
             <div data-echelle="scene" className="flex flex-wrap items-end gap-4">
-              <span className="chiffre-cle">Environ 300</span>
-              <span className="texte">Échelle scène : texte 20 px, chiffre clé 56 px.</span>
+              <span className="chiffre-cle">About 300</span>
+              <span className="texte">Stage scale: text 20 px, key figure 56 px.</span>
             </div>
           </div>
         </Partie>
 
-        <Partie titre="Badges et pastilles">
+        <Partie titre="Badges and tags">
           {(["clair", "sombre"] as const).map((theme) => (
             <Planche key={theme} theme={theme}>
               <div className="flex flex-wrap items-center gap-2">
@@ -124,18 +125,18 @@ export default function DesignPage() {
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <Chiffre
-                  valeur="71 %"
-                  source="3 865 pannes de Paris : leçon apprise sur l'année 1, vérifiée sur l'année 2 (GET /api/apprentissage)"
+                  valeur="71%"
+                  source="3,865 Paris breakdowns: lesson learned on year 1, checked on year 2 (GET /api/apprentissage)"
                 />
                 <span className="text-[14px] text-secondaire">
-                  Un chiffre montre sa source au survol ou au clic.
+                  A figure shows its source on hover or on click.
                 </span>
               </div>
             </Planche>
           ))}
         </Partie>
 
-        <Partie titre="Sources et étapes">
+        <Partie titre="Sources and steps">
           {(["clair", "sombre"] as const).map((theme) => (
             <Planche key={theme} theme={theme}>
               <SourcesBar lues={["appels"]} enCours="historique" />
@@ -144,13 +145,17 @@ export default function DesignPage() {
           ))}
         </Partie>
 
-        <Partie titre="États">
+        <Partie titre="States">
           {(["clair", "sombre"] as const).map((theme) => (
             <Planche key={theme} theme={theme}>
               <div className="grid gap-4 md:grid-cols-2">
-                <Vide titre="Pas encore de décision" detail="Elle se construit pendant l'appel." />
-                <Attente titre="PROME prépare la décision" detail="2 sources lues sur 4." />
-                <Erreur detail="Le son de l'appel est illisible. Rapproche le téléphone du micro, puis relance." />
+                <Vide titre="No decision yet" detail="It builds up during the call." />
+                <Attente titre="PROME is preparing the decision" detail="2 of 4 sources read." />
+                <Erreur
+                  titre="It did not work"
+                  detail="The call audio cannot be read. Bring the phone closer to the mic, then try again."
+                />
+                {/* What the operator would ask the customer: the call is in French. */}
                 <PromeNeSaitPas
                   champ="client"
                   question="Quel est le nom de votre établissement, et dans quelle ville ?"
@@ -160,7 +165,7 @@ export default function DesignPage() {
           ))}
         </Partie>
 
-        <Partie titre="Carte de décision">
+        <Partie titre="Decision card">
           <Planche theme="clair">
             <DecisionCard decision={decisionDirection} />
           </Planche>
@@ -169,7 +174,7 @@ export default function DesignPage() {
           </Planche>
         </Partie>
 
-        <Partie titre="Bouton micro">
+        <Partie titre="Mic button">
           {(["clair", "sombre"] as const).map((theme) => (
             <Planche key={theme} theme={theme}>
               <div className="flex justify-start">
@@ -179,10 +184,10 @@ export default function DesignPage() {
           ))}
         </Partie>
 
-        <Partie titre="Matière : verre cannelé">
+        <Partie titre="Material: fluted glass">
           <div className="verre-cannele rounded-xl p-8">
-            <p className="text-[20px] font-bold">Accueil, bannières de rôle, PROME analyse en direct</p>
-            <p className="text-[16px]">Jamais à l&apos;intérieur d&apos;une carte de décision.</p>
+            <p className="text-[20px] font-bold">Home, role banners, PROME analysing live</p>
+            <p className="text-[16px]">Never inside a decision card.</p>
           </div>
         </Partie>
       </main>
