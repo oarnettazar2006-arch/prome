@@ -12,6 +12,7 @@ import type {
 import { rankParts } from "./parts.ts";
 import type { SimilarCase } from "./parts.ts";
 import { chooseTechnician, recurrenceOf } from "./technician.ts";
+import { buildOptions } from "./options.ts";
 
 export const DEFAULT_DATE = "2026-12-01";
 export const MAX_BODY_BYTES = 16_000;
@@ -114,7 +115,7 @@ function availability(
 }
 
 function empty(date: string, raison: string): PropositionsResponse {
-  return { moteur: "cloud", date, pieces: [], technicien: null, casSemblables: 0, recurrence: null, raison };
+  return { moteur: "cloud", date, pieces: [], technicien: null, options: [], casSemblables: 0, recurrence: null, raison };
 }
 
 /** The proposal for a checked request. */
@@ -168,5 +169,17 @@ export function proposer(req: CheckedRequest): PropositionsResponse {
     parts: pieces.map((p, i) => ({ ref: p.ref, libelle: p.libelle, score: ranked[i].score })),
     recurrent: recurrence !== null,
   });
-  return { moteur: "cloud", date, pieces, technicien: choice, casSemblables: nbCas, recurrence, raison };
+  const options = choice
+    ? buildOptions({
+        site: clientSite,
+        date,
+        creneau: req.creneau,
+        machineId: machine.id,
+        machineType: machine.type,
+        parts: pieces.map((p, i) => ({ ref: p.ref, libelle: p.libelle, score: ranked[i].score })),
+        conseille: choice.matricule,
+        raisonsConseille: choice.raisons,
+      })
+    : [];
+  return { moteur: "cloud", date, pieces, technicien: choice, options, casSemblables: nbCas, recurrence, raison };
 }

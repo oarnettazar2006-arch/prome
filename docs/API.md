@@ -102,6 +102,12 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Machine inconnue ou sans cas passé : `pieces` vide, `technicien` `null`, `raison` explique. Rien n'est inventé.
 - `technicien` ne contient jamais de score ni de taux de réussite. Il vient toujours du site du client. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièces probables à bord (somme de leurs probabilités), niveau senior ou confirmé si la panne revient.
 - Personne de libre sur le site : `technicien` `null` et `raison` le dit, par exemple « Personne de libre à Gennevilliers sur ce créneau. Créneaux libres ce jour-là : 10:00-12:00. »
+- `options` : 1 à 3 choix de technicien, le planificateur tranche. `technicien` reste le choix conseillé. Chaque option : `{ "type", "conseille", "techniciens": [{ "matricule", "prenom" }], "raisons": [], "limite": null }`. `techniciens` est une liste (un duo viendra plus tard), `limite` est `null` pour l'instant. Toutes les options respectent les filtres : même site, présent ce jour, libre sur le créneau. Types, dans cet ordre :
+  - `piece_a_bord` : le conseillé a une pièce probable dans son camion.
+  - `habitude` : le plus de dépannages terminés sur ce type de machine dans les 12 mois avant la date. La raison donne le nombre, et « A déjà fait une visite sur cette machine » si c'est vrai. C'est un fait, jamais une promesse : l'habitude n'améliore pas le premier passage.
+  - `niveau` : un senior. Entre plusieurs : pièce probable à bord, puis le moins chargé ce jour-là.
+  - `charge` : seulement pour le conseillé quand personne n'a de pièce à bord et qu'il ne gagne rien d'autre ; la raison le dit.
+  - La même personne qui gagne deux options a une seule carte, avec le premier type et toutes les raisons. Une seule option est `conseille: true`, toujours la même personne que `technicien`. Aucune raison ne contient de taux, de score ni de mot de réussite. `options` est vide quand `technicien` est `null`.
 - `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours`), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
 - Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
 - Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
@@ -213,3 +219,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.4 · O09 · `GET /api/decisions/direction`
 - v1.5 · O10 · brief : `pieceRepetee` sur 12 mois (+ `moinsDeSixMois`), nouveau `faits.tantQueTuEsLa`
 - v1.6 · O10 · une seule règle de répétition pour le brief et `recurrence` des propositions ; « tant que tu es là » à partir de 3 pannes ; motif des 90 jours avec une date parlée
+- v1.7 · O11 · `/api/propositions` : sortie `options` (1 à 3 choix de technicien)
