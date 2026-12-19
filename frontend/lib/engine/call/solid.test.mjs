@@ -176,7 +176,10 @@ test("the call of the stage, however it goes on after the town", () => {
 
 // ---------- a text made to hurt ----------
 
-test("no text of 2 000 characters holds the app for 100 ms", () => {
+/** 21 ms on a Mac. The bug took 6 s. The machines of GitHub are slow and shared: the best of three runs is the code. */
+const MOST_MS = 250;
+
+test("no text of 2 000 characters holds the app", () => {
   const word = (n, seed) => Array.from({ length: n }, (_, i) => "abcdefghijklmnopqrstuvwxyz"[(i * 7 + seed * 13 + ((i * seed) % 11)) % 26]).join("");
   const fill = (make) => Array.from({ length: 400 }, (_, i) => make(i)).join(" ").slice(0, 2000);
   const texts = [
@@ -195,9 +198,12 @@ test("no text of 2 000 characters holds the app for 100 ms", () => {
   ];
   online("Bonjour, c'est Crêpes et Co à Nanterre, mon four est en panne.");
   for (const text of texts) {
-    const start = performance.now();
-    online(text.slice(0, 2000));
-    const ms = performance.now() - start;
-    assert.ok(ms < 100, `${ms.toFixed(0)} ms: ${text.slice(0, 40)}`);
+    const runs = [1, 2, 3].map(() => {
+      const start = performance.now();
+      online(text.slice(0, 2000));
+      return performance.now() - start;
+    });
+    const ms = Math.min(...runs);
+    assert.ok(ms < MOST_MS, `${ms.toFixed(0)} ms: ${text.slice(0, 40)}`);
   }
 });
