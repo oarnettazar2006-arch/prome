@@ -93,11 +93,11 @@ Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : 
 - [x] Courbe sur 24 mois
 - [x] Prome cherche seul sur l'année 1, une leçon gardée sert aux propositions
 
-### O08 · Relecture et sécurité · en cours · 16h00
+### O08 · Relecture et sécurité · fini · 16h00
 Bloquée par : - · Critère : code 10 · Infos manquantes : -
 - [x] Un agent neuf pour chaque gros morceau : la boucle, l'appel, le tunnel. Défauts corrigés, attaques rejouées
-- [ ] Un dernier agent neuf relit l'ensemble
-- [ ] Fiche 10 du skill `kaoly`
+- [x] Un dernier agent neuf relit l'ensemble
+- [x] Chaque route demande son droit, un test échoue sinon. Celles qui reçoivent des données bornent le débit et la taille
 
 ### O09 · Décision de la présidente · fini · 13h30
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
@@ -167,7 +167,7 @@ Bloquée par : O01, O09, O16 · Critère : valeur 30, démo 35 · Infos manquant
 - [x] `GET /api/pertes` : montants, sources, limites, et quoi faire lundi
 - [x] La règle de calcul retrouve 97,5 % des 35 002 vraies factures au montant exact
 - [x] Pendant l'appel, un contrat échu se voit (`contratEchu`)
-- [ ] Écran `/direction` : Amdy
+- [x] Écran `/direction` : Amdy
 
 ### O19 · Le deck de la finale · fini · 15h15
 Bloquée par : O18 · Critère : valeur 30, démo 35, créativité 25 · Infos manquantes : -
@@ -178,7 +178,7 @@ Bloquée par : O18 · Critère : valeur 30, démo 35, créativité 25 · Infos m
 ### O20 · Les chiffres pour le devis · fini · 15h15
 Bloquée par : O09, O18, X01 · Critère : valeur 30 · Infos manquantes : qui fournit l'ordinateur après l'essai
 - [x] `docs/CHIFFRES.md` : lignes du devis, pièces par camion, sources, limites, phrases à dire
-- [ ] Devis avec le logo et le nom : Amdy
+- [x] Devis avec le logo et le nom : Amdy
 
 ### O21 · Corrections avant le rendu · fini · 16h45
 Bloquée par : A03, X04 · Critère : démo 35, code 10 · Infos manquantes : -
@@ -201,6 +201,12 @@ Bloquée par : O04 · Critère : démo 35, valeur 30 · Infos manquantes : -
 - [x] « Quand Charlotte finit l'intervention ? » : réponse tirée du planning, avec la visite qui sert de preuve
 - [x] Homonymes, prénom absent, ville fausse, demande de note : une question ou un refus, jamais une invention
 - [ ] Envoyer la question sur le téléphone : prévu, avec Teams
+
+### O24 · Le dépôt, prêt à être lu · fini · 17h15
+Bloquée par : O22, O23 · Critère : démo 35, créativité 25, code 10 · Infos manquantes : -
+- [x] `README.md` : une image de l'app, l'essai en 60 secondes, ce que disent les gens contre ce que montrent les fichiers, la suite
+- [x] `docs/README.md` : une ligne en anglais par document
+- [x] Les réponses « à compléter » et les parties vides ont disparu
 
 ## Amdy · interface et récit
 

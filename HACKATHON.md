@@ -80,7 +80,7 @@ Démo d'abord. Vérifié dans le code. Les 8 à 10 meilleures équipes passent e
 - Cas clients cités : rapports périodiques remplis dans le gabarit Word du client, reporting mensuel ramené à une seule relecture, milliers d'avis lus automatiquement, rapport d'exploitation produit automatiquement chez un promoteur immobilier.
 - Post de Tom Voire (« company brain ») : une mémoire d'entreprise qui stocke tout ce que l'entreprise sait, donne une place logique à chaque information, gère les droits et l'historique, affiche la même information de plusieurs façons, se travaille à plusieurs et marche avec n'importe quel agent.
 
-## Données (à confirmer au lancement)
+## Données et règles, confirmées au lancement
 - Questions à l'organisation, à 09h30 ou juste après :
   1. Peut-on mettre le dataset dans notre dépôt public ? (Le dépôt doit être public et la démo doit tourner sur le dataset.)
   2. Le pitch de la finale se fait en anglais ou en français ?
@@ -89,12 +89,12 @@ Démo d'abord. Vérifié dans le code. Les 8 à 10 meilleures équipes passent e
   5. Format exact de la soumission BuilderBase ?
 - Réponses (dépôt officiel, sauf mention) :
   1. Oui : il demande de cloner ou de forker le dépôt, données comprises.
-  2. Inconnu.
+  2. Non précisé. Choix de l'équipe : en anglais, sauf l'appel de la démo, en français.
   3. Oui : API, données et outils externes permis, à citer dans `README.md`.
   4. L'entreprise est fictive. Tom et Abhi passent voir les équipes (lancement).
   5. Les 5 éléments ci-dessus.
 
-## Brief du jour (étape 2, à remplir à 09h30)
+## Brief du jour
 - Entreprise : Brévane Froid & Cuisine, fictive. Dépannage de froid et de cuisine professionnels. 150 personnes, environ 14,2 M€ de ventes par an.
 - Deux sites : Gennevilliers (Paris) et Vénissieux (Lyon, racheté en 2023). Leurs outils n'ont jamais été réunis.
 - Situation : 410 000 € de perte en 2025. Procédure de sauvegarde depuis le 14.10.2026.
@@ -103,15 +103,3 @@ Démo d'abord. Vérifié dans le code. Les 8 à 10 meilleures équipes passent e
 - Boussole : un technicien français, en camion, qui ne parle pas anglais et utilise peu l'ordinateur.
 - À éviter, dit au lancement : un outil d'audit, un chatbot.
 - Jury de la finale, dit au lancement : des CEO. Le produit doit leur donner envie d'acheter.
-
-## Décodage (fiche 01)
-| Problème vécu | Utilisateurs | Contraintes | Déjà essayé | Livrables | Non-dit |
-|---|---|---|---|---|---|
-
-## Question décisionnelle
-- Comment ... ?
-- La plupart des équipes proposeront :
-
-## Jury : ce qui les impressionnerait (réponses recueillies sur place)
-
-## Vague 1 (3 à 5 points, avec sources)
