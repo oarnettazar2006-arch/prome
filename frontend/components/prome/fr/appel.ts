@@ -83,6 +83,13 @@ export const APPEL: Lexique = {
     // ---------- AppelC: send, and the pair ----------
     Decline: "Refuser",
     "Edit or see details": "Modifier ou voir le détail",
+    "Send someone else": "Envoyer quelqu'un d'autre",
+    "Has been on this machine": "Déjà venu sur cette machine",
+    Free: "Libre",
+    "No other visit": "Aucune autre visite",
+    "Same site": "Même site",
+    "On duty": "Présent",
+    Yes: "Oui",
     Clear: "Effacer",
     "The file is being prepared.": "Le dossier se prépare.",
     // "The file is on {prénom}'s phone." is three nodes, same order in French.
