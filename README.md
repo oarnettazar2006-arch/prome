@@ -13,7 +13,7 @@
 **No login, no setup.** Try it in three clicks, no microphone needed:
 
 1. Open [/appel](https://prome-plum.vercel.app/appel) and play the first sample call, Crêpes & Co. The call is in French. The job sheet, the severity with its reasons, three likely parts and three technicians are computed on the spot, from Brévane's files.
-2. Accept a technician, then follow the link to [the technician's phone](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01): who came before, what was replaced, what to check first. This screen shows a saved example, labelled as simulated.
+2. Accept a technician, then follow the link to [the technician's phone](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01): the drain pump already changed three times, the likely parts and where they are, and the photo Prome asks for. This screen shows a saved example, labelled as simulated.
 3. Open [/journal](https://prome-plum.vercel.app/journal): what Prome learned by itself, what it rejected, and the exam behind each verdict.
 
 Built at the Kaoly Hackathon, Paris, 19 December 2026. Brévane is a fictional company.
@@ -77,7 +77,7 @@ One crêperie's ice machine took 13 trips by 11 different technicians, and the s
 
 1. **Call.** A customer talks to a person at Brévane. Prome fills in the job sheet and suggests a severity, with its reasons.
 2. **Planning.** Prome suggests three likely parts, where they are, and three technicians. The planner accepts or corrects.
-3. **Van.** The technician listens to a short brief in French: who came before, why, and what was replaced.
+3. **Van.** The technician opens the machine on a phone: what was already replaced, the likely parts, and where they are.
 4. **After the repair.** One spoken sentence becomes the report.
 5. **Loop.** Prome turns corrections into lessons, tests each one on past visits, and keeps it only if its suggestions get better.
 
@@ -97,7 +97,7 @@ flowchart TB
   end
   subgraph Q3["3 · After the visit, the loop"]
     direction LR
-    B["Technician<br/>hears the brief,<br/>speaks the report"] --> T["Lesson tested<br/>on past visits"]
+    B["Technician<br/>reads the brief,<br/>speaks the report"] --> T["Lesson tested<br/>on past visits"]
     T --> L["Kept only<br/>if suggestions<br/>get better"]
   end
   Q1 --> Q2 --> Q3

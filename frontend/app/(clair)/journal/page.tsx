@@ -14,6 +14,7 @@ export default function JournalPage() {
       titre="Night log"
       pour="What PROME tested on its own, overnight"
       simule="Calculated by the engine on every visit, on the event dataset."
+      mention="Fictional company, live calculations"
     >
       <main className="flex flex-1 flex-col">
         <JournalCharge vue={(j) => <JournalCases j={j} />} />
