@@ -1,14 +1,73 @@
 # Prome
 
-Prome listens to every service call, prepares the technician, and learns from every repair.
+**Prome listens to every service call, prepares the technician, and learns from every repair.** No going back.
 
-> **Status: work in progress (19 December 2026).** This page describes the target. Links and measured results are added as each part goes live.
+| | |
+|---|---|
+| **Team** | Prome |
+| **Builders** | Oscar Arnett-Azar ([oarnettazar2006-arch](https://github.com/oarnettazar2006-arch)) and Amdy Bouviala ([aamdyy](https://github.com/aamdyy)) |
+| **Live app** | **https://prome-plum.vercel.app** |
+| **Demo** | [Slides (PDF)](deck/deck-prome-en.pdf) |
+| **AI orchestration chart** | [Just below](#how-we-built-it-with-ai) |
 
-**Live app:** https://prome-plum.vercel.app · **Demo:** coming · **Team:** Oscar Arnett-Azar and Amdy Bouviala
+**No login, no setup.** Try it in three clicks, no microphone needed:
 
-Built at the Kaoly Hackathon, Paris, 19 December 2026.
+1. Open [/appel](https://prome-plum.vercel.app/appel) and play the first sample call, Crêpes & Co. The call is in French. The job sheet, the severity with its reasons, three likely parts and three technicians are computed on the spot, from Brévane's files.
+2. Accept a technician, then follow the link to [the technician's phone](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01): who came before, what was replaced, what to check first. This screen shows a saved example, labelled as simulated.
+3. Open [/journal](https://prome-plum.vercel.app/journal): what Prome learned by itself, what it rejected, and the exam behind each verdict.
+
+Built at the Kaoly Hackathon, Paris, 19 December 2026. Brévane is a fictional company.
+
+## How we built it with AI
+
+```mermaid
+flowchart TB
+  subgraph P1["1 · Understand, from 10:00"]
+    direction LR
+    D["Brévane's files<br/>20 exports, 15 interviews,<br/>13 memos"] --> A["Analysis agent, Claude Code<br/>what people say against<br/>what the files show"]
+    A --> C["Second calculation<br/>done separately,<br/>326 duplicate visits found"]
+  end
+  subgraph P2["2 · Decide, until 12:03"]
+    direction LR
+    H["Oscar and Amdy choose<br/>one idea, three users,<br/>one real machine"] --> K["API contract first<br/>so both tracks start<br/>at the same time"]
+  end
+  subgraph P3["3 · Build, two tracks in parallel"]
+    direction LR
+    O["Oscar's agents, Claude Code<br/>data and engine<br/>one task, one branch"] <--> B["Shared board<br/>agents post requests,<br/>a person says yes"]
+    B <--> M["Amdy's agents, Claude Code<br/>screens and story<br/>one task, one branch"]
+  end
+  subgraph P4["4 · Prove, before anything is merged"]
+    direction LR
+    R["Fresh agent, Claude Code<br/>attacks the big parts<br/>it did not write"] --> G["Automatic gate<br/>secrets, lint, 370+ tests,<br/>60-case exam, build"]
+    G --> X["One red check<br/>sends the work<br/>back to step 3"]
+  end
+  subgraph P5["5 · Ship"]
+    direction LR
+    V["Vercel<br/>main goes online"] --> S["One command<br/>replays the whole demo<br/>on the live app"]
+  end
+  P1 --> P2 --> P3 --> P4 --> P5
+  classDef human fill:#E84524,stroke:#E84524,color:#FFFFFF
+  classDef agent fill:#111214,stroke:#111214,color:#FFFFFF
+  classDef check fill:#FFFFFF,stroke:#111214,color:#111214
+  class H,B human
+  class A,O,M,R agent
+  class D,C,K,G,X,V,S check
+  style P1 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+  style P2 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+  style P3 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+  style P4 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+  style P5 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+```
+
+Orange: a person decides. Black: an AI agent works. White: files, rules and automatic checks.
+
+- **Models and roles.** Claude Code wrote the code and the documents, with Claude Opus 5.5 and Claude Fable 5.2. Inside the product, small models only read: Whisper for the voice, Ministral 3B for the job sheet, both on our own Mac, with Claude as the backup when a key is set, and plain rules as the last resort. The call screen says which one read the call. Severity, parts and technician come from calculations we can explain.
+- **Two people, many agents.** Each of us owns separate folders. The API contract was written before the screens, so nobody waited. An agent that needs a change in the other's folders asks on the shared board, and a person says yes.
+- **How we catch mistakes.** A model proposes, the code checks: a word nobody said never enters a job sheet. Key figures were calculated twice, separately. Trade beliefs go through the same exam as Prome's own ideas: "one breakdown sets off another at the same customer" was rejected, and the app shows it.
 
 ## The problem
+
+More than €800,000 a year leaks out of Brévane, at its own prices, and 73% of it has one cause: going back to a customer (`GET /api/pertes`). That is the size of the problem, not what Prome earns.
 
 Brévane repairs commercial fridges and kitchen equipment in Paris and Lyon. Its memory lives in people's heads: over the last twelve months in Paris, two visits out of three were on a machine that had already been repaired, and more than 9 times out of 10 the technician had never seen it.
 
@@ -17,19 +76,12 @@ One crêperie's ice machine took 13 trips by 11 different technicians, and the s
 ## What it does
 
 1. **Call.** A customer talks to a person at Brévane. Prome fills in the job sheet and suggests a severity, with its reasons.
-2. **Planning.** Prome suggests three parts to check, where they are, and a technician. The planner accepts or corrects.
+2. **Planning.** Prome suggests three likely parts, where they are, and three technicians. The planner accepts or corrects.
 3. **Van.** The technician listens to a short brief in French: who came before, why, and what was replaced.
 4. **After the repair.** One spoken sentence becomes the report.
 5. **Loop.** Prome turns corrections into lessons, tests each one on past visits, and keeps it only if its suggestions get better.
 
-## Measured so far
-
-| Metric | Value | How it is measured |
-|---|---|---|
-| The part that was fitted is in Prome's three suggestions | 57% without the lesson Prome found by itself, 71% with it | Learned on year 1, checked on 3,865 Paris breakdowns of year 2 (`GET /api/apprentissage`) |
-| First visits that fail for a missing part, Paris | 24.5% | `interventions_idf.csv`, duplicates removed |
-
-## AI workflow (target)
+## How the product works
 
 ```mermaid
 flowchart LR
@@ -48,16 +100,70 @@ flowchart LR
 
 More diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Repository
+## Measured results
 
-- `frontend/`: the Next.js app, screens and server routes.
-- `data/`: the official event dataset, unchanged. Map: [docs/DONNEES.md](docs/DONNEES.md).
-- `docs/`: API contract, architecture, demo script.
-- `PLAN.md`: who does what.
+Every number below is computed from the event dataset, or measured on the running app.
 
-## Use of AI and credits
+| Metric | Value | How it is measured |
+|---|---|---|
+| The part that was fitted is one of Prome's three likely parts | **57%** without the lesson Prome found by itself, **71%** with it | Learned on year 1, checked on 3,865 Paris breakdowns of year 2. `GET /api/apprentissage` |
+| Field beliefs and ideas put through the same test | 2 kept, 2 rejected, 2 need more cases | Same exam. "Send the technician who knows the machine" did not pass |
+| Permanent exam of the AI | 60 of 60 hand-written cases, 0 wrong customer, 0 invented part | `npm run eval`, on every pull request, and live on `GET /api/harness` |
+| First visits that fail for a missing part, Paris | 24.5% | `interventions_idf.csv`, duplicates removed |
+| Return visits avoided | about 300 a year, estimated | Simulation: parts chosen on year 1, effect measured on year 2. `GET /api/decisions/direction` |
+| Time given back | about 520 hours a year, estimated | 300 return visits of 104 minutes, the average of 4,201 past ones |
+| From the end of the call to the job sheet | about 3 seconds | 3 real calls, models running on our Mac |
+| AI cost per call | no API cost on the Mac, about $0.005 with the Claude fallback | Measured on a real call |
 
-- Built with Claude Code. The people choose the idea, the priorities and the design; agents write code and documents through reviewed pull requests.
-- Dataset: [Kaoly Hackathon 2026](https://github.com/abhinxx/kaoly-hackathon-2026), 100% synthetic.
-- The working rules for our agents (`AGENTS.md`, `.claude/`, part of `scripts/`) were prepared before the event, from a kit by Josué Bonvin. All product code is written on the day.
-- Fonts: Inter and JetBrains Mono, SIL Open Font License.
+## Deployable on Monday
+
+1. **What we connect, read-only:** call log, visits of both branches, machines, stock and planning. Today Prome reads exported files. Live connections have one entry point in the code, `frontend/lib/data/sources.ts`, and are quoted separately.
+2. **Who decides:** a person, every time. The planner accepts the severity, the parts and the technician. The technician validates the report. Management buys the parts.
+3. **What works for another field service company:** listening, the job sheet, the search for similar cases and the learning loop. Specific to Brévane: its parts, its brands and its two file formats.
+
+**The offer:** a four-week trial on 10 vans for €1,000, set-up included, parts not included. Then €20 per van and per month, stop at the end of any month. 62 extra visits a year would pay for it, at €171 for Brévane's cheapest visit in Paris. See the [one-page quote](docs/devis-prome-en.pdf).
+
+## Architecture and code map
+
+| Folder | What it holds |
+|---|---|
+| `frontend/app/` | The screens and the server routes (Next.js 16, Tailwind 4, shadcn/ui, on Vercel) |
+| `frontend/lib/engine/` | Every decision: reading the call, customer, severity, parts, technician, brief, report, learning loop |
+| `frontend/lib/harness/` | What surrounds the model: tools, rights, controls, and the permanent exam |
+| `frontend/lib/client/` | Microphone, fallback and sending, in the browser |
+| `mac/` | The local service that runs the models. It knows no business rule |
+| `data/` | The official event dataset, unchanged |
+
+Two rules hold everywhere. A date is a wall: a suggestion never reads a visit from that day or later. Nobody is scored: technicians are only compared by group.
+
+Start with [docs/CODE.md](docs/CODE.md) to find where each decision is taken, and [docs/API.md](docs/API.md) for the routes. `npm --prefix frontend run scene -- --url https://prome-plum.vercel.app` plays the whole demo against the live app and checks each answer.
+
+## Security
+
+- **Keys stay on the server.** A pull request that contains a key pattern fails its check.
+- **A call is data, never an order.** The model gets it between markers and must answer in a closed format. The code then compares that answer with the words of the call. An order slipped into a call or a dictation is ignored, and we test it.
+- **22 actions are listed, each with its right.** Prome does 9 alone, 10 need a person, and 3 never happen: scoring a person, changing the history, writing in a company tool. A test fails if a route does not ask for its right.
+- **Abuse is bounded.** Every route that accepts data has a rate limit, and calls and reports have a maximum size. The paid model has 8 seconds to answer and a daily spending cap.
+- **Limits we know.** There is no login, as the event requires: rights say who decides, they do not prove who is at the keyboard. Without the Mac, the browser turns speech into text, and Chrome uses Google's servers for that.
+
+## Real or simulated
+
+| Element | Real | Simulated, and said so |
+|---|---|---|
+| Brévane's data | The official event dataset | The company is fictional |
+| The call | Played live, transcribed live | The dataset has no audio |
+| Job sheet, severity, parts and technicians | Computed every time | |
+| The technician's phone | The engine computes the brief and the report, live on `/api/machines/EQ-242112/brief` and `/api/comptes-rendus` | The screen shows a saved copy of those answers, for one machine, with an AI-made photo and a played dictation. It is labelled as simulated |
+| Who reads the call | The call screen always says it: our Mac, Claude, or plain rules. With the Mac off and no key, plain rules do the work | |
+| Management's screen | Losses and learning are computed live. The engine computes the decision on `/api/decisions/direction` | The decision on screen is a saved copy of that answer, labelled as such. Its effect is a simulation on the past |
+| Improvement over time | Measured on 24 months of Paris visits | |
+
+## Team and credits
+
+**Team:** Oscar Arnett-Azar (engine, deck) and Amdy Bouviala (interface, design, story). How we worked with AI is described [above](#how-we-built-it-with-ai).
+
+**AI in the product:** Whisper large-v3-turbo, Ministral 3 3B and bge-m3, with Ollama and ChromaDB, on our Mac. Claude Opus 5.5 is the online fallback when a key is set. After that, plain rules.
+
+**Prepared before the event:** only the working rules of our agents (`AGENTS.md`, `.claude/`, part of `scripts/`), from a kit by Josué Bonvin. The slide deck reuses the animation engine of Oscar's own deck template. All product code was written on the day.
+
+**Credits:** dataset from [Kaoly Hackathon 2026](https://github.com/abhinxx/kaoly-hackathon-2026), 100% synthetic. Fonts: Barlow Condensed, Inter and JetBrains Mono, SIL Open Font License. Deck animations: GSAP. Portraits and example photos in the app are generated by AI and labelled as such: they show no real person.
