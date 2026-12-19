@@ -393,7 +393,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 }
 ```
 - Les zéros de `examen` montrent la forme. Les vrais nombres sont calculés à chaque demande : ne les recopie pas dans l'écran.
-- `etat` : `branche` veut dire « lu aujourd'hui dans les fichiers de l'événement », jamais « connecté en direct ». `prevu` : rien n'est lu. L'écran ne laisse pas croire le contraire.
+- `etat` : `branche` veut dire « lu aujourd'hui dans les fichiers de l'événement », jamais « connecté en direct ». `prevu` : rien n'est lu. L'écran ne laisse pas croire le contraire. Pour les modèles locaux, `usage` dit si le Mac répond en ce moment.
 - `lignes` : compté pendant la demande. `null` pour un outil prévu et pour les modèles locaux, qui ne sont pas un tableau.
 - `niveau` : `seul`, `humain` ou `jamais`. Chaque route demande son droit à `frontend/lib/harness/policy.ts`.
 - `examen` : 60 appels et dictées écrits à la main, avec leur réponse. Passé avec les règles, sans appeler de modèle. `echecs` (facultatif) : chaque cas raté, avec l'écart.
