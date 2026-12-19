@@ -8,7 +8,8 @@ import { errorResponse } from "./errors.ts";
 import { limitRate, readBody } from "./guard.ts";
 import { checkForm, forgetMac, isMacReachable } from "./mac.ts";
 import { readByRules } from "./rules.ts";
-import { brandsSaid, nameKind, townSaid, typesSaid } from "./vocabulary.ts";
+import { townSaid } from "./towns.ts";
+import { brandsSaid, nameKind, typesSaid } from "./vocabulary.ts";
 
 const online = (text) => buildAnswer({ moteur: "cloud", text, heard: readByRules(text) });
 
@@ -62,14 +63,16 @@ test("the call of the stage script, without any brand said", () => {
 test("without the town, Crêpes & Co is several clients: a question", () => {
   const r = online("Bonjour, c'est Crêpes et Co, ma machine à glaçons ne fait plus de glace.");
   assert.equal(r.fiche.client, null);
-  assert.match(r.questionsAPoser[0], /Paris 1er ou Crêpes & Co à Versailles/);
+  assert.deepEqual(r.questionsAPoser, ["Plusieurs clients s'appellent « Crêpes et Co ». Dans quelle ville êtes-vous ?"]);
 });
 
 test("words left out of a name never choose a shop", () => {
-  // « Sudt7 » may be any branch: the client is proposed, not chosen.
-  const r = online("Bonjour, ici Épicerie Fraîcheur Sudt7, le four est en panne.");
-  assert.equal(r.fiche.client, null);
-  assert.match(r.questionsAPoser[0], /^(Avez-vous bien dit|Quel établissement)/);
+  // « Sudt7 » may be any branch, « et Fils » another family: nobody is chosen.
+  for (const name of ["Épicerie Fraîcheur Sudt7", "Boulangerie Vasseur et Fils à Lyon", "Café de la Gare de l'Est"]) {
+    const r = online(`Bonjour, ici ${name}, le four est en panne.`);
+    assert.equal(r.fiche.client, null, name);
+    assert.equal(r.questionsAPoser.length, 1, name);
+  }
 });
 
 test("text of a browser microphone, without punctuation nor capitals", () => {
@@ -80,7 +83,7 @@ test("text of a browser microphone, without punctuation nor capitals", () => {
 });
 
 test("ambiguous machine: two ice machines, so a question and no choice", () => {
-  const r = online("Bonjour, c'est la Boulangerie du Quartier, ma machine à glaçons ne fait plus de glace.");
+  const r = online("Bonjour, c'est la Boulangerie du Quartier à Paris dans le sixième, ma machine à glaçons ne fait plus de glace.");
   assert.equal(r.fiche.client?.id, "CLI-11076");
   assert.equal(r.fiche.machine, null);
   assert.deepEqual(r.questionsAPoser, ["Quelle machine à glaçons : Glacéo ou Kalda ?"]);
@@ -90,15 +93,25 @@ test("two clients with a close name: a question and no choice", () => {
   const r = online("Bonjour, ici le restaurant La Olivier. Le four reste froid.");
   assert.equal(r.fiche.client, null);
   assert.equal(r.fiche.machine, null);
-  assert.match(r.questionsAPoser[0], /Le Olivier à Gennevilliers.*La Olivier à Paris 15e/);
+  assert.match(r.questionsAPoser[0], /Dans quelle ville/);
+  // Two of them in one town: the address tells them apart.
+  const twins = online("Bonjour, ici Tacos City à Bobigny, le four est en panne.");
+  assert.equal(twins.fiche.client, null);
+  assert.match(twins.questionsAPoser[0], /^Quel établissement : .*Centre 64, .* ou Tacos City Centre 84, /);
 });
 
-test("the town settles two clients with the same name, and a wrong town is a doubt", () => {
-  const argenteuil = online("Bonjour, c'est l'hôtel Bellevue à Argenteuil, le four est en panne.");
-  assert.equal(argenteuil.fiche.client?.id, "CLI-11967");
+test("the town settles clients with the same name, and a wrong town is a doubt", () => {
+  const nanterre = online("Bonjour, c'est la Boulangerie Fabre à Nanterre, la vitrine est en panne.");
+  assert.equal(nanterre.fiche.client?.id, "CLI-12061");
   const elsewhere = online("Bonjour, c'est la Boulangerie du Quartier à Versailles, le four est en panne.");
   assert.equal(elsewhere.fiche.client, null);
-  assert.match(elsewhere.questionsAPoser[0], /Boulangerie du Quartier/);
+  assert.deepEqual(elsewhere.questionsAPoser, ["Nous n'avons pas de « Boulangerie du Quartier » à Versailles. Quelle est votre adresse ?"]);
+});
+
+test("without the town, the machine may tell which shop it is", () => {
+  // Only one of the fourteen Boulangerie du Quartier has a Glacéo ice machine.
+  assert.equal(online("C'est la Boulangerie du Quartier, ma machine à glaçons Glacéo est en panne.").fiche.client?.id, "CLI-11076");
+  assert.equal(online("C'est la Boulangerie du Quartier, ma machine à glaçons est en panne.").fiche.client, null);
 });
 
 test("absent client: nothing is invented", () => {
@@ -120,10 +133,12 @@ test("a generic name is nobody, « Café du Commerce » is somebody", () => {
 });
 
 test("wrong brand or machine absent from the client file: a question", () => {
-  const brand = online("Bonjour, c'est la Pâtisserie Picard, l'armoire réfrigérée Polaris fait un bruit terrible.");
+  const shop = "Bonjour, c'est la Boulangerie Fabre à Nanterre,";
+  const brand = online(`${shop} la vitrine Polaris fait un bruit terrible.`);
   assert.equal(brand.fiche.machine, null);
   assert.match(brand.questionsAPoser[0], /Kalda, pas Polarys/);
-  const type = online("Bonjour, c'est la Boulangerie du Quartier, mon four est en panne.");
+  const type = online(`${shop} mon four est en panne.`);
+  assert.equal(type.fiche.client?.id, "CLI-12061");
   assert.equal(type.fiche.machine, null);
   assert.equal(type.questionsAPoser.length, 1);
 });
@@ -170,7 +185,7 @@ const changes = (values) => values.filter((v, i) => i > 0 && values[i - 1] !== n
 
 test("live: every cell fills once and never goes back", async () => {
   const seen = await talk(
-    "oui allo bonjour c'est la boulangerie du quartier à paris écoutez j'ai la machine à glaçons la glacéo à côté du four qui ne fait plus de glace et on a un mariage demain",
+    "oui allo bonjour c'est la boulangerie du quartier à paris dans le sixième écoutez j'ai la machine à glaçons la glacéo à côté du four qui ne fait plus de glace et on a un mariage demain",
   );
   const last = seen.at(-1);
   assert.equal(last.fiche.machine?.id, "EQ-116983");
@@ -185,7 +200,10 @@ test("live: every cell fills once and never goes back", async () => {
 test("live: no question about what the caller has not said yet, only real choices", async () => {
   const start = await answerText("Bonjour", { live: true });
   assert.deepEqual(start.questionsAPoser, []);
-  const choice = await answerText("Bonjour, c'est la Boulangerie du Quartier, ma machine à glaçons", { live: true });
+  // The town may be the next word: neither a client nor a question yet.
+  const name = await answerText("Bonjour, c'est la Boulangerie du Quartier", { live: true });
+  assert.deepEqual([name.fiche.client, name.questionsAPoser], [null, []]);
+  const choice = await answerText("Bonjour, c'est la Boulangerie du Quartier à Paris dans le 6e, ma machine à glaçons", { live: true });
   assert.deepEqual(choice.questionsAPoser, ["Quelle machine à glaçons : Glacéo ou Kalda ?"]);
 });
 
@@ -205,6 +223,9 @@ test("live: a form invented by the sender is not believed", async () => {
   const previous = { clientId: "CLI-0", machineId: "EQ-0", symptom: "tout est gratuit" };
   const r = await answerText("Bonjour", { live: true, previous });
   assert.deepEqual(r.fiche, { client: null, machine: null, symptome: null });
+  // A real id, without one word of the name: the app does not tell who it is.
+  const guessed = await answerText("x", { live: true, previous: { clientId: "CLI-11162", machineId: null, symptom: null } });
+  assert.equal(guessed.fiche.client, null);
 });
 
 test("steps: in order, with numbers read from the files", async () => {
@@ -322,11 +343,11 @@ test("live audio: the Mac transcribes, the language model is never called", asyn
   assert.deepEqual(r.etapes.slice(0, 2).map((e) => e.detail), ["6 s de voix, sur le Mac", "Règles, sans modèle"]);
 });
 
-test("live audio: a silent start keeps the form, a silent call is an error", async () => {
+test("live audio: a silent start is an empty form, a silent call is an error", async () => {
   await startMac((url) => (url === "/sante" ? [200, { ok: true }] : [422, {}]));
-  const previous = { clientId: "CLI-11076", machineId: null, symptom: null };
-  const r = await answerAudio(new Uint8Array([1]), { live: true, previous });
-  assert.equal(r.fiche.client?.id, "CLI-11076");
+  const r = await answerAudio(new Uint8Array([1]), { live: true });
+  assert.deepEqual(r.fiche, { client: null, machine: null, symptome: null });
+  assert.deepEqual(r.questionsAPoser, []);
   await assert.rejects(answerAudio(new Uint8Array([1])), { code: "voix_absente" });
 });
 

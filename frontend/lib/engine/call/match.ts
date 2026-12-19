@@ -1,19 +1,11 @@
 // From what was heard to a known client and a known machine. Same code for every engine.
-// A doubt gives `null` and one question to ask. Never a choice at random.
-import { findClients, getMachinesOfClient, norm } from "../../data/index.ts";
-import type { Client, ClientCandidat, Machine } from "../../data/index.ts";
-import {
-  COLD_NEGATIVE,
-  COLD_POSITIVE,
-  editDistance,
-  isFiller,
-  isInTown,
-  isTrade,
-  nameKind,
-  opensLikeShop,
-  plain,
-  townSaid,
-} from "./vocabulary.ts";
+// A doubt gives `null` and one question to ask. Never a choice at random: a wrong client costs more than a question.
+import { getMachinesOfClient, norm } from "../../data/index.ts";
+import type { Client, Machine } from "../../data/index.ts";
+import { listen, type Token } from "./listen.ts";
+import { nameWords, shopsCalled, shopsHeard, streetSaid, type Heard, type Shop } from "./shops.ts";
+import { isInTown, placesSaid, type Place } from "./towns.ts";
+import { COLD_NEGATIVE, COLD_POSITIVE, nameKind, opensLikeShop, plain } from "./vocabulary.ts";
 
 export interface Match<T> {
   found: T | null;
@@ -24,14 +16,6 @@ export interface Match<T> {
   near: number;
 }
 
-/** Below this score, the name is not the one that was said. */
-const SURE = 0.85;
-/** The town was said, and only one close name is there: « Crêpe & Co à Nanterre ». */
-const SURE_IN_TOWN = 0.8;
-/** Two clients closer than this are too alike to choose. */
-const GAP = 0.05;
-const CLOSE = 0.7;
-
 function list(items: string[]): string {
   return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ou ${items[items.length - 1]}`;
 }
@@ -39,137 +23,135 @@ const distinct = (values: (string | null)[]): string[] => [...new Set(values.fil
 
 // ---------- client ----------
 
+const NO_NAME: Match<Client> = { found: null, question: "Quel est le nom de votre établissement ?", isChoice: false, near: 0 };
+/** Wrong letters accepted in a name, and only when the town leaves one shop. */
+const MAX_WRONG = 2;
+
 const label = (c: Client): string => (c.ville ? `${c.nom} à ${c.ville}` : c.nom);
+/** Two shops of one name in one town: the address tells them apart. */
+const withAddress = (c: Client): string => (c.adresse ? `${c.nom}, ${c.adresse}` : label(c));
 
-/** Two files with the same company number are one client: keep the file that has the machines. */
-function mergeDuplicates(candidates: ClientCandidat[]): ClientCandidat[] {
-  const kept: ClientCandidat[] = [];
-  for (const c of candidates) {
-    const i = kept.findIndex((k) => k.client.memeSiret.includes(c.client.id));
-    if (i === -1) kept.push(c);
-    else if (getMachinesOfClient(c.client.id).length > getMachinesOfClient(kept[i].client.id).length)
-      kept[i] = { client: c.client, score: kept[i].score };
+/** What a reader heard: the rules, the local model or the online one. */
+interface Reader {
+  names: string[];
+  types: string[];
+  brands: string[];
+}
+
+interface Call {
+  text: string;
+  tokens: Token[];
+  /** Places said away from any shop name: « je vous appelle de Nanterre ». */
+  elsewhere: Place[];
+  live: boolean;
+  /** This client has a machine of the type and of the brand that were said. */
+  owns: (client: Client) => boolean;
+}
+
+/**
+ * The client who calls. `names` are the names a reader picked: they only serve to repeat an unknown name.
+ * The client itself always comes from the words of the call, so a model cannot choose one.
+ */
+export function matchClient({ names, types, brands }: Reader, text: string, live = false): Match<Client> {
+  const tokens = listen(text);
+  const heard = shopsHeard(tokens, text);
+  const elsewhere = placesSaid(tokens, text).filter((p) => !heard.some((h) => p.from <= h.to && p.to >= h.from));
+  const owns = (client: Client) =>
+    types.length === 1 && brands.length === 1 && getMachinesOfClient(client.id).some((m) => m.type === types[0] && m.marque === brands[0]);
+  const call: Call = { text, tokens, elsewhere, live, owns };
+  if (heard.length === 0) return unknownName(names, call);
+
+  const clear = heard.some((h) => h.clear) ? heard.filter((h) => h.clear) : heard;
+  // The same name said twice is one shop: keep the time when the place was said.
+  const byName = new Map<string, Heard>();
+  for (const h of clear) if (!byName.has(h.name.join(" ")) || h.places.length > 0) byName.set(h.name.join(" "), h);
+  const answers = [...byName.values()].map((h) => ({ heard: h, match: decide(h, call) }));
+  if (answers.length === 1) return answers[0].match;
+  const choices = answers.map(({ heard: h, match }) => (match.found ? label(match.found) : said(h, call)));
+  return doubt(`Quel établissement : ${list(distinct(choices))} ?`, answers.length, true);
+}
+
+const doubt = (question: string | null, near: number, isChoice: boolean): Match<Client> => ({ found: null, question, isChoice, near });
+const said = (h: Heard, { text, tokens }: Call): string => text.slice(tokens[h.from].at, tokens[h.to].end);
+
+function decide(h: Heard, call: Call): Match<Client> {
+  const near = h.shops.length;
+  const name = said(h, call);
+  // « c'est la Maison Garnier… »: while the caller talks, the town may be the next word.
+  if (call.live && h.atEnd && h.places.length === 0) return doubt(null, near, false);
+
+  let shops = h.shops;
+  if (h.branch) {
+    const branch = h.branch;
+    shops = shops.filter((s) => s.branch === branch || s.branch?.endsWith(` ${branch}`));
   }
-  return kept;
-}
+  const places = h.places.length > 0 ? h.places : call.elsewhere;
+  const towns = distinct(places.map((p) => p.town ?? `? ${p.said}`));
+  if (towns.length > 1) return doubt(`Dans quelle ville est votre établissement « ${name} » ?`, near, true);
 
-// The client files do not change while the app runs, and a call in progress repeats the same name every few seconds.
-const searched = new Map<string, ClientCandidat[]>();
-function search(name: string): ClientCandidat[] {
-  let found = searched.get(name);
-  if (!found) {
-    found = mergeDuplicates(findClients(name, undefined, 10_000).filter((c) => c.score >= CLOSE));
-    if (searched.size > 1_000) searched.clear();
-    searched.set(name, found);
+  const place = places[0];
+  if (place) {
+    const { town } = place;
+    const here = town ? shops.filter((s) => isInTown(s.client.ville, town)) : [];
+    if (here.length === 0) return notThere(h.name, name, place, near);
+    shops = here;
+    const street = streetSaid(call.tokens, h.to);
+    const onStreet = (s: Shop) => street.some((w) => ` ${norm(s.client.adresse ?? "")} `.includes(` ${w} `));
+    if (street.length > 0 && shops.some(onStreet)) shops = shops.filter(onStreet);
+    else if (street.length > 0 && shops.length === 1)
+      return doubt(`Notre fichier indique ${withAddress(shops[0].client)}. Est-ce bien vous ?`, near, true);
+    const owners = shops.filter((s) => call.owns(s.client));
+    if (owners.length === 1) shops = owners;
+    if (shops.length > 1) {
+      const addresses = distinct(shops.map((s) => withAddress(s.client)));
+      return addresses.length <= 3
+        ? doubt(`Quel établissement : ${list(addresses)} ?`, near, true)
+        : doubt(`Plusieurs clients s'appellent « ${name} » ${where(place)}. Quelle est votre adresse ?`, near, true);
+    }
+  } else if (shops.length > 1) {
+    // No town, and several shops of that name: the machine may tell, when its type and its brand were said.
+    const owners = shops.filter((s) => call.owns(s.client));
+    if (owners.length !== 1) {
+      return shops.length <= 3
+        ? doubt(`Quel établissement : ${list(distinct(shops.map((s) => label(s.client))))} ?`, near, true)
+        : doubt(`Plusieurs clients s'appellent « ${name} ». Dans quelle ville êtes-vous ?`, near, true);
+    }
+    shops = owners;
   }
-  return found;
+
+  if (shops.length !== 1) return doubt(`Plusieurs clients s'appellent « ${name} ». Quelle est votre adresse ?`, near, true);
+  const { client } = shops[0];
+  const exact = h.wrong === 0 || (place !== undefined && h.ownWordExact && h.wrong <= MAX_WRONG);
+  // « le Théâtre », « le Canal »: one common word is not enough without a town.
+  const named = place !== undefined || h.branch !== null || h.name.length > 1;
+  if (!h.clear || !exact || !named) return doubt(`Avez-vous bien dit ${label(client)} ?`, near, true);
+  return { found: client, question: null, isChoice: false, near };
 }
 
-/** « Sud 19 », « Bis », « Gare 86 »: the words that tell one shop from its namesakes. */
-const looksLikeBranch = (word: string): boolean =>
-  /\d/.test(word) || ["sud", "nord", "gare", "centre", "bis", "ii"].some((b) => editDistance(word, b) <= (b.length > 3 ? 2 : 1));
-
-interface Reading {
-  words: string;
-  /** Words left out at the end could name another shop: the client is proposed, not chosen. */
-  unsure: boolean;
+/** The name is known, but not in that town. */
+function notThere(words: string[], name: string, place: Place, near: number): Match<Client> {
+  const { town } = place;
+  const sameOwner = town ? shopsCalled(words).filter((s) => isInTown(s.client.ville, town)) : [];
+  if (sameOwner.length === 1) return doubt(`Notre fichier indique ${label(sameOwner[0].client)}. Est-ce bien vous ?`, near, true);
+  return doubt(`Nous n'avons pas de « ${name} » ${where(place)}. Quelle est votre adresse ?`, near, true);
 }
 
-/** « & Co », as a transcription writes it: « et compagnie », « and Co », « éco ». */
-const AND_CO = /(?: (?:et|and|en|n))? (?:co|compagnie|company|cie|ko|caux|cau|eco|echo)\b/;
+const where = ({ said: name }: Place): string =>
+  name.startsWith("dans ") ? name : `à ${name}`.replace(/^à le /i, "au ").replace(/^à les /i, "aux ");
 
-/** A name as it was said, then without its article, its trade word, or the words that follow it. */
-function readings(name: string): Reading[] {
-  const words = norm(name).split(" ");
-  const out: Reading[] = [{ words: words.join(" "), unsure: false }];
-  if (AND_CO.test(out[0].words)) out.push({ words: out[0].words.replace(AND_CO, " et co"), unsure: false });
-  if (["le", "la", "les", "l"].includes(words[0])) out.push({ words: words.slice(1).join(" "), unsure: false });
-  const trade = words.findIndex(isTrade);
-  if (trade !== -1 && trade < 2) out.push({ words: words.slice(trade + 1).join(" "), unsure: false });
-  for (let n = words.length - 1; n >= Math.max(2, words.length - 4); n--)
-    out.push({ words: words.slice(0, n).join(" "), unsure: words.slice(n).some(looksLikeBranch) });
-  return out.filter((r) => nameKind(r.words) === "proper");
-}
-
-function bestReading(name: string): { candidates: ClientCandidat[]; reading: Reading } {
-  const asItIs: Reading = { words: norm(name), unsure: false };
-  // « Café du Commerce », only common words, must exist exactly.
-  if (nameKind(name) === "trade")
-    return { candidates: search(asItIs.words).filter((c) => norm(c.client.nom) === asItIs.words), reading: asItIs };
-  let best = { candidates: [] as ClientCandidat[], reading: asItIs };
-  for (const reading of readings(name)) {
-    const candidates = search(reading.words);
-    if ((candidates[0]?.score ?? 0) > (best.candidates[0]?.score ?? 0)) best = { candidates, reading };
-    if (best.candidates[0]?.score === 1) break;
+/** No name of our files was said. An unknown name is repeated to the caller only if it looks like a shop. */
+function unknownName(names: string[], { elsewhere, text }: Call): Match<Client> {
+  const real = names.filter((n) => nameKind(n) !== "none");
+  const town = elsewhere.length === 1 ? elsewhere[0].town : null;
+  for (const name of town ? real : []) {
+    const close = shopsCalled(nameWords(name)).filter((s) => isInTown(s.client.ville, town!));
+    if (close.length === 1) return doubt(`Notre fichier indique ${label(close[0].client)}. Est-ce bien vous ?`, 1, true);
   }
-  return best;
-}
-
-const withoutArticles = (name: string): string =>
-  norm(name)
-    .split(" ")
-    .filter((w) => !isFiller(w))
-    .join(" ");
-
-type NameMatch = Match<Client> & { score: number };
-
-function matchName(name: string, town: string | null): NameMatch {
-  const { candidates, reading } = bestReading(name);
-  const here = town ? candidates.filter((c) => isInTown(c.client.ville, town)) : [];
-  const pool = here.length > 0 ? here : candidates;
-  const best = pool[0];
-  const doubt = (question: string, isChoice = false): NameMatch => ({
-    found: null,
-    question,
-    isChoice,
-    near: pool.length,
-    score: best?.score ?? 0,
-  });
-
-  if (!best) return doubt(`Je ne trouve pas « ${name} » dans nos clients. Pouvez-vous épeler le nom ?`);
-  const sure = here.length === 1 ? SURE_IN_TOWN : SURE;
-  if (best.score < sure || reading.unsure) return doubt(`Avez-vous bien dit ${label(best.client)} ?`);
-
-  const alike = pool.filter((c) => c.score > best.score - GAP);
-  // « Sud 37 » and « Sud 77 » are close, but only one is the name that was said, word for word.
-  const exact = alike.filter((c) => withoutArticles(c.client.nom) === withoutArticles(reading.words));
-  const chosen = exact.length === 1 ? exact : alike;
-  if (chosen.length > 1) {
-    const labels = distinct(chosen.map((c) => label(c.client)));
-    const readable = labels.length <= 3 && new Set(labels.map(norm)).size === labels.length;
-    return readable
-      ? doubt(`Quel établissement : ${list(labels)} ?`, true)
-      : doubt(`Plusieurs clients s'appellent « ${name} ». Quelle est votre adresse ?`, true);
-  }
-  const client = chosen[0].client;
-  if (town && !isInTown(client.ville, town)) return doubt(`Notre fichier indique ${label(client)}. Est-ce bien vous ?`, true);
-  return { found: client, question: null, isChoice: false, near: pool.length, score: best.score };
-}
-
-const NO_NAME: NameMatch = {
-  found: null,
-  question: "Quel est le nom de votre établissement ?",
-  isChoice: false,
-  near: 0,
-  score: 0,
-};
-
-export function matchClient(names: string[], text: string): Match<Client> {
-  const results = names
-    .filter((n) => nameKind(n) !== "none")
-    .map((name) => {
-      // « Café de Paris »: the town inside the name is not the town of the caller.
-      const result = matchName(name, townSaid(plain(text).replace(` ${norm(name)} `, " ; ")));
-      // Any two words can look like a name: an unknown one is repeated to the caller only if it opens like a shop.
-      return !result.found && result.score < SURE && !opensLikeShop(name) ? NO_NAME : result;
-    });
-  if (results.length === 0) return NO_NAME;
-  // The names come best first. A second, different client is a doubt only if it was as clear as the first.
-  const best = results.reduce((a, b) => (b.score > a.score + GAP ? b : a));
-  const rivals = results.filter((r) => r.found && r.score > best.score - GAP && r.found.id !== best.found?.id);
-  if (!best.found || rivals.length === 0) return best;
-  const labels = distinct([best, ...rivals].map((r) => label(r.found!)));
-  return { found: null, question: `Quel établissement : ${list(labels)} ?`, isChoice: true, near: labels.length };
+  // « C'est Burger King »: introduced, and written with a capital letter.
+  const introduced = (n: string) => /^\p{Lu}/u.test(n) && /(?:c['’]est|ici|chez)\s+(?:le |la |les |l['’])?$/iu.test(text.slice(0, text.indexOf(n)));
+  const shop = real.find(opensLikeShop) ?? real.find(introduced);
+  if (!shop) return NO_NAME;
+  return doubt(`Je ne trouve pas « ${shop} » dans nos clients. Quel est le nom exact de votre établissement ?`, 0, false);
 }
 
 // ---------- machine ----------
@@ -210,21 +192,21 @@ function whichOne(machines: Machine[]): string {
 
 export function matchMachine(client: Client, types: string[], brands: string[], text: string): Match<Machine> {
   const all = getMachinesOfClient(client.id);
-  const doubt = (question: string, near: number, isChoice: boolean): Match<Machine> => ({ found: null, question, isChoice, near });
-  if (types.length === 0 && brands.length === 0) return doubt("Quelle machine est en panne ?", 0, false);
+  const unsure = (question: string, near: number, isChoice: boolean): Match<Machine> => ({ found: null, question, isChoice, near });
+  if (types.length === 0 && brands.length === 0) return unsure("Quelle machine est en panne ?", 0, false);
 
   const ofType = types.length > 0 ? all.filter((m) => m.type !== null && types.includes(m.type)) : all;
   if (ofType.length === 0)
-    return doubt(`Aucune machine de ce type dans la fiche de ce client (${types.map(spoken).join(", ")}). De quelle machine s'agit-il ?`, 0, true);
+    return unsure(`Aucune machine de ce type dans la fiche de ce client (${types.map(spoken).join(", ")}). De quelle machine s'agit-il ?`, 0, true);
   const ofBrand = brands.length > 0 ? ofType.filter((m) => m.marque !== null && brands.includes(m.marque)) : ofType;
   if (ofBrand.length === 0) {
     const known = list(distinct(ofType.map((m) => m.marque)));
-    return doubt(`Notre fiche indique ${known}, pas ${brands.join(" ni ")}. Quelle marque lisez-vous sur la machine ?`, ofType.length, true);
+    return unsure(`Notre fiche indique ${known}, pas ${brands.join(" ni ")}. Quelle marque lisez-vous sur la machine ?`, ofType.length, true);
   }
   // « Celle de la cave »: the place, when it was said, can settle it.
-  const said = plain(text);
-  const byPlace = ofBrand.filter((m) => m.localisation && said.includes(` ${norm(m.localisation.replace(/\(.*\)/, ""))} `));
+  const words = plain(text);
+  const byPlace = ofBrand.filter((m) => m.localisation && words.includes(` ${norm(m.localisation.replace(/\(.*\)/, ""))} `));
   const left = ofBrand.length > 1 && byPlace.length > 0 ? byPlace : ofBrand;
   if (left.length === 1) return { found: left[0], question: null, isChoice: false, near: ofBrand.length };
-  return doubt(whichOne(left), left.length, true);
+  return unsure(whichOne(left), left.length, true);
 }

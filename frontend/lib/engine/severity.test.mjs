@@ -41,6 +41,49 @@ test("a cold table that warms up loses its cold, an oven that warms up does not"
   assert.equal(say("Le four chauffe mal.", { type: "Four mixte" }).niveau, "P3");
 });
 
+test("temperatures, in figures or in words, against what the machine must hold", () => {
+  const room = { type: "Chambre froide positive" };
+  for (const t of ["Il fait douze degrés dedans", "Elle affiche 9", "Elle est à vingt-deux degrés", "Elle monte en température", "Elle est tiède"])
+    assert.equal(say(`${t}, j'ai de la viande.`, room).niveau, "P1", t);
+  assert.equal(say("Elle est à trois degrés, mais la porte grince.", room).niveau, "P3");
+  assert.equal(say("Elle est réglée sur 12 degrés, il fait du bruit.", room).niveau, "P3");
+  const freezer = { type: "Chambre froide négative" };
+  for (const t of ["Il est à zéro.", "Il est à -5 au lieu de -18.", "Il affiche moins huit degrés."]) assert.equal(say(t, freezer).niveau, "P1", t);
+  assert.equal(say("Il est à moins dix-huit, mais il fait du bruit.", freezer).niveau, "P3");
+  // The machine is not known yet, its type was only said.
+  const heard = { typesSaid: ["Chambre froide positive", "Chambre froide négative"] };
+  assert.equal(say("Il fait 12 degrés dans ma chambre froide, j'ai toute ma viande dedans.", heard).niveau, "P1");
+});
+
+test("everyday words are not a danger for the food", () => {
+  for (const t of ["Vous me faites perdre mon temps, je veux une facture.", "Je vais jeter un oeil.", "Le four est en train de tourner."])
+    assert.equal(say(t, { symptom: null }).niveau, "P3", t);
+  assert.deepEqual(say("Le lave-vaisselle est en train de couler.", { type: "Lave-vaisselle à capot" }).raisons, ["Problème d'eau"]);
+  assert.equal(say("On va devoir jeter toute la viande.", { type: "Armoire réfrigérée" }).niveau, "P1");
+});
+
+test("what is denied, supposed or repaired is not a breakdown", () => {
+  const quiet = [
+    "Il n'y a pas d'odeur de gaz, ni de fumée.",
+    "Le four n'est pas en panne.",
+    "Le four n'est plus en panne, merci.",
+    "Le four était en panne mais c'est réparé.",
+    "Quel est le prix d'un dépannage quand un four est en panne ?",
+    "Le four marche plus ou moins bien.",
+    "Le four tourne, pas de souci.",
+  ];
+  for (const t of quiet) assert.equal(say(t, { symptom: null, type: "Four mixte" }).niveau, "P3", t);
+  assert.equal(say("La chambre froide reste froide.", { symptom: null, type: "Chambre froide positive" }).niveau, "P3");
+  // A denial does not hide the rest of the call.
+  assert.equal(say("Pas de fumée, mais le four est en panne.", { type: "Four mixte" }).niveau, "P2");
+  assert.equal(say("Le four n'est pas réparé, il ne chauffe toujours pas.", { type: "Four mixte" }).niveau, "P2");
+});
+
+test("someone hurt, an explosion or an electric shock is P1", () => {
+  for (const t of ["Le four a explosé.", "Il y a un blessé.", "J'ai pris une décharge.", "Quelqu'un s'est électrisé.", "Y a le feu dans la cuisine."])
+    assert.match(say(t).raisons[0], /^Danger/, t);
+});
+
 test("no goods inside: loss of cold stays P2", () => {
   const r = say("La chambre froide ne refroidit plus mais il n'y a pas de marchandise dedans.", { type: "Chambre froide positive" });
   assert.deepEqual(r, { niveau: "P2", raisons: ["Perte de froid"] });

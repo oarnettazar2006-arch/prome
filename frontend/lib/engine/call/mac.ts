@@ -114,21 +114,16 @@ export async function readByMac(text: string): Promise<Heard> {
 export function checkForm(text: string, form: MacForm): Heard {
   const rules = readByRules(text);
 
-  const names = [...rules.names];
-  if (form.client && nameKind(form.client) !== "none" && wasSaid(form.client, text, 0.6)) {
-    const same = names.findIndex((n) => norm(n) === norm(form.client!));
-    if (same !== -1) names.splice(same, 1);
-    names.unshift(form.client);
-  }
+  // The model names the shop, sometimes with its town: « Maison Garnier à Nanterre ». Only the shop is repeated.
+  // This name never chooses the client: match.ts looks for it in the words of the call.
+  const model = form.client?.split(/ (?:à|a|de Paris|de Lyon) /)[0].trim() ?? "";
+  const names = rules.names.filter((n) => norm(n) !== norm(model));
+  if (model !== "" && nameKind(model) !== "none" && wasSaid(model, text, 0.6)) names.unshift(model);
 
-  let types = rules.types;
-  if (form.type) {
-    const justColdRoom = rules.types.includes(COLD_POSITIVE) && rules.types.includes(COLD_NEGATIVE);
-    if (rules.types.length === 0) types = [form.type];
-    // « La chambre froide », without « positive » nor « négative »: the model cannot know either.
-    else if (rules.types.includes(form.type) && !justColdRoom) types = [form.type];
-    else if (!rules.types.includes(form.type)) types = [...rules.types, form.type];
-  }
+  // The model may choose between two machines that were said. It cannot add one: no word of a machine, no machine.
+  // « La chambre froide », without « positive » nor « négative »: the model cannot know either.
+  const justColdRoom = rules.types.length === 2 && rules.types.includes(COLD_POSITIVE) && rules.types.includes(COLD_NEGATIVE);
+  const types = form.type && rules.types.includes(form.type) && !justColdRoom ? [form.type] : rules.types;
 
   const brands =
     rules.brands.length === 0 && form.marque && brandAlmostSaid(text, form.marque) ? [form.marque] : rules.brands;
