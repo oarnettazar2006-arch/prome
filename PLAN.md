@@ -68,10 +68,10 @@ Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
 - [ ] Où elles sont : magasin, camion d'un collègue, autre site
 - [ ] Technicien : présent ce jour, pièce à bord, niveau
 
-### O05 · Brief du technicien et information manquante · à faire · 14h30
+### O05 · Brief du technicien et information manquante · fini · 14h30
 Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
-- [ ] Qui est venu, pour quoi, ce qui a été changé
-- [ ] Une seule demande : l'information qui manque le plus
+- [x] Qui est venu, pour quoi, ce qui a été changé
+- [x] Une seule demande : l'information qui manque le plus
 
 ### O06 · Moteur Mac et tunnel · à faire · 15h15
 Bloquée par : O02, O03 · Critère : démo 35, créativité 25 · Infos manquantes : -

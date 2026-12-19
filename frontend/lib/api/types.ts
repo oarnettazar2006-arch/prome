@@ -113,15 +113,39 @@ export interface BriefVisite {
 }
 export interface BriefADemander {
   champ: string;
+  /** The sentence to say to the technician. */
   phrase: string;
+  /** Why this information matters. */
+  raison: string;
+}
+export interface PieceChangee {
+  /** Common name, never the reference. */
+  piece: string;
+  date: string;
+  /** First name only. */
+  technicien: string | null;
+}
+export interface BriefFaits {
+  nbVisites12Mois: number;
+  nbTechniciens12Mois: number;
+  /** Oldest first, the last 10 at most. */
+  piecesChangees: PieceChangee[];
+  /** Same part changed at least twice in under 6 months, or `null`. */
+  pieceRepetee: { piece: string; fois: number; derniere: string } | null;
+  /** Date of the last breakdown call that was never settled, or `null`. */
+  panneNonReglee: string | null;
+  sousContrat: boolean;
 }
 export interface BriefResponse {
   machine: FicheMachine;
+  /** All visits before the brief date (data starts 2024-12-01). */
   nbVisites: number;
   nbTechniciens: number;
-  /** Oldest first, most recent last. */
+  /** The last 3, oldest first, most recent last. Technician = first name. */
   visites: BriefVisite[];
+  faits: BriefFaits;
   aDemander: BriefADemander | null;
+  /** At most 60 words, built from the facts without any AI model. */
   texteALire: string;
 }
 
