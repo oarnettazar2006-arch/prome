@@ -24,7 +24,7 @@ Une personne de Brévane décide à chaque étape.
 
 ## Comment on juge l'essai
 1. Pendant 4 semaines, 10 camions travaillent avec Prome. Les 34 autres ne changent rien.
-2. On compare la part des pièces demandées qui étaient à bord : 25 % aujourd'hui. Sur 10 camions, cela fait environ 70 demandes, assez pour voir un effet.
+2. On compare la part des pièces demandées qui étaient à bord : 25 % aujourd'hui. On en attend environ 34 %. Sur 10 camions, cela fait environ 70 demandes : une première indication, pas une preuve.
 3. On compte aussi les retours, mais on ne conclut pas dessus : environ 5 de moins attendus en un mois, c'est trop peu pour être sûr.
 4. La présidente garde Prome, prolonge l'essai ou arrête.
 
