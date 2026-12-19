@@ -49,6 +49,8 @@ Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 | `frontend/lib/engine/claude.ts` | Le seul endroit qui appelle Claude : délai, refus, plafond de dépense |
 | `frontend/lib/engine/caller.ts`, `call/guard.ts` | Qui demande : la scène ou le public. Les limites de débit et de taille |
 | `frontend/lib/engine/decision.ts` | La décision de la présidente : quelles pièces ajouter aux camions, et l'effet simulé |
+| `frontend/lib/engine/billing.ts` | Ce qu'une visite permet de facturer, d'après les conditions et la grille de Brévane, et la facture qui lui répond |
+| `frontend/lib/engine/pertes.ts` | Où l'entreprise perd de l'argent : quatre fuites, aucun euro compté deux fois, et les listes du lundi |
 | `frontend/lib/api/types.ts` | Le contrat, partagé par les routes et les écrans |
 | `frontend/scripts/scene.mjs` | Joue toute la démo contre une app, en local ou en ligne, et vérifie chaque réponse |
 | `mac/` | Le service local : Whisper, Ministral, bge-m3 et ChromaDB. Il ne connaît aucune règle métier |

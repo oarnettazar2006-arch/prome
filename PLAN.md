@@ -161,6 +161,14 @@ Bloquée par : O03, O04, O05, O07, O12 · Critère : démo 35, code 10 · Infos 
 - [x] Essayé dans Chrome avec une voix de synthèse, puis avec trois vrais appels enregistrés d'Oscar : 3 sur 3
 - [ ] Reconnaissance vocale de Chrome et iPhone : à essayer à la main
 
+### O18 · Le million : où Brévane perd de l'argent · fini · 15h30
+Bloquée par : O01, O09, O16 · Critère : valeur 30, démo 35 · Infos manquantes : -
+- [x] Quatre fuites comptées deux fois, par deux programmes : 806 596 € de pertes constatées en douze mois, aux tarifs de Brévane
+- [x] `GET /api/pertes` : montants, sources, limites, et quoi faire lundi
+- [x] La règle de calcul retrouve 97,5 % des 35 002 vraies factures au montant exact
+- [x] Pendant l'appel, un contrat échu se voit (`contratEchu`)
+- [ ] Écran `/direction` : Amdy
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15

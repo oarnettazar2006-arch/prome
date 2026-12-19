@@ -353,8 +353,62 @@ const planning = csv("interventions/interventions_planifiees.csv").map((p) => ({
   notes: nz(p.notes_dispatch),
 }));
 
+// ---------- contracts, invoices, calls: what GET /api/pertes counts ----------
+const contracts = csv("contrats/contrats_maintenance.csv").map((c) => ({
+  id: c.contrat_id,
+  clientId: c.client_ref,
+  formule: c.formule,
+  debut: isoDate(c.date_debut),
+  reconduction: c.reconduction,
+  prixAnnuelHt: num(c.prix_annuel_ht),
+  nbMachines: num(c.nb_equipements),
+  fin: isoDate(c.date_fin),
+  statut: c.statut,
+  dernierRenouvellement: isoDate(c.dernier_renouvellement),
+}));
+
+// An invoice of a visit is two numbers, the end of the visit id and the amount in cents, under the start of the id.
+const byPrefix = new Map();
+const withoutVisit = []; // Lyon: the number of the bon is missing on some invoices.
+const contractInvoices = [];
+let invoiceCount = 0;
+const cents = (s) => Math.round(num(s) * 100);
+function keepInvoice(visitId, amount) {
+  const [, prefix, digits] = /^(.*?)(\d+)$/.exec(visitId);
+  const key = `${prefix} ${digits.length}`;
+  if (!byPrefix.has(key)) byPrefix.set(key, { prefixe: prefix, chiffres: digits.length, lignes: [] });
+  byPrefix.get(key).lignes.push(Number(digits), amount);
+}
+for (const f of csv("finance/factures_idf_sage.csv")) {
+  if (f.nature === "intervention") keepInvoice(f.intervention_id, cents(f.montant_ht));
+  else if (f.nature === "contrat") contractInvoices.push([f.client_ref, dayNum(isoDate(f.date_facture))]);
+  else continue;
+  invoiceCount++;
+}
+for (const f of csv("finance/factures_lyon_ebp.csv", ";")) {
+  const visitId = nz(f["Réf. bon"]);
+  const day = dayNum(isoDate(f["Date"]));
+  if (f["Nature"] === "INTERVENTION" && visitId) keepInvoice(visitId, cents(f["Total HT"]));
+  else if (f["Nature"] === "INTERVENTION") withoutVisit.push([f["Code client"], day, cents(f["Total HT"])]);
+  else if (f["Nature"] === "CONTRAT") contractInvoices.push([f["Code client"], day]);
+  else continue;
+  invoiceCount++;
+}
+
+// Days of the calls of the clients whose contract ended. No phone number, no note.
+const callDays = Object.fromEntries(contracts.filter((c) => c.statut === "échu non renouvelé").map((c) => [c.clientId, []]));
+let callCount = 0;
+for (const a of csv("telephonie/appels_aircall.csv")) {
+  if (!callDays[a.client_ref]) continue;
+  callDays[a.client_ref].push(dayNum(isoDate(a.date_heure)));
+  callCount++;
+}
+
 // ---------- write ----------
 const sizes = {
+  "contrats.json": write("contrats.json", encode(["id", "clientId", "formule", "debut", "reconduction", "prixAnnuelHt", "nbMachines", "statut", "dernierRenouvellement", "fin"], ["formule", "reconduction", "statut"], contracts, ["debut", "dernierRenouvellement", "fin"])),
+  "factures.json": write("factures.json", { visites: [...byPrefix.values()], sansBon: withoutVisit, contrats: contractInvoices }),
+  "appels-contrats-echus.json": write("appels-contrats-echus.json", callDays),
   "clients.json": write("clients.json", encode(["id", "nom", "enseigne", "segment", "adresse", "cp", "ville", "siret", "site", "actif", "sousContrat", "memeSiret"], ["enseigne", "segment", "ville", "site", "memeSiret"], clients)),
   "machines.json": write("machines.json", encode(["id", "clientId", "site", "type", "marque", "modele", "miseEnService", "venduParBrevane", "fluide", "chargeKg", "contratId", "dernierControle", "localisation"], ["site", "type", "marque", "modele", "fluide", "localisation"], machines, ["miseEnService", "dernierControle"])),
   "visites.json": write("visites.json", encode(visitCols, visitDict, visits, ["date", "dateDemande"])),
@@ -380,6 +434,9 @@ const meta = {
   techniciens: technicians.length,
   lignesPresence: presenceRows,
   planifiees: planning.length,
+  contrats: contracts.length,
+  factures: invoiceCount,
+  appelsContratsEchus: callCount,
 };
 sizes["meta.json"] = write("meta.json", meta);
 console.log(meta);

@@ -88,6 +88,13 @@ export interface GraviteProposee {
   niveau: Gravite;
   raisons: string[];
 }
+/** For the person on the phone, who decides to offer it again. Prome sends nothing. */
+export interface ContratEchu {
+  /** Last day of the contract, "YYYY-MM-DD". */
+  depuis: string;
+  formule: "Essentiel" | "Confort" | "Premium";
+  prixAnnuelHt: number;
+}
 export interface AppelsResponse {
   moteur: Moteur;
   /** Who filled the form. With a voice, the Mac has also written the text: see `etapes`. */
@@ -99,6 +106,8 @@ export interface AppelsResponse {
   gravite: GraviteProposee;
   /** One question for each empty cell. During the call, only the questions that offer a choice. */
   questionsAPoser: string[];
+  /** The contract of the recognised client has ended and was not signed again. Absent in every other case. */
+  contratEchu?: ContratEchu;
   /** What the model proposed and the code dropped. Empty: everything was kept. Absent: no model read this call. */
   refus?: Refus[];
   /** What was read to answer, in order. */
@@ -579,6 +588,112 @@ export interface ExamenHarness {
   /** Every case that failed. */
   echecs?: EchecExamen[];
 }
+// ---------- GET /api/pertes ----------
+
+/** One way money leaves the company, counted on their files, at their prices, excluding tax. Never what Prome brings back. */
+export interface Fuite {
+  id: "deplacements_retour" | "main_oeuvre_retour" | "jamais_facture" | "contrats_echus";
+  nom: string;
+  /** Whole euros. */
+  montant: number;
+  nombre: number;
+  /** What `nombre` counts: "retours", "visites", "contrats". */
+  unite: string;
+  /** How it is counted, in words a company head can read. */
+  formule: string;
+  /** Files read. */
+  source: string[];
+  /** What this number does not prove. Always shown next to it. */
+  limite: string;
+  premierPas: {
+    /** "aujourdhui": Prome does it now. "prevu": it does not yet. */
+    etat: "aujourdhui" | "prevu";
+    texte: string;
+  };
+  /** The steps of the count, in order. */
+  details: { nom: string; montant: number; nombre: number | null }[];
+}
+
+interface ClientListe {
+  id: string;
+  nom: string;
+  ville: string | null;
+}
+export interface VisiteAFacturer {
+  visite: string;
+  client: ClientListe;
+  site: string;
+  type: "depannage" | "revisite" | "controle_etancheite" | (string & {});
+  date: string;
+  /** Last day to send the invoice: six weeks after the visit. */
+  dateLimite: string;
+  montantHt: number;
+}
+export interface ContratAReproposer {
+  contrat: string;
+  client: ClientListe;
+  formule: string;
+  /** Last day of the contract. */
+  depuis: string;
+  prixAnnuelHt: number;
+  /** Calls and visits after the end of the contract, inside the period. */
+  appels: number;
+  visites: number;
+  dernierAppel: string;
+}
+export interface ContratARenouveler {
+  contrat: string;
+  client: ClientListe;
+  formule: string;
+  /** Last day covered if nothing is signed. */
+  echeance: string;
+  /** The conditions ask for the proposal one month before the end. May already be past. */
+  proposerAvant: string;
+  prixAnnuelHt: number;
+}
+/** `nombre` and `montant` count every line. `lignes`: the 20 largest. */
+export interface ListeLundi<T> {
+  titre: string;
+  nombre: number;
+  montant: number;
+  /** What to know before acting on the list. */
+  note: string;
+  lignes: T[];
+}
+
+export interface PertesResponse {
+  moteur: Moteur;
+  /** When this server counted, and how long it took. */
+  calculeLe: string;
+  dureeMs: number;
+  periode: { debut: string; fin: string };
+  /** The day the lists are made for: the export of the files. */
+  dateReference: string;
+  /** To show wherever `total` is shown. */
+  avertissement: string;
+  /** What the board asked for: a yearly result. Not comparable with `total`, which is a value at list prices. */
+  objectif: { montant: number; texte: string; source: string };
+  /** The sum of the `montant` of `fuites`. */
+  total: { montant: number; texte: string };
+  /** The returns, leaks 1 and 2 together. `part`: 0 to 1, of `total`. */
+  partRetours: { montant: number; part: number; texte: string };
+  fuites: Fuite[];
+  aFaireLundi: {
+    visitesAFacturer: ListeLundi<VisiteAFacturer>;
+    contratsAReproposer: ListeLundi<ContratAReproposer>;
+    contratsARenouveler: ListeLundi<ContratARenouveler>;
+  };
+  /** The rule of the count, tried on every real invoice of a visit, 24 months. */
+  controle: {
+    factures: number;
+    justes: number;
+    /** 0 to 1. */
+    taux: number;
+    parSite: { site: string; factures: number; justes: number; taux: number }[];
+    texte: string;
+  };
+}
+
 export interface HarnessResponse {
   outils: OutilHarness[];
   droits: DroitHarness[];

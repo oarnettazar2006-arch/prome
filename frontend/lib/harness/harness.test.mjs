@@ -102,7 +102,7 @@ test("the lines about Claude, the Mac and the shared files each have their test"
     assert.ok(ids.has(line) || rightOf(line), line);
     assert.ok(hasTest(proof), `${line}: test not found in ${proof.file}`);
   }
-  for (const line of ["claude", "modeles-locaux", "montrer_dossier", "accepter_dossier", "reserver_mac"])
+  for (const line of ["claude", "modeles-locaux", "montrer_dossier", "accepter_dossier", "reserver_mac", "calculer_pertes", "factures", "contrats"])
     assert.ok(PROOFS.some((p) => p.line === line), line);
 });
 
@@ -132,7 +132,9 @@ test("the tools read today: rows counted in the data, the same as the preparatio
   assert.equal(rows["stock-camions"], meta.stockCamions);
   assert.equal(rows.planning, meta.planifiees);
   assert.equal(rows.equipe, meta.lignesPresence);
-  assert.ok(rows.contrats > 0 && rows.contrats < rows.clients);
+  assert.equal(rows.contrats, meta.contrats);
+  assert.equal(rows.factures, meta.factures);
+  assert.equal(rows["journal-appels"], meta.appelsContratsEchus);
   assert.ok(list.every((t) => t.droit === "lecture"));
 });
 

@@ -43,10 +43,25 @@ function connected(mac: MacState): Connected[] {
     },
     {
       id: "contrats",
-      nom: "Clients sous contrat",
-      systeme: "Fichier des contrats de maintenance, exporté",
-      lignes: rows.underContract,
-      usage: "Tenir le délai promis : une panne sous contrat n'est jamais au dernier niveau.",
+      nom: "Contrats de maintenance",
+      systeme: "Fichier des contrats des deux sites, exporté",
+      lignes: rows.contracts,
+      usage:
+        "Tenir le délai promis : une panne sous contrat n'est jamais au dernier niveau. Montrer pendant l'appel un contrat échu, et compter ceux que personne n'a renouvelés.",
+    },
+    {
+      id: "factures",
+      nom: "Factures",
+      systeme: "Sage à Paris, EBP à Lyon, fichiers exportés",
+      lignes: rows.invoices,
+      usage: "Trouver les visites jamais facturées, et vérifier la règle de calcul sur les vrais montants. Les factures de vente ne sont pas lues.",
+    },
+    {
+      id: "journal-appels",
+      nom: "Journal des appels",
+      systeme: "Aircall, fichier exporté",
+      lignes: rows.calls,
+      usage: "Savoir quels clients au contrat échu appellent encore. Seules les dates de leurs appels sont lues, aucun numéro.",
     },
     {
       id: "stock-magasins",
