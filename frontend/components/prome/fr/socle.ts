@@ -40,8 +40,8 @@ export const SOCLE: Lexique = {
     // Spaces: what each one is for
     "During the call: the action plan and the technician to send.":
       "Pendant l'appel : le plan d'action et le technicien à envoyer.",
-    "The repeated breakdown, the likely parts, the report.":
-      "La panne répétée, les pièces probables, le rapport.",
+    "The day's visits, the brief, the van, the report.":
+      "Les visites du jour, le brief, le camion, le rapport.",
     "One decision, with its proof.": "Une seule décision, avec sa preuve.",
     "The rules tested, kept or rejected.": "Les règles testées, gardées ou rejetées.",
     "The exam, the rights and the limits of PROME.": "L'examen, les droits et les limites de PROME.",
@@ -52,8 +52,8 @@ export const SOCLE: Lexique = {
     // Rail links: aria-label = `${titre}. ${pour}`
     "Customer service and scheduling. During the call: the action plan and the technician to send.":
       "Service client et planning. Pendant l'appel : le plan d'action et le technicien à envoyer.",
-    "Technician. The repeated breakdown, the likely parts, the report.":
-      "Technicien. La panne répétée, les pièces probables, le rapport.",
+    "Technician. The day's visits, the brief, the van, the report.":
+      "Technicien. Les visites du jour, le brief, le camion, le rapport.",
     "Logistics and management. One decision, with its proof.":
       "Logistique et direction. Une seule décision, avec sa preuve.",
     "Night log. The rules tested, kept or rejected.":
