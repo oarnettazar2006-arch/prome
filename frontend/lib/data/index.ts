@@ -288,6 +288,11 @@ export function getPart(ref: string): Part | null {
   return load().parts.get(ref) ?? null;
 }
 
+/** The whole catalogue. Read only: do not modify. */
+export function getParts(): Part[] {
+  return [...load().parts.values()];
+}
+
 const STORE_SITES: Site[] = ["Gennevilliers", "Vénissieux"];
 
 /** Stock of one part: both stores (0 when empty) and every van holding at least one unit. */

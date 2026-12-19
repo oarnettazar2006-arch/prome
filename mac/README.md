@@ -5,7 +5,7 @@ Un petit service web local. Il écoute sur `127.0.0.1` seulement. Aucune API pay
 | Étape | Modèle | Où |
 |---|---|---|
 | Voix vers texte | `mlx-community/whisper-large-v3-turbo` | `mlx-whisper` |
-| Texte vers fiche | `ministral-3:3b` | Ollama |
+| Texte vers fiche, texte vers compte rendu | `ministral-3:3b` | Ollama |
 | Cas semblables | `bge-m3` et ChromaDB | Ollama, `mac/index/` |
 
 ## Installer (une fois)
@@ -33,6 +33,7 @@ Chaque demande porte le secret dans l'en-tête `x-prome-secret`. Sans lui : 401,
 | `GET /sante` | | `{ "ok": true, "index": true }` |
 | `POST /transcription` | l'audio brut, 4 Mo et 2 min au plus | `{ "transcription", "secondes" }` |
 | `POST /fiche` | `{ "texte" }`, 2 000 caractères au plus | `{ "client", "type", "marque", "symptome" }` |
+| `POST /compte-rendu` | `{ "texte" }`, 2 000 caractères au plus | `{ "resultat", "cause", "texte" }` |
 | `POST /cas-semblables` | `{ "symptome", "avant", "type", "marque", "limite" }` | `{ "cas": [{ "id", "date", "machineId", "symptome", "ref", "distance" }] }` |
 
 - `avant` est une date. Aucune visite de ce jour ou d'après n'est lue.
