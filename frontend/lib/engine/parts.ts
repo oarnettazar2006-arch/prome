@@ -53,6 +53,8 @@ export interface RankResult {
   ranked: RankedPart[];
   /** Past cases of this type and brand. */
   nbCas: number;
+  /** Every past case the count was learned from, all machines. */
+  nbLues: number;
 }
 
 /** Number of similar cases read from the search engine. */
@@ -130,8 +132,9 @@ function fromSimilar(similar: SimilarCase[]): Map<string, number> {
 export function rankParts(input: RankInput): RankResult {
   const model = modelFor(input.cases ?? casesFromData(), input.before, input.settings ?? BASE);
   const nbCas = model.casesOf(input.type, input.marque);
+  const nbLues = model.size;
   const total = model.probabilities(input);
-  if (total.size === 0) return { ranked: [], nbCas };
+  if (total.size === 0) return { ranked: [], nbCas, nbLues };
   if (input.similar && input.similar.length > 0)
     for (const [ref, v] of fromSimilar(input.similar)) total.set(ref, (total.get(ref) ?? 0) + v);
   const limit = input.limit ?? 3;
@@ -145,7 +148,7 @@ export function rankParts(input: RankInput): RankResult {
     casSemblables: model.casesWith(input.type, input.marque, ref),
     casAutresMarques: model.otherBrandCases(input.type, input.marque, ref),
   }));
-  return { ranked, nbCas };
+  return { ranked, nbCas, nbLues };
 }
 
 // ---------- machines of the dataset ----------
