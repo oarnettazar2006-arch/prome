@@ -1,5 +1,6 @@
 // The only client of the local service that runs on the Mac (mac/app.py). Every route goes through it.
 // Server side only: the shared secret must never reach the browser.
+import type { Moteur, MoteurDetail } from "../../api/types.ts";
 import { norm } from "../../data/index.ts";
 import { shared } from "../../shared.ts";
 import { CallError } from "./errors.ts";
@@ -15,7 +16,7 @@ const HEALTH_TIMEOUT_MS = 900;
 const HEALTH_MEMORY_MS = { onThisMachine: 1_000, tunnel: 5_000 };
 /** A Mac that failed or was too slow is left alone this long: the next callers do not wait for it. */
 const ASIDE_MS = 15_000;
-const TRANSCRIPTION_TIMEOUT_MS = 20_000;
+const TRANSCRIPTION_TIMEOUT_MS = 12_000;
 /** The form takes 1 to 3 s. Beyond this, a faster reader takes over. */
 const FORM_TIMEOUT_MS = 8_000;
 
@@ -115,6 +116,14 @@ export const healthAge = (): number => (mac.health ? Math.max(0, Date.now() - ma
 export async function runsOnMac(): Promise<boolean> {
   if (!mac.sameMachine && settings()?.onThisMachine) await isMacReachable();
   return mac.sameMachine;
+}
+
+/**
+ * The rule of the light, for every route. "mac": the model that read the text, or the one that wrote the voice down,
+ * ran on the Mac, or the whole site runs there. Rules run where the site runs.
+ */
+export async function placeOf(reader: MoteurDetail, transcribedOnMac = false): Promise<Moteur> {
+  return reader === "modele_local" || transcribedOnMac || (await runsOnMac()) ? "mac" : "cloud";
 }
 
 /** Forgets everything known about the Mac. */

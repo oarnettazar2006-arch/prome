@@ -21,6 +21,9 @@ from pydantic import BaseModel, Field
 
 from dossiers import router as job_files
 from engine import MAX_TEXT, AudioTooLong, Engine, NoVoice, UnreadableAudio
+from report import read_report
+
+Engine.report = read_report  # dictated reports: see report.py
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PROME_MAC_PORT", "8420"))
@@ -153,6 +156,11 @@ async def transcription(request: Request):
 @app.post("/fiche")
 async def form(body: TextIn):
     return await on_models("form", body.texte)
+
+
+@app.post("/compte-rendu")
+async def report(body: TextIn):
+    return await on_models("report", body.texte)
 
 
 @app.post("/cas-semblables")

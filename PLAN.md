@@ -111,10 +111,10 @@ Demandée par Amdy (A), acceptée par Oscar à 12h10 · Critère : valeur 30 · 
 - [x] Mêmes filtres que le conseillé, une carte par personne, jamais de taux ni de mot de réussite
 - [ ] Duo : plus tard. `etapes` : le type `Etape` n'est pas sur `main` (O03)
 
-### O12 · Compte rendu dicté · à faire · 14h00
+### O12 · Compte rendu dicté · fini · 14h00
 Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : -
-- [ ] Une phrase du technicien devient un compte rendu, qu'il valide
-- [ ] La pièce retrouvée par la machine, la durée comprise, rien d'inventé
+- [x] Une phrase du technicien devient un compte rendu, qu'il valide (`POST /api/comptes-rendus`, `statut: a_valider`)
+- [x] La pièce retrouvée par la machine, la durée comprise, rien d'inventé : chaque mot du modèle se retrouve dans la dictée, sinon `null`
 
 ### O13 · Essai complet de la scène · à faire · 15h00
 Bloquée par : O03, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
