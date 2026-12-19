@@ -12,7 +12,7 @@ Built at the Kaoly Hackathon, Paris, 19 December 2026.
 
 Brévane repairs commercial fridges and kitchen equipment in Paris and Lyon. Its memory lives in people's heads: two visits out of three are on a machine that was already repaired, and 97% of the time by a different technician.
 
-One bakery's ice machine received 10 visits in a year, from 8 different technicians (`data/interventions/interventions_idf.csv`, machine `EQ-116983`).
+One crêperie's ice machine received 13 visits from 11 different technicians, and the same kind of pump was replaced three times in under six months (`data/interventions/interventions_idf.csv`, machine `EQ-242112`).
 
 ## What it does
 
@@ -35,7 +35,7 @@ One bakery's ice machine received 10 visits in a year, from 8 different technici
 flowchart LR
   C["Phone call<br/>customer voice"] --> R{"Is the Mac<br/>online?"}
   R -->|yes| M["Mac engine<br/>local models"]
-  R -->|no| K["Cloud engine<br/>hosted models"]
+  R -->|no| K["Online fallback<br/>Claude, then plain rules"]
   M --> F["Job sheet<br/>customer, machine, fault"]
   K --> F
   F --> P["Suggestions<br/>severity, parts, technician"]

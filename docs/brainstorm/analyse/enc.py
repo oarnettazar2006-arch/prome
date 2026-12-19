@@ -1,0 +1,17 @@
+import sqlite3
+c=sqlite3.connect('file:b.db?mode=ro',uri=True); q=lambda s,*a:c.execute(s,a).fetchall()
+for t,d,e,r,m,n in(('fac_idf','date_facture','date_echeance','date_reglement','montant_ttc','nb_relances'),('fac_lyon','date','echeance','reglee_le','total_ttc','relances')):
+    print(t,'impayé, échu, échu>90j, échu jamais relancé:',q(f"select count(*),round(sum({m})),sum({e}<'2026-12-01'),round(sum(case when {e}<'2026-12-01' then {m} end)),round(sum(case when {e}<'2026-09-01' then {m} end)),sum({e}<'2026-12-01' and coalesce({n},0)=0),round(sum(case when {e}<'2026-12-01' and coalesce({n},0)=0 then {m} end)) from {t} where {r} is null"))
+    print('  tranches échu impayé',q(f"select case when {m}<200 then 'a<200' when {m}<500 then 'b<500' when {m}<2000 then 'c<2000' else 'd>=2000' end,count(*),round(sum({m})),round(avg(coalesce({n},0)),2) from {t} where {r} is null and {e}<'2026-12-01' group by 1"))
+    print('  délai paiement moyen j',q(f"select round(avg(julianday({r})-julianday({d})),1) from {t} where {r} is not null"))
+print('natures idf',q("select nature,count(*),round(sum(montant_ht)) from fac_idf group by 1"))
+print('--- contrats'); print(q("select reconduction,statut,count(*),round(sum(prix_annuel_ht)) from contrats group by 1,2"))
+print('échus par mois',q("select substr(date_fin,1,7),count(*),round(sum(prix_annuel_ht)) from contrats where statut like 'échu%' group by 1"))
+print('expirent sous 90j',q("select count(*),round(sum(prix_annuel_ht)) from contrats where statut='actif' and reconduction='expresse' and date(coalesce(dernier_renouvellement,date_debut),'+1 year') between '2026-12-01' and '2027-03-01'"), q("select min(date_fin),max(date_fin),count(*) from contrats where statut='actif' and date_fin is not null"))
+print('objets contrats@',q("select objet,count(*) from mails where boite like 'contrats%' group by 1 order by 2 desc limit 15"))
+print('clients échus encore dépannés depuis',q("select count(distinct k.client_ref),count(*) from contrats k join int_idf i on i.client_ref=k.client_ref and i.type='depannage' and i.debut_intervention>k.date_fin where k.statut like 'échu%'"))
+print('--- devis'); print(q("select agence,statut,count(*),round(sum(montant_ht)),round(avg(julianday(date_envoi)-julianday(date_demande)),1) from devis group by 1,2"))
+print('taux acceptation par délai',q("select case when j<=2 then 'a 0-2' when j<=5 then 'b 3-5' when j<=10 then 'c 6-10' when j<=20 then 'd 11-20' else 'e >20' end,count(*),round(100.0*sum(statut='accepte')/count(*)),round(sum(montant_ht)) from (select *,julianday(date_envoi)-julianday(date_demande) j from devis where date_envoi is not null and date_demande<'2026-10-15') group by 1"))
+print('jamais envoyés',q("select count(*),round(sum(montant_ht)) from devis where date_envoi is null"),'délai par trimestre',q("select substr(date_demande,1,4)||'T'||((substr(date_demande,6,2)+2)/3),round(avg(julianday(date_envoi)-julianday(date_demande)),1) from devis group by 1"))
+print('devis_a_faire idf sans devis',q("select count(*),sum(d.devis_id is null) from int_idf i left join devis d on d.intervention_liee=i.intervention_id where i.resultat='devis_a_faire'"),'lyon',q("select count(*),sum(d.devis_id is null) from int_lyon i left join devis d on d.intervention_liee=i.n_bon where i.resultat like 'devis%'"))
+print('montant moyen par objet',q("select objet,count(*),round(avg(montant_ht)),round(100.0*sum(statut='accepte')/count(*)) from devis group by 1"))

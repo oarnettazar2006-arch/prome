@@ -56,54 +56,55 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Modèle : oui (transcription et fiche) · Statut : à faire (O03)
 
 ### `POST /api/propositions`
-- Entrée : `{ "fiche": {...}, "lecons": [] }`
-- Sortie :
+- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
+- `fiche.machine.id` doit exister dans le jeu de données : type et marque sont lus là, pas dans la fiche.
+- `lecons`, `date`, `creneau`, `similaires` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
+- `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` est accepté, pas encore appliqué (O07).
+- Corps : 16 Ko au plus. Erreurs : `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
+- Sortie (exemple réel : machine EQ-242112, Frigonord, au 01.12.2026) :
 ```json
 {
+  "moteur": "cloud",
+  "date": "2026-12-01",
   "pieces": [
     {
-      "ref": "ELECV-GLA-100",
-      "libelle": "Électrovanne d'arrivée d'eau Glacéo 100",
-      "casSemblables": 51,
-      "magasin": {
-        "site": "Gennevilliers",
-        "quantite": 0
-      },
-      "camions": []
-    },
-    {
-      "ref": "POMPE-GLA-100",
-      "libelle": "Pompe de vidange Glacéo 100",
-      "casSemblables": 31,
-      "magasin": {
-        "site": "Gennevilliers",
-        "quantite": 12
-      },
-      "camions": []
-    },
-    {
-      "ref": "REGUL-GLA-100",
-      "libelle": "Régulateur électronique / carte de commande Glacéo 100",
-      "casSemblables": 12,
-      "magasin": {
-        "site": "Gennevilliers",
-        "quantite": 0
-      },
-      "camions": []
+      "ref": "ELECV-FRI-100",
+      "libelle": "Électrovanne d'arrivée d'eau Frigonord 100",
+      "casSemblables": 108,
+      "magasin": { "site": "Gennevilliers", "quantite": 7 },
+      "autreSite": { "site": "Vénissieux", "quantite": 0 },
+      "camions": [{ "matricule": "E085", "prenom": "Mathieu", "site": "Gennevilliers", "quantite": 1 }],
+      "disponibilite": { "statut": "magasin", "texte": "En stock à Gennevilliers (7)" }
     }
   ],
   "technicien": {
-    "matricule": "E091",
-    "prenom": "Sarah",
+    "matricule": "E073",
+    "prenom": "Charlotte",
     "raisons": [
-      "Présente ce jour",
-      "Frigoriste"
+      "Même site que le client",
+      "Présent ce jour",
+      "Libre sur le créneau",
+      "A en camion : Pompe de vidange Frigonord 100"
     ]
   },
-  "casSemblables": 127
+  "casSemblables": 293,
+  "recurrence": {
+    "regle": "piece_repetee",
+    "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026",
+    "nombre": 3
+  },
+  "raison": null
 }
 ```
-- Modèle : non · Statut : à faire (O04)
+- La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
+- `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
+- `disponibilite.statut` : `magasin` (magasin du site du client), `camion` (camion d'un technicien présent, du site du client), `autre_site` (magasin ou camion de l'autre site, le texte le dit) ou `indisponible` (introuvable partout : à commander).
+- Machine inconnue ou sans cas passé : `pieces` vide, `technicien` `null`, `raison` explique. Rien n'est inventé.
+- `technicien` ne contient jamais de score ni de taux de réussite. Il vient toujours du site du client. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièces probables à bord (somme de leurs probabilités), niveau senior ou confirmé si la panne revient.
+- Personne de libre sur le site : `technicien` `null` et `raison` le dit, par exemple « Personne de libre à Gennevilliers sur ce créneau. Créneaux libres ce jour-là : 10:00-12:00. »
+- `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours`), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
+- Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
+- Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
 
 ### `GET /api/machines/{id}/brief`
 - Sortie :
@@ -117,6 +118,14 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   "nbVisites": 10,
   "nbTechniciens": 8,
   "visites": [
+    {
+      "date": "2026-07-23",
+      "technicien": "Stéphane",
+      "type": "depannage",
+      "resultat": "resolu",
+      "compteRendu": "ne fait plus de glaçons : resserrage connexions, ok.",
+      "source": "INT-IDF-2026-11080"
+    },
     {
       "date": "2026-11-25",
       "technicien": "Bruno",
@@ -134,13 +143,51 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       "source": "INT-IDF-2026-18173"
     }
   ],
-  "aDemander": null,
-  "texteALire": "Dix visites en un an sur cette machine, par huit techniciens. Le 26 novembre, Océane a changé l'électrovanne d'arrivée d'eau."
+  "faits": {
+    "nbVisites12Mois": 10,
+    "nbTechniciens12Mois": 8,
+    "piecesChangees": [
+      { "piece": "électrovanne d'arrivée d'eau", "date": "2026-05-15", "technicien": "Sandrine" },
+      { "piece": "électrovanne d'arrivée d'eau", "date": "2026-11-26", "technicien": "Océane" }
+    ],
+    "pieceRepetee": {
+      "piece": "électrovanne d'arrivée d'eau",
+      "fois": 2,
+      "derniere": "2026-11-26",
+      "moinsDeSixMois": false
+    },
+    "tantQueTuEsLa": null,
+    "panneNonReglee": null,
+    "sousContrat": false
+  },
+  "aDemander": {
+    "champ": "cause_panne",
+    "phrase": "Prends en photo l'électrovanne d'arrivée d'eau en place, avec ce qui l'entoure.",
+    "raison": "Cette pièce a déjà été changée deux fois : une photo aide à trouver la cause."
+  },
+  "texteALire": "L'électrovanne d'arrivée d'eau a été changée deux fois en moins d'un an, la dernière fois le 26 novembre. Cherche la cause plutôt que de la changer encore. Dix visites en un an sur cette machine, huit techniciens différents. Prends en photo l'électrovanne d'arrivée d'eau en place, avec ce qui l'entoure."
 }
 ```
-- `visites` : les plus récentes en dernier, chacune avec sa source.
-- `aDemander` : `null`, ou une seule demande, par exemple `{ "champ": "charge_kg", "phrase": "Prends la plaque en photo." }`
-- Modèle : oui, pour `texteALire`, seulement à partir des faits ci-dessus · Statut : à faire (O05)
+- Paramètre facultatif `?date=AAAA-MM-JJ` (défaut `2026-12-01`, jour de l'export). Le brief d'un jour ne lit jamais une visite de ce jour ou d'après.
+- `nbVisites`, `nbTechniciens` : toutes les visites avant la date (le dataset commence le 01.12.2024). `faits.nbVisites12Mois` et `faits.nbTechniciens12Mois` : les 12 derniers mois, ceux que le texte dit.
+- `visites` : les 3 dernières, la plus récente en dernier, chacune avec sa source. Technicien = prénom.
+- `faits` : `piecesChangees` (nom courant, jamais la référence), `pieceRepetee` (même famille de pièce changée au moins 2 fois sur 12 mois, le dernier changement ayant moins de 12 mois ; `moinsDeSixMois` vaut `true` seulement si les changements tiennent en moins de 183 jours, et le texte dit « six mois » ou « un an » en conséquence ; règle commune dans `lib/engine/recurrence.ts`), `tantQueTuEsLa` (autre machine du même client avec le plus de dépannages terminés sur les 12 mois avant la date, 2 au moins, la plus ancienne à égalité : `{ machineId, type, nbPannes, phrase }`, ou `null` ; toujours rempli, même si la phrase ne rentre pas dans les 60 mots), `panneNonReglee` (date, ou `null`), `sousContrat`.
+- `aDemander` : `null`, ou une seule demande `{ "champ", "phrase", "raison" }`. Ordre : charge de gaz absente sur une machine qui a un fluide (`charge_kg`), date de mise en service absente (`mise_en_service`), pièce répétée sans cause connue (`cause_panne`). `machine_id` sert quand la machine n'est pas retrouvée (`briefMachineInconnue`).
+- `texteALire` : français parlé, 60 mots au plus, se termine par la phrase de `aDemander`. Pas de prénom hors collègues, pas de reproche, pas de score.
+- Erreurs : `identifiant_invalide` (400), `date_invalide` (400), `machine_inconnue` (404).
+- Pas de `moteur` dans la réponse : aucun modèle d'IA. Le texte est construit à partir des faits, donc il ne peut rien inventer et marche aussi sans le Mac.
+- Modèle : non · Statut : fait (O05)
+
+### `GET /api/decisions/direction`
+- Sortie : `{ "moteur", "carte", "effets", "pieces", "budget", "mesures", "limites" }`. Types : `DecisionDirectionResponse` dans `frontend/lib/api/types.ts`.
+- `carte` : la carte de décision de `DESIGN.md` (partie 4) : `contexte`, `detection`, `preuves`, `recommandation`, `gain`, `gain_type: "estime"`, `suivi`, `statut: "en_attente"`. L'écran montre la recommandation : « Acheter environ 10 000 € de pièces pour les camions de Paris, et éviter environ 300 retours par an. »
+- `effets` : trois nombres de retours évités par an, chacun avec sa phrase d'explication. `ideal` : chaque pièce remplacée aussitôt (398). `avecRuptures` : multiplié par le taux de présence réel mesuré, 1 004 sur 1 184, soit 85 % (337). `prudent` : bas de la marge statistique à 95 %, arrondi vers le bas à la cinquantaine (300). C'est lui qui est affiché.
+- `pieces` : une ligne par métier et par pièce, meilleur rapport fréquence sur prix d'abord : `ref`, `libelle`, `metier`, `prixAchatHt`, `nbCamions`, `coutHt`, `demandesAn1`, `retoursEvites`. 484 pièces à poser (couples camion et pièce), 15 références, 9 931 € HT.
+- `mesures` : années d'apprentissage et de mesure, présence en camion (`kitPresent` 1 004 sur 1 184, `demandePresente` 1 004 sur 3 996), achat des remplacements dans l'année (10 662 € HT). `limites` : phrases à montrer.
+- Méthode : Paris, dépannages terminés, techniciens actifs, pièce citée dans le compte rendu. Liste choisie sur l'année 1 (01.12.2024 au 30.11.2025), effet mesuré sur l'année 2 (01.12.2025 au 30.11.2026). Rien de l'année 2 ne sert au choix. Budget sous 10 000 € HT. Cible d'un couple camion et pièce : la plus grande de ses lignes dans `stock_vehicules.csv`.
+- Même liste pour tous les techniciens d'un métier. On ne dit pas « la bonne pièce pour chaque technicien ».
+- Aucune entrée. Calculée à chaque démarrage depuis les fichiers, aucun résultat écrit en dur. Test : `npm --prefix frontend run test:engine`.
+- Modèle : non · Statut : réel (O09). `moteur` vaut `cloud` jusqu'à O06.
 
 ### `POST /api/comptes-rendus`
 - Entrée : `audio` ou `{ "texte": "..." }`, avec `machineId`
@@ -160,3 +207,8 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 
 ## Historique
 - v1 · 11h40 · création
+- v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
+- v1.2 · O05 · brief : ajout de `faits`, de `raison` dans `aDemander`, du paramètre `date` et des erreurs ; `texteALire` sans modèle d'IA
+- v1.3 · O04 · `/api/propositions` : sortie `recurrence` ; technicien toujours du site du client ; camion de l'autre site = `autre_site`
+- v1.4 · O09 · `GET /api/decisions/direction`
+- v1.5 · O10 · brief : `pieceRepetee` sur 12 mois (+ `moinsDeSixMois`), nouveau `faits.tantQueTuEsLa`
