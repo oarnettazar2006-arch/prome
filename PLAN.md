@@ -212,7 +212,7 @@ Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -
 ### A06 · Écran « Ce que Prome a appris » · à faire · 15h30
 Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
 - [x] Le journal et la courbe lisent le moteur, en tableau
-- [ ] Dessin de la courbe
+- [x] Dessin de la courbe (A09)
 
 ### A07 · Nouveau design des écrans · fini · 14h35
 Bloquée par : A01 · Critère : démo 35, créativité 25 · Infos manquantes : -
@@ -224,6 +224,14 @@ Bloquée par : A01 · Critère : démo 35, créativité 25 · Infos manquantes :
 Bloquée par : O16, A07 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
 - [x] `/capot` : l'examen refait à chaque ouverture, les droits, les contrôles et les outils
 - [x] Un outil prévu est gris et dit « Prévu »
+
+### A09 · Finitions des écrans : cadre, journal, technicien · fini · 15h20
+Bloquée par : A07 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] Rail noir, bande en haut, carte au survol du menu (`DESIGN.md`)
+- [x] Journal en clair, courbe d'apprentissage interactive
+- [x] « Ce que PROME a fait » : grands chiffres, pictogrammes, détail d'une règle au clic
+- [x] Technicien sur ordinateur : le téléphone à gauche, « Une visite en 3 écrans » à droite
+- [x] Emblème net : plus de fente dans l'enroulement
 
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch

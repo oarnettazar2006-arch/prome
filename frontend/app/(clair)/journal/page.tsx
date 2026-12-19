@@ -267,9 +267,6 @@ async function Journal() {
     dernier && premier
       ? `Pièce posée parmi les 3 probables, de ${trimestreFr(premier.trimestre)} à ${trimestreFr(dernier.trimestre)}. Dernier trimestre : ${pourcent(dernier.top3)} sans les leçons${dernier.top3AvecLecons === null ? "" : `, ${pourcent(dernier.top3AvecLecons)} avec`}.`
       : "";
-  const sourceDernier = dernier
-    ? `${milliers(dernier.nbCas)} pannes, ${trimestreFr(dernier.trimestre)}, ${MOTEUR}`
-    : MOTEUR;
 
   return (
     <>
@@ -278,34 +275,32 @@ async function Journal() {
         titre={`${gardees} ${gardees > 1 ? "règles gardées" : "règle gardée"} sur ${lecons.length}`}
       />
 
+      {/* Three figures under the head, same pattern as the direction screen:
+          what it is, the figure, one line, then the detail on a shared baseline. */}
       <ul
         className="grid border-b border-trait md:grid-cols-3"
-        style={{ "--taille-chiffre": "64px" } as CSSProperties}
+        style={{ "--taille-chiffre": "clamp(56px, 5.6vw, 84px)" } as CSSProperties}
       >
         {CHIFFRES.map((c, i) => (
           <li
             key={c.nature}
-            className="flex flex-col gap-1 border-t border-trait px-5 py-6 first:border-t-0 md:border-t-0 md:border-l md:px-8 md:first:border-l-0"
+            className="flex flex-col gap-1.5 border-t border-trait px-5 pt-5 pb-7 first:border-t-0 md:border-t-0 md:border-l md:px-8 md:first:border-l-0"
           >
-            <div
-              className="monte flex flex-wrap items-baseline gap-x-3"
-              style={{ "--i": i } as CSSProperties}
-            >
+            <p className="etiquette text-secondaire">{c.nature}</p>
+            <div className="monte" style={{ "--i": i } as CSSProperties}>
               <Chiffre cle valeur={c.valeur} source={c.source} className="no-underline" />
-              <span className="etiquette text-texte">{c.nature}</span>
             </div>
             <p className="max-w-[26ch] text-[17px] leading-snug font-medium">{c.texte}</p>
-            <p className="text-[13px] text-secondaire">{c.detail}</p>
+            <p className="mt-auto pt-4 text-[13px] text-secondaire">{c.detail}</p>
           </li>
         ))}
       </ul>
 
       <div className="grid border-b border-trait xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        {/* The one black panel of the screen: its colours come from the dark theme. */}
+        {/* The curve panel: paper tint, like "Comment PROME a réfléchi" on the direction screen. */}
         <section
-          data-theme="sombre"
           aria-labelledby="titre-courbe"
-          className="flex flex-col gap-6 bg-fond px-5 py-9 text-texte md:px-8 md:py-10"
+          className="flex flex-col gap-6 border-b border-trait bg-papier px-5 py-9 md:px-8 md:py-10 xl:border-r xl:border-b-0"
         >
           <div className="flex flex-col gap-1">
             <h2 id="titre-courbe" className="titre text-[28px]">
@@ -316,63 +311,7 @@ async function Journal() {
             </p>
           </div>
 
-          {dernier ? (
-            <dl
-              className="grid grid-cols-2 border-y border-trait"
-              style={{ "--taille-chiffre": "72px" } as CSSProperties}
-            >
-              <div className="flex flex-col py-4 pr-4">
-                <dd className="text-keep-texte">
-                  {dernier.top3AvecLecons === null ? (
-                    <span className="chiffre-cle text-secondaire">pas encore</span>
-                  ) : (
-                    <Chiffre
-                      cle
-                      valeur={pourcent(dernier.top3AvecLecons)}
-                      source={sourceDernier}
-                      className="no-underline"
-                    />
-                  )}
-                </dd>
-                <dt className="text-[15px] leading-snug">
-                  avec les leçons gardées
-                  <span className="block text-[13px] text-secondaire">
-                    {trimestreFr(dernier.trimestre)}
-                  </span>
-                </dt>
-              </div>
-              <div className="flex flex-col border-l border-trait py-4 pl-5">
-                <dd>
-                  <Chiffre
-                    cle
-                    valeur={pourcent(dernier.top3)}
-                    source={sourceDernier}
-                    className="no-underline"
-                  />
-                </dd>
-                <dt className="text-[15px] leading-snug">
-                  sans les leçons
-                  <span className="block text-[13px] text-secondaire">
-                    {milliers(dernier.nbCas)} pannes
-                  </span>
-                </dt>
-              </div>
-            </dl>
-          ) : null}
-
-          <figure className="flex flex-col gap-4">
-            <JournalCourbe points={courbe} resume={resume} />
-            <figcaption className="flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
-              <span className="inline-flex items-center gap-2 text-secondaire">
-                <span aria-hidden className="h-0.5 w-5 bg-secondaire" />
-                Sans les leçons
-              </span>
-              <span className="inline-flex items-center gap-2 text-keep-texte">
-                <span aria-hidden className="h-[3px] w-5 bg-keep-texte" />
-                Avec les leçons gardées
-              </span>
-            </figcaption>
-          </figure>
+          <JournalCourbe points={courbe} resume={resume} source={MOTEUR} />
 
           <p className="max-w-[52ch] text-[15px] leading-normal text-secondaire">
             PROME apprend ses leçons sur la première année : elles comptent à partir de la deuxième.
@@ -466,7 +405,7 @@ async function Journal() {
 }
 
 // Night log: what PROME tested on its own. Same frame as the other computer
-// screens: the head band, three figures, one black panel for the curve, the rules.
+// screens: the head band, three figures, the curve to read by hand, the rules.
 export default function JournalPage() {
   return (
     <Coquille

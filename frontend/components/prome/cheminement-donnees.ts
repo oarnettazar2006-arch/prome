@@ -7,6 +7,7 @@ import type { AppelsResponse, PropositionsResponse, TypeOption } from "@/lib/api
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { decisionDirectionExemple } from "@/lib/mocks/decisions-direction";
 import { jourFr, milliers } from "./depuis-api";
+import type { PictoId } from "./Embleme";
 
 export type TonPas = "lu" | "appris" | "alerte" | "choix";
 
@@ -15,6 +16,8 @@ export type Pas = {
   /** "ecoute": found while the client speaks. "analyse": worked out right after. */
   moment: "ecoute" | "analyse";
   ton: TonPas;
+  /** Pictogram of the step. The conclusion has none: it carries the emblem. */
+  picto?: PictoId;
   titre: string;
   texte: string;
   /** Lines read and time measured, when the engine gave them. */
@@ -52,6 +55,15 @@ function existe<T>(valeur: T | null | false | undefined): valeur is T {
 
 const pluriel = (n: number, mot: string) => `${milliers(n)} ${mot}${n > 1 ? "s" : ""}`;
 
+/** Pictogram of each source the engine reads during the call. */
+const PICTO_SOURCE: Record<string, PictoId> = {
+  Fiche: "onde",
+  Clients: "lieu",
+  Machines: "froid",
+  Visites: "outil",
+  Gravité: "alerte",
+};
+
 /** The steps of a real call, in order. During the call only the first ones exist: the rest follows the hang up. */
 export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsResponse | null): Pas[] {
   if (!appel) return [];
@@ -60,6 +72,7 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
       cle: `appel-${e.source}`,
       moment: "ecoute",
       ton: "lu",
+      picto: PICTO_SOURCE[e.source] ?? "journal",
       titre: e.source,
       texte: e.detail,
       meta: mesure(e.lignes, e.dureeMs),
@@ -76,6 +89,7 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
     p.casSemblables > 0 && {
       cle: "cas",
       ton: "lu",
+      picto: "historique",
       titre: "Cas semblables",
       texte: `${pluriel(p.casSemblables, "panne")} sur ce type de machine et cette marque.`,
       meta: lu("Pannes passées"),
@@ -85,6 +99,7 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
       .map((l): Omit<Pas, "moment"> => ({
         cle: `lecon-${l.id}`,
         ton: "appris",
+        picto: "journal",
         titre: "Leçon appliquée",
         texte: l.texte,
         meta:
@@ -95,6 +110,7 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
     p.pieces.length > 0 && {
       cle: "pieces",
       ton: "lu",
+      picto: "piece",
       titre: "Pièces probables",
       texte: `${pluriel(p.pieces.length, "pièce")} tirées des cas passés.`,
       meta: lu("Stocks"),
@@ -106,6 +122,7 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
     p.recurrence && {
       cle: "recurrence",
       ton: "alerte",
+      picto: "alerte",
       titre: "Panne répétée",
       texte: `${p.recurrence.motif}.`,
       meta: lu("Visites"),
@@ -113,6 +130,7 @@ export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsRespons
     p.options.length > 0 && {
       cle: "options",
       ton: "lu",
+      picto: "camion",
       titre: "Technicien",
       texte:
         p.options.length > 1
@@ -160,6 +178,7 @@ export const PAS_DIRECTION: Pas[] = [
     cle: "mesure",
     moment: "analyse",
     ton: "lu",
+    picto: "camion",
     titre: "Mesure",
     texte: `${milliers(d.mesures.demandePresente.servies)} pièces à bord sur ${milliers(d.mesures.demandePresente.demandes)} demandées, soit ${pourcent(d.mesures.demandePresente.taux)}.`,
     meta: `du ${jourFr(d.mesures.anneeMesure.debut)} au ${jourFr(d.mesures.anneeMesure.fin)}`,
@@ -168,6 +187,7 @@ export const PAS_DIRECTION: Pas[] = [
     cle: "kits",
     moment: "analyse",
     ton: "lu",
+    picto: "stock",
     titre: "Kits des camions",
     texte: `${milliers(d.mesures.kitPresent.servies)} pièces de kit à bord sur ${milliers(d.mesures.kitPresent.demandes)}, soit ${pourcent(d.mesures.kitPresent.taux)}.`,
   },
@@ -175,6 +195,7 @@ export const PAS_DIRECTION: Pas[] = [
     cle: "liste",
     moment: "analyse",
     ton: "lu",
+    picto: "piece",
     titre: "Liste d'achat",
     texte: `${d.budget.nbPieces} références choisies sur l'année\u00a01, soit ${milliers(d.budget.nbCouples)} pièces dans ${d.budget.nbCamions} camions.`,
     meta: `${milliers(d.budget.coutHt)}\u00a0€ sur ${milliers(d.budget.plafondHt)}\u00a0€`,
@@ -183,6 +204,7 @@ export const PAS_DIRECTION: Pas[] = [
     cle: "effets",
     moment: "analyse",
     ton: "lu",
+    picto: "direction",
     titre: "Estimation",
     texte: "3 calculs, du plus large au plus prudent.",
     details: [
@@ -202,6 +224,7 @@ export const PAS_DIRECTION: Pas[] = [
     cle: "limites",
     moment: "analyse",
     ton: "alerte",
+    picto: "alerte",
     titre: "Limites",
     texte: `${d.limites.length} limites dites avec l'estimation.`,
     details: d.limites.map((l) => ({ texte: l })),

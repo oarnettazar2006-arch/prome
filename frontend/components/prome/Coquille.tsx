@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Embleme, Picto } from "./Embleme";
@@ -29,9 +29,12 @@ type Props = {
 };
 
 /**
- * The frame of a computer screen: a white page, a rail of material on the left
- * with the emblem and the spaces, a thin bar on top with the bell.
- * On a phone the rail lies down and becomes the top band.
+ * The frame of a computer screen: a black rail on the left with the emblem and
+ * the spaces, and the band of material on top, which carries the small title,
+ * the bell and the portrait. A screen that opens with `Tete` continues the same
+ * band downwards: the banner reaches the top of the window.
+ * Hovering a space in the rail slides out a card that says what is in it.
+ * On a phone the rail lies down and becomes a black strip above the band.
  */
 export function Coquille({
   ici,
@@ -49,19 +52,18 @@ export function Coquille({
       <nav
         aria-label="Espaces"
         className={cn(
-          "bande z-20 flex shrink-0 items-center gap-1 px-3 py-1.5 md:sticky md:top-0 md:h-dvh md:w-[var(--rail)] md:flex-col md:gap-0 md:px-0 md:py-3",
+          "z-40 flex shrink-0 items-center gap-1 bg-obsidian px-3 py-1.5 md:sticky md:top-0 md:h-dvh md:w-[var(--rail)] md:flex-col md:gap-0 md:px-0 md:py-3",
           telephoneNu && "max-md:hidden",
         )}
       >
         <Link
           href="/"
           aria-label="Accueil de PROME"
-          title="Accueil"
-          className="grid size-11 place-items-center text-[28px] text-white transition-transform duration-150 active:scale-[0.94] md:mb-3"
+          className="grid size-11 place-items-center text-[30px] text-white transition-transform duration-200 hover:rotate-[36deg] active:scale-[0.94] md:mb-4"
         >
           <Embleme />
         </Link>
-        <SurvolFluide className="flex items-center gap-1 [--survol-couleur:rgba(255,255,255,0.14)] md:flex-col md:gap-1.5">
+        <SurvolFluide className="flex items-center gap-1 [--survol-couleur:rgba(255,255,255,0.12)] md:flex-col md:gap-2">
           {prets.map((e) => {
             const actif = e.chemin === ici;
             return (
@@ -69,17 +71,46 @@ export function Coquille({
                 key={e.chemin}
                 href={e.href}
                 data-survol
-                aria-label={e.titre}
+                aria-label={`${e.titre}. ${e.pour}`}
                 aria-current={actif ? "page" : undefined}
-                title={e.titre}
                 className={cn(
-                  "relative flex size-11 flex-col items-center justify-center gap-1 rounded-xl text-[21px] transition-[color,transform] duration-150 active:scale-[0.94] md:h-[58px] md:w-[62px]",
-                  actif ? "bg-white/[0.16] text-white ring-1 ring-white/35" : "text-white/75 hover:text-white",
+                  "group relative flex size-11 flex-col items-center justify-center gap-1 rounded-[14px] text-[22px] transition-[color,background-color,transform] duration-150 active:scale-[0.94] md:h-[60px] md:w-[60px]",
+                  actif ? "bg-white text-ink" : "text-white/70 hover:text-white",
                 )}
               >
-                <Picto id={e.picto} />
-                <span className="hidden text-[10.5px] leading-none font-medium md:block">
+                {/* The ember dash of the current space, on the edge of the rail. */}
+                {actif ? (
+                  <span
+                    aria-hidden
+                    className="absolute top-1/2 -left-[6px] hidden h-7 w-[3px] -translate-y-1/2 bg-vermilion md:block"
+                  />
+                ) : null}
+                <Picto
+                  id={e.picto}
+                  className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110"
+                />
+                <span className="hidden text-[10.5px] leading-none font-semibold md:block">
                   {e.nom}
+                </span>
+
+                {/* What is in this space: slides out on hover or keyboard focus. */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-[calc(100%+14px)] z-50 hidden w-[320px] -translate-x-2 -translate-y-1/2 items-center gap-4 rounded-2xl bg-white p-3 pr-5 text-left text-texte opacity-0 shadow-[0_28px_60px_-22px_rgba(11,11,12,0.55)] ring-1 ring-trait transition-[opacity,translate] duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:flex"
+                >
+                  <span className="matiere grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-xl text-[38px] text-white">
+                    <Picto
+                      id={e.picto}
+                      className="scale-50 -rotate-12 opacity-0 transition-[scale,rotate,opacity] delay-75 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-100 group-hover:rotate-0 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:rotate-0 group-focus-visible:opacity-100"
+                    />
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="titre text-[20px]">{e.titre}</span>
+                    <span className="text-[13.5px] leading-snug font-normal text-secondaire">
+                      {e.pour}
+                    </span>
+                    <span className="etiquette text-[12px] text-vermilion-texte">{e.format}</span>
+                  </span>
                 </span>
               </Link>
             );
@@ -88,26 +119,26 @@ export function Coquille({
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* The top of the band: same sheet as `Tete`, which carries on right under it. */}
         <header
           className={cn(
-            "relative z-30 flex min-h-16 shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-b border-trait px-5 py-2 md:px-8",
+            "bande relative z-30 flex h-16 shrink-0 items-center gap-x-4 px-5 md:px-8",
             telephoneNu && "max-md:hidden",
           )}
+          style={{ "--bande-x": "var(--rail)", "--bande-y": "0px" } as CSSProperties}
         >
-          <h1 className="titre text-[28px]">{titre}</h1>
-          {pour ? <p className="etiquette hidden text-secondaire sm:block">{pour}</p> : null}
-          <div className="ml-auto flex items-center gap-3">
-            <p role="note" title={simule} className="flex items-baseline gap-3">
-              <span className="etiquette text-texte">{mention}</span>
-              {simule ? (
-                <span className="hidden max-w-[40ch] truncate text-[13px] text-secondaire 2xl:inline">
-                  {simule}
-                </span>
-              ) : null}
+          <h1 className="titre text-[24px] text-white">{titre}</h1>
+          {pour ? (
+            <p className="etiquette hidden min-w-0 truncate text-white/75 sm:block">{pour}</p>
+          ) : null}
+          {/* One white capsule on the band: it reads on the red and on the grey alike. */}
+          <div className="ml-auto flex h-11 shrink-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)]">
+            <p role="note" title={simule} className="etiquette pr-1">
+              {mention}
             </p>
             <Notifications />
             {qui ? (
-              <span className="flex items-center gap-2.5 border-l border-trait pl-4">
+              <span className="flex items-center gap-2 pr-0.5 lg:pr-3">
                 <Portrait prenom={qui} className="text-[36px]" />
                 <span className="etiquette hidden lg:block">{qui}</span>
               </span>

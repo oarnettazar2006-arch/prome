@@ -15,7 +15,9 @@ export default function AppelPage() {
       mention="Entreprise fictive, calculs en direct"
       simule="Vrai moteur, sur le jeu de données de l'événement. Aucun vrai client, aucun message envoyé."
     >
-      <main data-echelle="scene" className="flex flex-1 flex-col">
+      {/* On a computer the screen holds in the window: the page never scrolls, a long
+          column scrolls on its own. basis-0 + min-h-0 let main take what is left, no more. */}
+      <main data-echelle="scene" className="flex flex-1 flex-col lg:min-h-0 lg:basis-0 lg:overflow-hidden">
         <AppelScene />
       </main>
     </Coquille>

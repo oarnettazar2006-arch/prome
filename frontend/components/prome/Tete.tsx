@@ -13,9 +13,9 @@ type Props = {
 };
 
 /**
- * The head of a computer screen: a tall band cut from the same sheet as the
- * rail, the watermark of the knot, one small line and one big title.
- * Every screen inside `Coquille` opens with it, so they all start the same way.
+ * The head of a computer screen: a tall band that carries on the strip of
+ * material of `Coquille` (same sheet, no seam), the watermark of the knot,
+ * one small line and one big title.
  */
 export function Tete({ surtitre, titre, aDroite, className }: Props) {
   return (
@@ -24,7 +24,7 @@ export function Tete({ surtitre, titre, aDroite, className }: Props) {
         "bande flex min-h-52 items-end justify-between gap-8 overflow-hidden px-5 py-7 md:min-h-[300px] md:px-8 md:py-9",
         className,
       )}
-      style={{ "--bande-x": "var(--rail)", "--bande-y": "65px" } as CSSProperties}
+      style={{ "--bande-x": "var(--rail)", "--bande-y": "64px" } as CSSProperties}
     >
       <Embleme className="emb-filigrane top-1/2 -right-16 -mt-60 text-[480px]" />
       <div className="flex min-w-0 flex-col gap-2">

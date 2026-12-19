@@ -10,14 +10,21 @@ import { Vide } from "./Etats";
 import { jourFr } from "./depuis-api";
 import { LIEN_TECHNICIEN } from "./espaces";
 
+export type EcranTechnicien = "verdict" | "rapport" | "envoye";
+type Ecran = EcranTechnicien;
+
 type Props = {
   /** Machine number, from `?machine=`. */
   machine: string;
   /** Day of the visit, "AAAA-MM-JJ", from `?date=`. */
   date: string;
+  /** The screen to show, when a parent drives the app. Without it the app drives itself. */
+  ecran?: Ecran;
+  /** Called each time the app moves to another screen. */
+  onEcran?: (ecran: Ecran) => void;
+  /** A still copy for a thumbnail: no entrance, no buzz. */
+  fige?: boolean;
 };
-
-type Ecran = "verdict" | "rapport" | "envoye";
 
 const BOUTON =
   "inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-ink px-5 text-[18px] font-semibold text-frost transition-transform duration-150 active:scale-[0.97] disabled:opacity-40";
@@ -51,8 +58,10 @@ function Motif({ texte }: { texte: string }) {
  * Technician space, on a phone: three screens, one big button each.
  * The verdict on the machine, the report, then the confirmation. 56 px targets.
  */
-export function TechnicienScene({ machine, date }: Props) {
-  const [ecran, setEcran] = useState<Ecran>("verdict");
+export function TechnicienScene({ machine, date, ecran: impose, onEcran, fige = false }: Props) {
+  const [interne, setInterne] = useState<Ecran>("verdict");
+  const ecran = impose ?? interne;
+  const entree = fige ? "" : "ecran-entre ";
   const [camera, setCamera] = useState(false);
   const [rapport, setRapport] = useState("");
   const rapportId = useId();
@@ -76,8 +85,9 @@ export function TechnicienScene({ machine, date }: Props) {
   }
 
   function aller(suivant: Ecran) {
-    vibrer(suivant === "envoye" ? 14 : 8);
-    setEcran(suivant);
+    if (!fige) vibrer(suivant === "envoye" ? 14 : 8);
+    setInterne(suivant);
+    onEcran?.(suivant);
   }
 
   function ecouter() {
@@ -94,7 +104,7 @@ export function TechnicienScene({ machine, date }: Props) {
 
   if (ecran === "envoye") {
     return (
-      <div key="envoye" className="ecran-entre flex flex-1 flex-col justify-center gap-4 px-5 py-10">
+      <div key="envoye" className={`${entree}flex flex-1 flex-col justify-center gap-4 px-5 py-10`}>
         <Embleme mouvement="enroule" className="text-[72px]" />
         <h1 role="status" className="titre mt-2 text-[44px]">
           Rapport validé.
@@ -120,7 +130,7 @@ export function TechnicienScene({ machine, date }: Props) {
   return (
     <>
       {ecran === "verdict" ? (
-        <div key="verdict" className="ecran-entre flex flex-1 flex-col gap-6 px-5 pt-6 pb-36">
+        <div key="verdict" className={`${entree}flex flex-1 flex-col gap-6 px-5 pt-6 pb-36`}>
           <div className="flex flex-col gap-3">
             <p className="etiquette text-secondaire">
               {nomMachine} · {jourFr(date)}
@@ -179,7 +189,7 @@ export function TechnicienScene({ machine, date }: Props) {
           </button>
         </div>
       ) : (
-        <div key="rapport" className="ecran-entre flex flex-1 flex-col gap-6 px-5 pt-6 pb-36">
+        <div key="rapport" className={`${entree}flex flex-1 flex-col gap-6 px-5 pt-6 pb-36`}>
           <div className="flex flex-col gap-3">
             <label htmlFor={rapportId} className="etiquette text-secondaire">
               Compte rendu · {brief.machine.id}
