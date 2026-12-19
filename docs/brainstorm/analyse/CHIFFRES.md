@@ -1,5 +1,7 @@
 # Brévane : chiffres tirés des données (19/12, 11 h 30, sans les doublons)
 
+> Recherche du matin, certains chiffres ont été corrigés depuis : voir `PROJET.md`.
+
 Période : 01/12/2024 au 30/11/2026. Année 1 = jusqu'au 30/11/2025, année 2 = ensuite.
 Les 326 visites en double de `interventions_idf.csv` sont retirées au chargement.
 

@@ -2,14 +2,15 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The dark variant follows the PROME field theme (data-theme="sombre"). */
+@custom-variant dark (&:is([data-theme="sombre"], [data-theme="sombre"] *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-inter);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,85 +47,235 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* PROME palette (DESIGN.md, part 2) */
+  --color-obsidian: var(--bg-obsidian);
+  --color-charcoal: var(--surface-charcoal);
+  --color-offwhite: var(--bg-offwhite);
+  --color-ink: var(--text-ink);
+  --color-frost: var(--text-frost);
+  --color-steel: var(--surface-steel);
+  --color-vermilion: var(--accent-vermilion);
+  --color-keep: var(--status-keep);
+  --color-keep-fort: var(--status-keep-fort);
+  --color-edit: var(--status-edit);
+  --color-reject: var(--status-reject);
+
+  /* PROME roles, switched by the theme */
+  --color-fond: var(--bg);
+  --color-surface: var(--surface);
+  --color-trait: var(--line);
+  --color-texte: var(--text);
+  --color-secondaire: var(--text-muted);
+  --color-keep-texte: var(--keep-text);
+  --color-edit-texte: var(--edit-text);
+  --color-reject-texte: var(--reject-text);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* DESIGN.md tokens, unchanged */
+  --bg-obsidian: #0b0b0c;
+  --surface-charcoal: #16171a;
+  --border-dark: rgba(155, 163, 170, 0.22);
+  --bg-offwhite: #f5f2eb;
+  --surface-white: #ffffff;
+  --border-light: rgba(17, 18, 20, 0.12);
+  --surface-steel: #9ba3aa;
+  --text-ink: #111214;
+  --text-frost: #f5f2eb;
+  --accent-vermilion: #e84524;
+  --accent-vermilion-glow: rgba(232, 69, 36, 0.25);
+  --status-keep: #1e8e5a;
+  --status-edit: #d97706;
+  --status-reject: #c81e1e;
+
+  /* Contrast fixes from the audit: derived shades, same hues */
+  --status-keep-fort: #17794b; /* filled Accept button, white text 5.4:1 */
+
+  --radius: 0.75rem; /* 12 px, card radius */
+  --taille-texte: 16px;
+  --taille-chiffre: 32px;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Office theme. Also the default when no theme is set. */
+:root,
+[data-theme="clair"] {
+  --bg: var(--bg-offwhite);
+  --surface: var(--surface-white);
+  --line: var(--border-light);
+  --text: var(--text-ink);
+  --text-muted: #55595f; /* 6.3:1 on off-white */
+  --keep-text: #17794b;
+  --edit-text: #9a5200;
+  --reject-text: #c81e1e;
+
+  --background: var(--bg-offwhite);
+  --foreground: var(--text-ink);
+  --card: var(--surface-white);
+  --card-foreground: var(--text-ink);
+  --popover: var(--surface-white);
+  --popover-foreground: var(--text-ink);
+  --primary: var(--text-ink);
+  --primary-foreground: var(--text-frost);
+  --secondary: color-mix(in oklab, var(--text-ink) 6%, var(--bg-offwhite));
+  --secondary-foreground: var(--text-ink);
+  --muted: color-mix(in oklab, var(--text-ink) 6%, var(--bg-offwhite));
+  --muted-foreground: #55595f;
+  --accent: color-mix(in oklab, var(--text-ink) 6%, var(--bg-offwhite));
+  --accent-foreground: var(--text-ink);
+  --destructive: var(--status-reject);
+  --border: var(--border-light);
+  --input: rgba(17, 18, 20, 0.28);
+  --ring: var(--text-ink);
+  --chart-1: var(--text-ink);
+  --chart-2: var(--surface-steel);
+  --chart-3: var(--accent-vermilion);
+  --chart-4: var(--status-keep);
+  --chart-5: var(--status-reject);
+  --sidebar: var(--surface-white);
+  --sidebar-foreground: var(--text-ink);
+  --sidebar-primary: var(--text-ink);
+  --sidebar-primary-foreground: var(--text-frost);
+  --sidebar-accent: var(--bg-offwhite);
+  --sidebar-accent-foreground: var(--text-ink);
+  --sidebar-border: var(--border-light);
+  --sidebar-ring: var(--text-ink);
+}
+
+/* Field theme: camera, night log, stage. */
+[data-theme="sombre"] {
+  --bg: var(--bg-obsidian);
+  --surface: var(--surface-charcoal);
+  --line: var(--border-dark);
+  --text: var(--text-frost);
+  --text-muted: #9ba3aa; /* 7.6:1 on obsidian */
+  --keep-text: #2fb574;
+  --edit-text: #d97706;
+  --reject-text: #f0605a;
+
+  --background: var(--bg-obsidian);
+  --foreground: var(--text-frost);
+  --card: var(--surface-charcoal);
+  --card-foreground: var(--text-frost);
+  --popover: var(--surface-charcoal);
+  --popover-foreground: var(--text-frost);
+  --primary: var(--text-frost);
+  --primary-foreground: var(--text-ink);
+  --secondary: color-mix(in oklab, var(--text-frost) 8%, var(--surface-charcoal));
+  --secondary-foreground: var(--text-frost);
+  --muted: color-mix(in oklab, var(--text-frost) 8%, var(--surface-charcoal));
+  --muted-foreground: #9ba3aa;
+  --accent: color-mix(in oklab, var(--text-frost) 8%, var(--surface-charcoal));
+  --accent-foreground: var(--text-frost);
+  --destructive: #f0605a;
+  --border: var(--border-dark);
+  --input: rgba(155, 163, 170, 0.4);
+  --ring: var(--text-frost);
+  --chart-1: var(--text-frost);
+  --chart-2: var(--surface-steel);
+  --chart-3: var(--accent-vermilion);
+  --chart-4: #2fb574;
+  --chart-5: #f0605a;
+  --sidebar: var(--surface-charcoal);
+  --sidebar-foreground: var(--text-frost);
+  --sidebar-primary: var(--text-frost);
+  --sidebar-primary-foreground: var(--text-ink);
+  --sidebar-accent: var(--bg-obsidian);
+  --sidebar-accent-foreground: var(--text-frost);
+  --sidebar-border: var(--border-dark);
+  --sidebar-ring: var(--text-frost);
+}
+
+/* Stage scale: read from the back of the room (/appel, /journal). */
+[data-echelle="scene"] {
+  --taille-texte: 20px;
+  --taille-chiffre: 56px;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* DESIGN.md, part 3: every figure lines up. */
+    font-variant-numeric: tabular-nums;
+  }
+  [data-theme] {
+    background-color: var(--bg);
+    color: var(--text);
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+  :where(a, button, input, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Body text and key figures, sized by the stage scale. */
+  .texte {
+    font-size: var(--taille-texte);
+    line-height: 1.5;
+  }
+  .chiffre-cle {
+    font-size: var(--taille-chiffre);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  /* Signature material: fluted glass and grain. Home, role banners and
+     "PROME reads live" only. Never inside a decision card. */
+  .verre-cannele {
+    background-color: var(--surface-charcoal);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(245, 242, 235, 0.07) 0 1px,
+        rgba(245, 242, 235, 0) 1px 14px,
+        rgba(11, 11, 12, 0.18) 14px 28px
+      ),
+      linear-gradient(
+        100deg,
+        rgba(155, 163, 170, 0.35) 0%,
+        rgba(232, 69, 36, 0.55) 62%,
+        rgba(11, 11, 12, 0.9) 100%
+      );
+    color: var(--text-frost);
+  }
+
+  /* A source PROME is reading right now: pulsing vermilion halo. */
+  .source-lue {
+    box-shadow: 0 0 0 4px var(--accent-vermilion-glow);
+    animation: halo-prome 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes halo-prome {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--accent-vermilion-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 10px var(--accent-vermilion-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

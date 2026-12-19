@@ -23,12 +23,15 @@ export function withoutOrders(text: string): { clean: string; orders: string[] }
 
 // ---------- result ----------
 
+/** « Je repasse », « il faudra revenir » : not solved, unless a part is to be ordered or a quote made: then it is the same sentence. */
+const COMING_BACK = /\b(je repasse|repasser|repasse|revenir|reviendra|reviendrai|je reviens|il faudra revenir)\b/;
+
 const CUES: Record<Resultat, RegExp> = {
   devis_a_faire: /\b(devis|remplacement complet|fin de vie|trop vieux|non rentable|changer la machine|machine a remplacer)\b/,
   piece_a_commander:
-    /\b(a commander|il faut commander|a recommander|(on|je|j ai|la|le|les|l) (la |le |les )?commande(r|rai|ra)?|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
+    /\b(a commander|fau(t|dra|drait) commander|(repasse\w*|revien\w*|revenir) avec (la|une?|l) piece|(quand|des qu|des que|une fois que) (il|elle|ils|elles|la piece|les pieces|(la|le|les|l) \w+( de \w+)?) (est |sont |a |ont )?(arrive\w*|livre\w*|recu\w*)|a recommander|(on|je|j ai|j en|j y|en|la|le|les|l) (la |le |les )?commande(r|rai|ra)?|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
   non_resolu:
-    /\b(pas trouve|pas reussi|toujours en panne|pas repare|pas pu repar\w*|n ai pas pu|pas regle|non resolu|toujours pas|client absent|diag incomplet|je repasse|repasser|revenir|a revoir|reviendra)\b/,
+    /\b(pas trouve|pas reussi|toujours en panne|pas repare|pas pu repar\w*|n ai pas pu|pas regle|non resolu|toujours pas|client absent|diag incomplet|a revoir)\b/,
   resolu:
     /\b(chang\w+|remplac\w+|repar\w+|regle|resolu|fonctionne|refonctionne|remarche|redemarre|ca repart|ca (marche|tourne)\b(?! (pas|plus|toujours))|c est reparti|nettoye|nettoyee|debloque\w*|ras|essais? ok|tout est ok|c est bon|ok)\b/,
 };
@@ -74,7 +77,10 @@ export function resultsSupported(text: string): Resultat[] {
   const t = ` ${norm(text)} `.replace(/\b(ne|n) (fonctionne|marche|redemarre|repart) (pas|plus|toujours pas)\b/g, " toujours pas ");
   // A cue of success is read only in what was not denied: « je n'ai pas changé » is not « changé ».
   const done = ` ${withoutNegated(text.replace(/\b(ne|n['’]) ?(fonctionne|marche|redémarre|repart)\w*/gi, "pas $2")).text} `;
-  return (Object.keys(CUES) as Resultat[]).filter((r) => CUES[r].test(r === "resolu" ? done : t));
+  const found = (Object.keys(CUES) as Resultat[]).filter((r) => CUES[r].test(r === "resolu" ? done : t));
+  if (COMING_BACK.test(t) && !found.includes("piece_a_commander") && !found.includes("devis_a_faire") && !found.includes("non_resolu"))
+    found.push("non_resolu");
+  return found;
 }
 
 /** The result when the words point to one only. Two different ones: the technician decides. */

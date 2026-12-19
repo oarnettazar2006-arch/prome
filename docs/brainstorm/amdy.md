@@ -1,5 +1,7 @@
 # PROME : le brainstorm d'Amdy
 
+> Recherche du matin, certains chiffres ont été corrigés depuis : voir `PROJET.md`.
+
 Contexte commun pour les deux sessions Claude Code. C'est une **proposition à comparer** avec celle d'Oscar, pas une décision finale.
 
 **En une phrase :** PROME travaille à côté de chaque personne de Brévane, et quand un problème se répète, il le fait remonter à celui qui peut le régler.
