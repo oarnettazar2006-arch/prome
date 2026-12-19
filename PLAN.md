@@ -7,18 +7,17 @@ Les jalons changent seulement avec l'accord des deux.
 
 ## Jalons
 
-- 11h45 · fichiers du projet prêts
-- 12h00 · squelette en ligne sur Vercel
-- 12h45 · modèles locaux : on sait s'ils suffisent
-- 13h15 · premier appel réel transformé en fiche, en ligne
-- 14h30 · parcours complet en ligne : appel, planning, camion
-- 15h30 · wow 1 et wow 2 répétés une fois
-- 16h00 · gel des fonctions, passe sécurité
+- 12h15 · plan commun fusionné
+- 13h15 · appel, propositions et brief fusionnés
+- 14h30 · **première mise en ligne sur Vercel, au plus tard**
+- 15h00 · parcours complet en ligne, première répétition
+- 15h30 · relecture du code et sécurité par un agent neuf
+- 16h00 · gel des fonctions
 - 16h45 · vidéo en ligne, README complet
 - 17h00 · revue de code à deux (fiche 07)
 - 17h15 · soumission BuilderBase
 - 17h30 · limite officielle
-- 17h35 · tour 1 : à la table, app ouverte, Mac allumé
+- 17h35 · tour 1 : à la table, app ouverte, Mac allumé et branché
 - 19h00 · finale
 
 ## Rôles (confirmés à 11h33)
@@ -29,13 +28,12 @@ Les jalons changent seulement avec l'accord des deux.
 ## Reprise
 
 - Si l'un de nous ne livre plus : l'autre reprend sa zone, et on coupe ses tâches les moins rentables.
-- En retard, on coupe dans cet ordre : photo de la plaque, compte rendu à la voix, leçons automatiques (on garde la courbe).
-- On ne coupe jamais : l'appel, le moteur cloud.
-- Si les modèles locaux sont trop lents à 12h45 : le Mac fait seulement la transcription, et on le dit.
+- En retard, on coupe dans cet ordre : photo de la plaque, « tant que tu es là », compte rendu à la voix, leçons tirées des corrections (on garde les règles déjà testées).
+- On ne coupe jamais : l'appel, le secours sans Mac, la mise en ligne.
 
 ## Oscar · moteur
 
-### O00 · Mise en ligne sur Vercel · cédée à A · 12h00
+### O00 · Mise en ligne sur Vercel · cédée à A · 14h30
 Bloquée par : - · Critère : démo 35 · Infos manquantes : adresse en ligne
 - [ ] Amdy : projet Vercel créé par la ligne de commande, première mise en ligne (étapes dans le Tableau)
 - [ ] Oscar : jeton et identifiants du projet rangés dans les secrets GitHub, en privé
@@ -49,12 +47,12 @@ Bloquée par : - · Critère : démo 35 · Infos manquantes : -
 - [ ] Une fonction par route de `docs/API.md`, avec les fausses données si `NEXT_PUBLIC_USE_MOCKS=1` (après A02)
 - [x] Types de l'API (`frontend/lib/api/types.ts`) et lecture typée (`frontend/lib/data/index.ts`), testées par `npm --prefix frontend run test:data`
 
-### O02 · Essai des modèles locaux · à faire · 12h45
-Bloquée par : accord d'Oscar pour les téléchargements · Critère : démo 35 · Infos manquantes : -
-- [ ] Transcription d'un appel de 20 s : moins de 5 s visées
-- [ ] Fiche remplie par un modèle local : moins de 5 s visées
-- [ ] Même essai avec du bruit de salle
-- [ ] Décision écrite dans le Tableau
+### O02 · Essai des modèles locaux · fini
+Mesuré le 19.12 entre 11h46 et 11h53 sur le Mac d'Oscar (M4, 16 Go).
+- [x] Transcription d'un appel de 18 s, avec du bruit : 1,5 s (Whisper large-v3-turbo)
+- [x] Fiche remplie par `ministral-3` 3b : 3 s, machine et marque justes dans 10 appels écrits sur 10. Le 8b était plus lent et moins juste : écarté
+- [x] Cas semblables avec bge-m3 et ChromaDB : 62 % de bonne pièce dans les 3, contre 60 % par le calcul simple
+- [ ] Même essai avec de vraies voix dans l'amphi (Amdy)
 
 ### O03 · Appel, fiche et gravité, moteur cloud · à faire · 13h15
 Bloquée par : O01, devis accepté · Critère : démo 35 · Infos manquantes : clés d'API
@@ -73,22 +71,35 @@ Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
 - [ ] Qui est venu, pour quoi, ce qui a été changé
 - [ ] Une seule demande : l'information qui manque le plus
 
-### O06 · Moteur Mac et tunnel · à faire · 15h15
-Bloquée par : O02, O03 · Critère : démo 35, créativité 25 · Infos manquantes : -
-- [ ] Le site passe par le Mac s'il répond, sinon par le cloud
-- [ ] Secret partagé entre le site et le Mac, seule l'app est exposée
-- [ ] Voyant « Mac » ou « Cloud », toujours vrai
+### O06 · Tunnel, secours Claude et voyant · à faire · 14h15
+Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : clé Anthropic posée par Oscar
+- [ ] Le site passe par le Mac s'il répond, sinon par Claude, sinon par des règles simples
+- [ ] Tunnel à adresse fixe, secret partagé, une seule porte exposée
+- [ ] Voyant toujours vrai : « Mac » ou « Cloud »
+- [ ] Dépense comptée et plafonnée
 - [ ] Essai sans Internet, par un réseau local
 
-### O07 · Boucle d'apprentissage · à faire · 15h45
+### O07 · Boucle d'apprentissage et journal · à faire · 14h45
 Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : -
-- [ ] Courbe sur 24 mois, calculée par l'app
-- [ ] Leçon tirée d'une correction, testée sur l'historique, gardée ou rejetée
-- [ ] Journal des leçons
+- [ ] Une leçon apprend sur l'année 1 et passe l'examen sur l'année 2
+- [ ] Verdicts : gardée, rejetée, pas assez de cas. Les six garde-fous d'Amdy
+- [ ] Règles déjà testées, recalculées par l'app, y compris les rejetées
+- [ ] Courbe sur 24 mois
 
-### O08 · Passe sécurité · à faire · 16h15
-Bloquée par : O03, O06 · Critère : code 10 · Infos manquantes : -
+### O08 · Relecture et sécurité · à faire · 16h00
+Bloquée par : O03, O06, O07 · Critère : code 10 · Infos manquantes : -
+- [ ] Un agent neuf relit l'appel et la boucle et cherche les erreurs
 - [ ] Fiche 10 du skill `kaoly`
+
+### O09 · Décision de la présidente · à faire · 13h30
+Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
+- [ ] Liste de pièces choisie sur l'année 1, effet mesuré sur l'année 2
+- [ ] Trois chiffres honnêtes : idéal, avec les ruptures réelles, prudent
+- [ ] Recalculée par l'app, aucun résultat écrit en dur
+
+### O10 · « Tant que tu es là » · à faire · 14h00
+Bloquée par : O05 · Critère : créativité 25 · Infos manquantes : -
+- [ ] La machine la plus fragile du même client, citée dans le brief
 
 ## Amdy · interface et récit
 
