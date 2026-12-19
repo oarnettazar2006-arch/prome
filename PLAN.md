@@ -212,6 +212,11 @@ Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue 
 - [ ] Contrat d'une page avec un prix et sa justification
 - [ ] Cases « à mesurer » de `PROJET.md`
 
+### X05 · Phrases et chiffres corrigés · fini · 15h00
+Bloquée par : - · Critère : valeur 30 · Infos manquantes : -
+- [x] Les phrases signalées par Oscar à 14h32 et 14h37 : machine jamais vue, pompe de vidange, type de pièce
+- [x] Après un clic, l'écran ne dit plus qu'une décision est enregistrée
+
 ### X02 · README et schéma des agents IA · à faire · 16h15
 Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -
 - [ ] Fiche 09 du skill `kaoly`

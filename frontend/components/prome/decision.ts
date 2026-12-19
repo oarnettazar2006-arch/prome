@@ -82,15 +82,15 @@ export const LIBELLE_SOURCE: Record<SourceId, string> = {
 export function retientParDefaut(statut: StatutDecision, raison?: string): string {
   switch (statut) {
     case "acceptee":
-      return "Décision notée. PROME vérifiera l'effet à la date du suivi.";
+      return "Décision prise sur cet écran. L'effet se vérifie à la date du suivi.";
     case "modifiee":
       return raison
-        ? `Changement noté : « ${raison} ». PROME le testera sur l'historique.`
-        : "Changement noté. PROME le testera sur l'historique.";
+        ? `Changement demandé : « ${raison} ». Il reste sur cet écran, rien n'est encore parti.`
+        : "Changement demandé. Il reste sur cet écran, rien n'est encore parti.";
     case "refusee":
       return raison
-        ? `Raison notée : « ${raison} ». PROME la testera sur l'historique avant d'en faire une règle.`
-        : "Refus noté.";
+        ? `Refusé : « ${raison} ». La raison reste sur cet écran, rien n'est encore parti.`
+        : "Refusé.";
     default:
       return "";
   }

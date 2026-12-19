@@ -10,7 +10,7 @@ Built at the Kaoly Hackathon, Paris, 19 December 2026.
 
 ## The problem
 
-Brévane repairs commercial fridges and kitchen equipment in Paris and Lyon. Its memory lives in people's heads: two visits out of three are on a machine that was already repaired, and 97% of the time by a different technician.
+Brévane repairs commercial fridges and kitchen equipment in Paris and Lyon. Its memory lives in people's heads: over the last twelve months in Paris, two visits out of three were on a machine that had already been repaired, and more than 9 times out of 10 the technician had never seen it.
 
 One crêperie's ice machine took 13 trips by 11 different technicians, and the same kind of pump was replaced three times in under six months (`data/interventions/interventions_idf.csv`, machine `EQ-242112`).
 
