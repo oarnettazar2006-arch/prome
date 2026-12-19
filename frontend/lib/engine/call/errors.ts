@@ -3,7 +3,7 @@ const ERRORS = {
   requete_invalide: [400, "Envoyez un enregistrement ou un texte."],
   texte_vide: [400, "Aucun mot reçu. Parlez, puis raccrochez."],
   texte_trop_long: [413, "Le texte dépasse 2 000 caractères."],
-  audio_trop_long: [413, "L'appel dépasse 2 minutes ou 4 Mo."],
+  audio_trop_long: [413, "L'enregistrement est trop long. Envoyez le texte du micro du navigateur."],
   audio_illisible: [415, "Cet enregistrement n'est pas lisible."],
   voix_absente: [422, "Aucune voix audible. Rapprochez-vous du micro."],
   trop_de_demandes: [429, "Trop d'appels à la fois. Réessayez dans une minute."],

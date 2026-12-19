@@ -1,6 +1,6 @@
 // Fills the form of a call with Claude, when the Mac does not answer.
 // Same instructions, same closed lists and same checks as the local model (mac/engine.py, `form`).
-import { askClaude } from "../claude.ts";
+import { askClaude, type Tried } from "../claude.ts";
 import { allMachines } from "../parts.ts";
 import { checkForm } from "./mac.ts";
 import type { Heard } from "./rules.ts";
@@ -19,11 +19,11 @@ function closedLists() {
   return (lists ??= { types: values("type"), brands: values("marque") });
 }
 
-/** `null`: Claude gave no form, the rules take over. */
-export async function readByClaude(text: string): Promise<Heard | null> {
+/** No answer: the rules take over. */
+export async function readByClaude(text: string): Promise<Tried<Heard>> {
   const { types, brands } = closedLists();
   const words = { type: ["string", "null"] };
-  const raw = await askClaude({
+  const { sent, answer: raw } = await askClaude({
     rules: RULES,
     said: text,
     schema: {
@@ -38,13 +38,14 @@ export async function readByClaude(text: string): Promise<Heard | null> {
       additionalProperties: false,
     },
   });
-  if (!raw) return null;
+  if (!raw) return { sent, answer: null };
   // The schema asks, this verifies: nothing outside the lists gets through.
   const listed = (list: string[], value: unknown) => list.find((item) => item === value);
-  return checkForm(text, {
+  const answer = checkForm(text, {
     client: raw.client,
     type: listed(types, raw.machine_type),
     marque: listed(brands, raw.machine_marque),
     symptome: raw.symptome,
   });
+  return { sent, answer };
 }

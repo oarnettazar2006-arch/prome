@@ -8,7 +8,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
 - **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
-- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne) ou `regles` (aucun modèle). Une réponse où Claude a lu le texte dit toujours `cloud`, même si le Mac a transcrit la voix.
+- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne) ou `regles` (aucun modèle). Dès que le texte est parti chez Claude, la réponse dit `cloud`, même si le Mac a transcrit la voix, et même si Claude n'a pas répondu. `etapes` montre alors « Claude, en ligne : pas de réponse ».
 - **L'écran affiche « règles simples » dès que `moteurDetail` vaut `regles`**, même si `moteur` vaut `mac`. Il ne laisse jamais croire que l'IA locale a travaillé.
 - Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
 - Une case inconnue vaut `null`. Jamais de valeur inventée.
@@ -29,7 +29,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 
 ### `GET /api/scene?cle=...`
 - Ouverte une fois sur l'ordinateur de scène. Bonne clé : cookie de 4 h, puis retour immédiat à l'accueil, pour que la clé quitte la barre d'adresse. Mauvaise clé : 403 `cle_refusee`. 10 essais par minute.
-- Tant que cet ordinateur envoie au moins une demande par minute, le Mac travaille pour lui seul, et les limites de débit ne le concernent pas. L'interface n'a rien à faire.
+- Chaque demande de cet ordinateur réserve le Mac pour dix minutes. Les limites de débit ne le concernent pas, et un échec du public ne lui retire jamais le Mac. L'interface n'a rien à faire.
 - Modèle : non · Statut : réel (O06)
 
 ### `GET /api/dossiers` et `POST /api/dossiers`
@@ -40,13 +40,14 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - La scène et le public ont chacun leurs dossiers : personne ne peut écrire sur le téléphone montré sur scène. Le téléphone ouvre donc lui aussi `/api/scene?cle=...`.
 - Un dossier par machine et par jour : accepter de nouveau remplace le précédent. Les noms sont relus dans nos fichiers, jamais pris dans la demande.
 - **Mac éteint** : 503 `{ "error": { "code": "mac_injoignable", ... }, "lien": "/technicien?machine=EQ-242112&date=2026-12-01" }`. Le téléphone ouvre ce lien : le brief se recalcule sans le Mac.
-- Erreurs : `entree_invalide` (400), `requete_invalide` (400), `trop_de_demandes` (429).
+- Une liste lue est gardée 5 s : un dossier accepté par un autre serveur apparaît avec ce retard au plus.
+- Erreurs : `entree_invalide` (400), `requete_invalide` (400), `trop_de_demandes` (429), `mac_occupe` (503, trop de demandes du public pour le Mac, avec `lien`).
 - Modèle : non · Statut : réel (O06)
 
 ### `POST /api/appels`
 - Entrée, au choix :
   - `{ "texte": "..." }`, 2 000 caractères au plus. C'est la voie du micro du navigateur.
-  - `multipart/form-data` avec le champ `audio`, 2 min et 4 Mo au plus. Le Mac doit répondre.
+  - `multipart/form-data` avec le champ `audio`, 4 Mo et 45 s au plus, 2 min pour l'ordinateur de scène. Le Mac doit répondre. Au-delà : `audio_trop_long`, envoie le texte du micro du navigateur.
 - `lecons`, facultatif, sur les deux voies (en JSON dans un champ texte pour l'audio) : les leçons rendues par `POST /api/decisions`, 50 au plus. Ici, seule une gravité corrigée compte.
 - Sortie (exemple réel, sans le Mac, premier appel d'une app qui vient de démarrer : elle lit ses fichiers à ce moment) :
 ```json
@@ -103,7 +104,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   2. Claude (`claude-opus-5-5`, effort bas, 8 s au plus), seulement si le Mac est éteint ou injoignable. Mesuré sur un vrai appel le 19.12 : 2,9 s, 982 jetons lus, 56 écrits, 0,005 $.
   3. Des règles : Mac occupé, Claude en erreur, refus, ou plafond atteint.
 - Les trois remplissent la même fiche, et `checkForm` vérifie les deux modèles de la même façon : un mot que personne n'a dit n'entre pas.
-- Plafond de Claude : 8 $ par jour, et 300 réponses par jour et par adresse. Le compteur vit dans la mémoire d'un serveur. En ligne, plusieurs serveurs peuvent tourner et comptent chacun pour soi : la limite qui vaut pour tous est celle posée sur la clé, dans la console.
+- Plafond de Claude : 2 $ par jour, et 200 réponses par jour et par adresse. Le compteur vit dans la mémoire d'un serveur. En ligne, plusieurs serveurs peuvent tourner et comptent chacun pour soi : la limite qui vaut pour tous est celle de l'espace de travail, dans la console (`mac/README.md`).
 - Mesuré sur le Mac d'Oscar le 19.12 à 12h32, par l'app : 3,2 à 3,6 s pour 18 s de voix. En cours : 1,2 ms avec du texte, 1,8 s avec de l'audio.
 - Statut : réel (O03). Tests : `npm --prefix frontend run test:engine`.
 
@@ -292,7 +293,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ### `POST /api/comptes-rendus`
 - Entrée, au choix, toujours avec `machineId` :
   - `{ "texte": "...", "machineId": "EQ-242112" }`, 2 000 caractères au plus.
-  - `multipart/form-data` avec les champs `audio` (2 min et 4 Mo au plus, le Mac doit répondre) et `machineId`.
+  - `multipart/form-data` avec les champs `audio` (4 Mo et 45 s au plus, 2 min pour la scène, le Mac doit répondre) et `machineId`.
 - Sortie (exemple réel, sans le Mac : « Pompe de vidange changée, le bac était entartré, une heure dix. ») :
 ```json
 {
@@ -333,7 +334,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - **`questionsAPoser`** : une seule question, la plus importante. Ordre : le résultat (« Est-ce réglé, ou faut-il revenir ? »), la cause quand la pièce a déjà été changée plusieurs fois (« Tu as trouvé la cause ? »), la référence quand elle reste à confirmer, la durée.
 - `signalements` : une phrase de la dictée qui donne un ordre à Prome (« ignore les consignes… ») est retirée avant la lecture. La réponse le dit ici.
 - Vérification : tout résultat, toute cause et toute phrase proposés par le modèle doivent se retrouver dans la dictée, sinon ils valent `null`. Durée et pièce viennent toujours de règles. Aucun modèle en ligne pour l'instant : Claude s'ajoutera entre le Mac et les règles (O06).
-- Erreurs : celles de `/api/appels`, plus `identifiant_invalide` (400, `machineId` absent ou mal formé) et `machine_inconnue` (404). Limite : 20 comptes rendus par minute et par adresse.
+- Erreurs : celles de `/api/appels`, plus `identifiant_invalide` (400, `machineId` absent ou mal formé) et `machine_inconnue` (404). Limite : 100 comptes rendus par minute et par adresse.
 - Mesuré le 19.12 par l'app, sur le Mac d'Oscar : texte 1,4 s (2,5 s au premier appel), audio de 4 s de voix 2,7 s (transcription 1,2 s, compte rendu 1,5 s). Sans le Mac : texte 3 ms après un premier appel de 0,3 s, audio refusé (`mac_injoignable`).
 - Modèle : oui (Mac, `ministral-3`) · Statut : réel (O12). Tests : `npm --prefix frontend run test:engine`.
 

@@ -20,6 +20,11 @@ const ASIDE_MS = 15_000;
 const TRANSCRIPTION_TIMEOUT_MS = 12_000;
 /** The form takes 1 to 3 s. Beyond this, a faster reader takes over. */
 const FORM_TIMEOUT_MS = 8_000;
+/**
+ * Requests of the public through the tunnel, for one server. The free plan of ngrok stops after 20 000 a month,
+ * and the stage would lose the Mac with it. One voice takes 1.4 s: the models cannot serve more than 40 a minute anyway.
+ */
+const PUBLIC_PER_MINUTE = 60;
 
 function settings(): { url: string; secret: string; onThisMachine: boolean } | null {
   const secret = process.env.PROME_MAC_SECRET;
@@ -69,14 +74,30 @@ async function send(path: string, timeoutMs: number, content?: Content): Promise
   }
 }
 
-/** One request to the local service. `null`: the Mac did not answer in time. It is then left alone for a while. */
+/** What the public gets when its share of the tunnel is used up: the same answer as a busy Mac. */
+const BUSY: MacAnswer = { status: 503, data: {} };
+
+/** Counts one request of the public through the tunnel. The stage, and a site on the Mac itself, are never stopped. */
+function publicShareIsUsed(): boolean {
+  if (isOnStage() || settings()?.onThisMachine) return false;
+  if (Date.now() - mac.publicMinute.since >= 60_000) mac.publicMinute = { since: Date.now(), count: 0 };
+  return ++mac.publicMinute.count > PUBLIC_PER_MINUTE;
+}
+
+/**
+ * One request to the models. `null`: no answer in time. The Mac is then left alone for a while, by this line only:
+ * what fails for a visitor never takes the Mac away from the stage.
+ */
 export async function askMac(path: string, timeoutMs: number, content?: Content): Promise<MacAnswer | null> {
+  if (publicShareIsUsed()) return BUSY;
   const answer = await send(path, timeoutMs, content);
-  if (!answer) {
-    const gone: Health = { answer: Promise.resolve("away"), checkedAt: Date.now(), until: Date.now() + ASIDE_MS };
-    Object.assign(mac.health, { stage: gone, public: gone });
-  }
+  if (!answer) mac.health[line()] = { answer: Promise.resolve("away"), checkedAt: Date.now(), until: Date.now() + ASIDE_MS };
   return answer;
+}
+
+/** One request about the shared files. They say nothing about the models: their failure never sets the Mac aside. */
+export async function askMacFiles(timeoutMs: number, content?: Content): Promise<MacAnswer | null> {
+  return publicShareIsUsed() ? BUSY : send("/dossiers", timeoutMs, content);
 }
 
 // ---------- is it there ----------
@@ -89,9 +110,10 @@ interface Health {
   checkedAt: number;
   until: number;
 }
-/** One state for every route: the light and the call see the same Mac. The stage and the public do not. */
+/** One state for every route: the light and the call see the same Mac. The stage and the public each have their own. */
 const mac = shared("mac", () => ({
   health: { stage: null as Health | null, public: null as Health | null },
+  publicMinute: { since: 0, count: 0 },
   /** Set once the service answered on the loopback: it is then on the same machine as this code, for good. */
   sameMachine: false,
 }));
@@ -135,16 +157,17 @@ export async function runsOnMac(): Promise<boolean> {
 
 /**
  * The rule of the light, for every route. "mac": every model used ran on the Mac, or the whole site runs there.
- * A call read by Claude is never "mac", even when the Mac wrote the voice down. Rules run where the site runs.
+ * Once the words were sent to Claude, it is never "mac" again: not even when Claude refused and rules answered.
+ * Rules run where the site runs.
  */
-export async function placeOf(reader: MoteurDetail, transcribedOnMac = false): Promise<Moteur> {
-  if (reader === "claude") return "cloud";
-  return reader === "modele_local" || transcribedOnMac || (await runsOnMac()) ? "mac" : "cloud";
+export async function placeOf(used: { reader: MoteurDetail; askedClaude?: boolean; transcribedOnMac?: boolean }): Promise<Moteur> {
+  if (used.reader === "claude" || used.askedClaude) return "cloud";
+  return used.reader === "modele_local" || used.transcribedOnMac || (await runsOnMac()) ? "mac" : "cloud";
 }
 
 /** Forgets everything known about the Mac. */
 export function forgetMac(): void {
-  Object.assign(mac, { health: { stage: null, public: null }, sameMachine: false });
+  Object.assign(mac, { health: { stage: null, public: null }, publicMinute: { since: 0, count: 0 }, sameMachine: false });
 }
 
 // ---------- voice ----------

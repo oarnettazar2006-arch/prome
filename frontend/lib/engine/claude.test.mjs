@@ -9,6 +9,7 @@ import { forgetMac } from "./call/mac.ts";
 import { DAILY_CAP_USD, forgetClaude, spentToday } from "./claude.ts";
 import { engineNow } from "./readers.ts";
 import { reportFromText } from "./report/index.ts";
+import { checkReport } from "./report/mac.ts";
 
 const CALL = "Bonjour, c'est la Boulangerie du Quartier, ma machine à glaçons Glacéo ne fait plus de glace.";
 const FORM = { client: "Boulangerie du Quartier", machine_type: "Machine à glaçons", machine_marque: "Glacéo", symptome: "ne fait plus de glace" };
@@ -122,6 +123,41 @@ test("the Mac writes the voice down then stops: Claude fills the form, so the an
   const r = await withCaller(visitor, () => answerAudio(new Uint8Array([1, 2])));
   assert.deepEqual([r.moteur, r.moteurDetail], ["cloud", "claude"]);
   assert.equal(r.etapes[0].source, "Transcription");
+});
+
+test("once the words were sent to Claude, the answer never says « mac », and a step shows it", async () => {
+  const stopsAfterTheVoice = (url) => {
+    if (url === "/sante") return [200, { ok: true }];
+    return url === "/transcription" ? [200, { transcription: CALL, secondes: 6 }] : [500, {}];
+  };
+  const speak = (who = visitor) => withCaller(who, () => answerAudio(new Uint8Array([1, 2])));
+  for (const answer of [() => message("", { stop: "refusal" }), () => [529, { type: "error", error: { type: "overloaded_error", message: "no" } }]]) {
+    forgetClaude();
+    forgetMac();
+    await playClaude(answer);
+    await playMac(stopsAfterTheVoice);
+    const r = await speak();
+    assert.deepEqual([r.moteur, r.moteurDetail], ["cloud", "regles"]);
+    assert.deepEqual(
+      r.etapes.slice(0, 3).map((e) => e.detail),
+      ["6 s de voix, sur le Mac", "Claude, en ligne : pas de réponse", "Règles, sans modèle"],
+    );
+  }
+  // Nothing was sent: the only model used was on the Mac.
+  forgetMac();
+  asked = [];
+  const r = await speak({ onStage: false, mayPay: () => false });
+  assert.deepEqual([r.moteur, r.moteurDetail, asked.length], ["mac", "regles", 0]);
+  assert.ok(!r.etapes.some((e) => e.detail.includes("Claude")));
+});
+
+test("a report never says the opposite of the dictation", () => {
+  const said = "Pompe de vidange changée, pas de fuite, le bac était entartré.";
+  const check = (texte, cause = null) => checkReport(said, { resultat: "resolu", cause, texte });
+  assert.equal(check("Pompe de vidange pas changée.").texte, null);
+  assert.equal(check("Pompe de vidange non changée.").texte, null);
+  assert.equal(check("Pompe de vidange changée.", "le bac était pas entartré").cause, null);
+  assert.equal(check("Pompe de vidange changée, pas de fuite.").texte, "Pompe de vidange changée, pas de fuite.");
 });
 
 test("while the caller talks, Claude is never called", async () => {

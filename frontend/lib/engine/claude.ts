@@ -11,10 +11,11 @@ const MAX_TOKENS = 1_500;
 /** Dollars per token for this model, read on 19.12.2026. */
 const PRICE = { input: 4 / 1e6, output: 20 / 1e6 };
 /**
- * Spending stops here each day. Counted in the memory of one server: online, several servers may run at once,
- * and each one counts alone. The limit that holds for all of them is the one set on the key, in the console.
+ * Spending stops here each day: about 400 answers. Counted in the memory of one server: online, several servers may
+ * run at once, and each one counts alone. The limit that holds for all of them is set in the console, on the
+ * workspace of the key (mac/README.md).
  */
-export const DAILY_CAP_USD = 8;
+export const DAILY_CAP_USD = 2;
 /** After a failure, nobody waits for Claude again for a while. */
 const ASIDE_MS = 60_000;
 
@@ -41,13 +42,24 @@ export interface Question {
   schema: Record<string, unknown>;
 }
 
-/** One question, one JSON object. `null`: no key, no money left, a refusal, an error, or more than 8 s. */
-export async function askClaude({ rules, said, schema }: Question): Promise<Record<string, unknown> | null> {
-  if (!isClaudeReady()) return null;
+/** What came out of a question. */
+export interface Tried<T> {
+  /** The words left for Claude. False: no key, no money left, or too many calls from this address. */
+  sent: boolean;
+  /** `null`: not sent, a refusal, an error, or more than 8 s. */
+  answer: T | null;
+}
+
+const NOT_SENT = { sent: false, answer: null };
+const NO_ANSWER = { sent: true, answer: null };
+
+/** One question, one JSON object. */
+export async function askClaude({ rules, said, schema }: Question): Promise<Tried<Record<string, unknown>>> {
+  if (!isClaudeReady()) return NOT_SENT;
   // The highest price this call can have (two characters per token at worst) is booked before it starts,
   // so calls made at the same moment cannot pass the cap together.
   const highest = ((rules.length + said.length + JSON.stringify(schema).length) / 2) * PRICE.input + MAX_TOKENS * PRICE.output;
-  if (spentToday() + highest > DAILY_CAP_USD || !mayPay()) return null;
+  if (spentToday() + highest > DAILY_CAP_USD || !mayPay()) return NOT_SENT;
   state.spentUsd += highest;
   try {
     const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0 });
@@ -68,11 +80,11 @@ export async function askClaude({ rules, said, schema }: Question): Promise<Reco
     if (message.stop_reason !== "end_turn") {
       // « refusal », or an answer cut at the limit: there is no form to read.
       console.error(`Claude gave no form: ${message.stop_reason}`);
-      return null;
+      return NO_ANSWER;
     }
     const text = message.content.find((block) => block.type === "text")?.text ?? "";
     const answer: unknown = JSON.parse(text);
-    return typeof answer === "object" && answer !== null ? (answer as Record<string, unknown>) : null;
+    return { sent: true, answer: typeof answer === "object" && answer !== null ? (answer as Record<string, unknown>) : null };
   } catch (error) {
     // An error with a status was never billed. A call cut by our clock may be: it stays booked.
     const status = error instanceof Anthropic.APIError ? error.status : undefined;
@@ -80,7 +92,7 @@ export async function askClaude({ rules, said, schema }: Question): Promise<Reco
     state.asideUntil = Date.now() + ASIDE_MS;
     // The kind of error only: never the words of a call, never the key.
     console.error(`Claude did not answer: ${error instanceof Error ? error.constructor.name : "unknown"} ${status ?? ""}`);
-    return null;
+    return NO_ANSWER;
   }
 }
 

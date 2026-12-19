@@ -2,10 +2,13 @@
 // The Mac keeps them (mac/dossiers.py), as ids only. Names and places are read again from the dataset here.
 import type { Dossier, DossiersResponse } from "../api/types.ts";
 import { getClient, getMachine, getPart, getTechnicians } from "../data/index.ts";
-import { askMac } from "./call/mac.ts";
+import { shared } from "../shared.ts";
+import { askMacFiles, type MacAnswer } from "./call/mac.ts";
+import { isOnStage } from "./caller.ts";
 import { RequestError } from "./errors.ts";
 
 const TIMEOUT_MS = 3_000;
+const LIST_MEMORY_MS = 5_000;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SLOT = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
 
@@ -13,12 +16,12 @@ const SLOT = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
 export const linkOf = (machineId: string, date: string): string =>
   `/technicien?machine=${encodeURIComponent(machineId)}&date=${encodeURIComponent(date)}`;
 
-/** The Mac is off: the route says it, and gives the link when it can. */
+/** The Mac is off, or gets too many requests: the route says which, and gives the link when it can. */
 export class NoSharedFiles extends Error {
   readonly lien: string | null;
 
-  constructor(lien: string | null) {
-    super("mac_injoignable");
+  constructor(lien: string | null, busy = false) {
+    super(busy ? "mac_occupe" : "mac_injoignable");
     this.lien = lien;
   }
 }
@@ -77,26 +80,45 @@ function describe(raw: Record<string, unknown>): Dossier | null {
   };
 }
 
+/** The last list of each side. However many phones ask, the tunnel carries one request every 5 s. */
+const last = shared("files", () => ({
+  stage: null as { until: number; answer: Promise<MacAnswer | null> } | null,
+  public: null as { until: number; answer: Promise<MacAnswer | null> } | null,
+}));
+const side = (): "stage" | "public" => (isOnStage() ? "stage" : "public");
+
+function listOfTheMac(): Promise<MacAnswer | null> {
+  const known = last[side()];
+  if (known && Date.now() < known.until) return known.answer;
+  const answer = askMacFiles(TIMEOUT_MS);
+  last[side()] = { until: Date.now() + LIST_MEMORY_MS, answer };
+  return answer;
+}
+
+/** Forgets the lists kept in memory. For tests. */
+export const forgetFiles = (): void => void Object.assign(last, { stage: null, public: null });
+
 export async function keepDossier(body: unknown): Promise<DossiersResponse> {
   const job = check(body);
-  const answer = await askMac("/dossiers", TIMEOUT_MS, { json: job });
+  const answer = await askMacFiles(TIMEOUT_MS, { json: job });
   const dossier = answer?.status === 201 ? describe(answer.data) : null;
-  if (!dossier) throw new NoSharedFiles(linkOf(job.machineId, job.date));
+  if (!dossier) throw new NoSharedFiles(linkOf(job.machineId, job.date), answer?.status === 503);
+  last[side()] = null; // the next phone sees it at once
   return { moteur: "mac", dossiers: [dossier] };
 }
 
-/** Filters: `machine`, `technicien`, `date`. Newest first. */
+/** Filters: `machine`, `technicien`, `date`. Newest first, 50 at most. */
 export async function findDossiers(search: URLSearchParams): Promise<DossiersResponse> {
   const [machine, matricule, date] = ["machine", "technicien", "date"].map((name) => search.get(name));
   if (machine !== null) known(getMachine(machine), "Cette machine n'est pas dans le parc.");
   if (matricule !== null) known(technician(matricule), "Ce technicien n'est pas dans l'équipe.");
   if (date !== null && !isDay(date)) throw invalid("La date doit être au format AAAA-MM-JJ.");
-  const wanted = new URLSearchParams();
-  if (machine !== null) wanted.set("machine", machine);
-  if (matricule !== null) wanted.set("technicien", matricule);
-  if (date !== null) wanted.set("date", date);
-  const answer = await askMac(`/dossiers?${wanted}`, TIMEOUT_MS);
+  const answer = await listOfTheMac();
   if (answer?.status !== 200 || !Array.isArray(answer.data.dossiers))
-    throw new NoSharedFiles(machine !== null && date !== null ? linkOf(machine, date) : null);
-  return { moteur: "mac", dossiers: answer.data.dossiers.flatMap((raw) => describe(raw) ?? []) };
+    throw new NoSharedFiles(machine !== null && date !== null ? linkOf(machine, date) : null, answer?.status === 503);
+  const wanted = (d: Dossier) =>
+    (machine === null || d.machine.id === machine) &&
+    (matricule === null || d.technicien?.matricule === matricule) &&
+    (date === null || d.date === date);
+  return { moteur: "mac", dossiers: answer.data.dossiers.flatMap((raw) => describe(raw) ?? []).filter(wanted).slice(0, 50) };
 }

@@ -157,18 +157,17 @@ function steadySymptom(shown: string | null, now: string | null, text: string): 
 // ---------- engines ----------
 
 /** A finished call goes to a model first. While the caller talks: the rules only, in a few milliseconds. */
-async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; reader: MoteurDetail }> {
-  if (!live) {
-    const { answer, reader } = await askModels(text, { mac: readByMac, claude: readByClaude }, "Fiche", etapes);
-    if (answer) return { heard: answer, reader };
-  }
+async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; reader: MoteurDetail; askedClaude: boolean }> {
+  const models = { mac: readByMac, claude: readByClaude };
+  const asked = live ? null : await askModels(text, models, "Fiche", etapes);
+  if (asked?.answer) return { heard: asked.answer, reader: asked.reader, askedClaude: asked.askedClaude };
   const heard = measured(etapes, "Fiche", () => readByRules(text), () => ({ detail: "Règles, sans modèle" }));
-  return { heard, reader: "regles" };
+  return { heard, reader: "regles", askedClaude: asked?.askedClaude ?? false };
 }
 
 async function answer(text: string, options: CallOptions, transcribedOnMac: boolean, etapes: Etape[]): Promise<AppelsResponse> {
-  const { heard, reader } = await read(text, options.live ?? false, etapes);
-  const moteur = await placeOf(reader, transcribedOnMac);
+  const { heard, reader, askedClaude } = await read(text, options.live ?? false, etapes);
+  const moteur = await placeOf({ reader, askedClaude, transcribedOnMac });
   return buildAnswer({ moteur, moteurDetail: reader, text, heard }, options, etapes);
 }
 

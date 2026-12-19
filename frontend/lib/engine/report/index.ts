@@ -114,7 +114,8 @@ export function buildReport({ text, machine, model }: Pick<ReportInput, "text" |
 
 async function reportOf(text: string, machine: Machine, transcribedOnMac: boolean, etapes: Etape[]): Promise<ComptesRendusResponse> {
   const dictated = withoutOrders(text).clean || text;
-  const { answer: model, reader } = await askModels(dictated, { mac: readByMac, claude: readByClaude }, "Compte rendu", etapes);
+  const models = { mac: readByMac, claude: readByClaude };
+  const { answer: model, reader, askedClaude } = await askModels(dictated, models, "Compte rendu", etapes);
   const rulesStart = performance.now();
   const { compteRendu, signalements } = buildReport({ text, machine, model });
   etapes.push({
@@ -123,7 +124,7 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
     lignes: null,
     dureeMs: round(performance.now() - rulesStart),
   });
-  const moteur = await placeOf(reader, transcribedOnMac);
+  const moteur = await placeOf({ reader, askedClaude, transcribedOnMac });
   return { moteur, moteurDetail: reader, statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
 }
 

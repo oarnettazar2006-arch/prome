@@ -1,6 +1,6 @@
 // Reads a dictated report with Claude, when the Mac does not answer.
 // Same instructions, same closed list and same checks as the local model (mac/report.py).
-import { askClaude } from "../claude.ts";
+import { askClaude, type Tried } from "../claude.ts";
 import { RESULTS, checkReport, type ModelReport } from "./mac.ts";
 
 const RULES = `Tu remplis un compte rendu de dépannage à partir de ce que dit un technicien de Brévane, une entreprise de dépannage de froid et de cuisine professionnels.
@@ -21,8 +21,8 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-/** `null`: Claude gave nothing, the rules take over. */
-export async function readByClaude(text: string): Promise<ModelReport | null> {
-  const raw = await askClaude({ rules: RULES, said: text, schema: SCHEMA });
-  return raw && checkReport(text, raw);
+/** No answer: the rules take over. */
+export async function readByClaude(text: string): Promise<Tried<ModelReport>> {
+  const { sent, answer } = await askClaude({ rules: RULES, said: text, schema: SCHEMA });
+  return { sent, answer: answer && checkReport(text, answer) };
 }

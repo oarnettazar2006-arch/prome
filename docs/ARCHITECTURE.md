@@ -59,7 +59,7 @@ Les décisions importantes viennent donc de calculs qu'on peut expliquer.
 | L'app Next.js décide, un petit service Python sur le Mac fait tourner les modèles (`mac/`) | Whisper et ChromaDB vivent en Python. Le service ne connaît ni les clients ni les règles | Deux copies de l'app à garder identiques |
 | Modèles locaux, aucune API payante pour l'appel | 0 € par appel, 3 s pour 18 s de voix | Transcription et fiche en ligne, payées à chaque appel |
 | Un ordre unique pour lire un texte : Mac, Claude, règles (`readers.ts`) | Le jury peut tester même si le Mac est éteint, et chaque réponse dit qui a lu | Un tunnel seul : l'app tombe avec le Mac |
-| Claude seulement si le Mac ne répond pas | 0,005 $ par appel de secours, 0 € sinon. Plafond de 8 $ par jour | Claude dès que le Mac est lent : deux factures pour un appel |
+| Claude seulement si le Mac ne répond pas | 0,005 $ par appel de secours, 0 € sinon. Plafond de 2 $ par jour et par serveur, et une limite dans la console | Claude dès que le Mac est lent : deux factures pour un appel |
 | Le Mac réservé à la scène, par une clé et un cookie | Un curieux sur le lien public ne ralentit pas la démo. Six appels lancés en même temps : 3,6 à 3,8 s pour la scène, contre 2,9 à 3,1 s au calme | Un second service, avec ses propres modèles : la mémoire du Mac n'y suffit pas |
 | Les dossiers acceptés dans un fichier sur le Mac | Le téléphone les voit tout de suite. Sans le Mac, un lien suffit | Une base en ligne |
 | ChromaDB et bge-m3 sur le Mac | Retrouver des pannes passées dites avec d'autres mots. Pour choisir la pièce, aucun gain net mesuré une fois la leçon de la boucle apprise : on ne s'en sert pas pour cela | Une base de vecteurs en ligne, à payer et à surveiller |

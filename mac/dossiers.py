@@ -6,6 +6,7 @@ The stage and the public never see each other's files: nobody can write on the p
 """
 
 import json
+import logging
 import os
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -15,7 +16,10 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 FILE = Path(os.environ.get("PROME_DOSSIERS") or Path(__file__).resolve().parent / "dossiers.json")
+# For the stage, and as many for the public: one never pushes the other out.
 MAX_KEPT = 200
+
+log = logging.getLogger("prome")
 
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9-]{1,40}$")]
 
@@ -33,8 +37,19 @@ class JobFile(BaseModel):
 
 
 def read_all() -> list[dict]:
-    """Newest first."""
-    return json.loads(FILE.read_text(encoding="utf8")) if FILE.exists() else []
+    """Newest first. A damaged file is put aside, and the list starts again: it never blocks the phone."""
+    if not FILE.exists():
+        return []
+    try:
+        files = json.loads(FILE.read_text(encoding="utf8"))
+        if isinstance(files, list) and all(isinstance(f, dict) and {"machineId", "date", "scene"} <= f.keys() for f in files):
+            return files
+    except ValueError:
+        pass
+    aside = FILE.with_name(f"{FILE.stem}-abime-{datetime.now():%H%M%S}.json")
+    FILE.replace(aside)
+    log.error("Damaged job files, put aside in %s", aside.name)
+    return []
 
 
 def write_all(files: list[dict]) -> None:
@@ -53,21 +68,14 @@ async def keep(request: Request, job: JobFile):
     """One file per machine and day. Accepting again replaces it: the phone always shows the last decision."""
     now = datetime.now(UTC).isoformat(timespec="seconds")
     kept = {**job.model_dump(mode="json"), "accepteLe": now, "scene": request.state.on_stage}
-    same = ("machineId", "date", "scene")
-    others = [f for f in read_all() if any(f[k] != kept[k] for k in same)]
-    write_all([kept, *others][:MAX_KEPT])
+    files = read_all()
+    mine = [f for f in files if f["scene"] == kept["scene"] and (f["machineId"], f["date"]) != (kept["machineId"], kept["date"])]
+    theirs = [f for f in files if f["scene"] != kept["scene"]]
+    write_all([kept, *mine][:MAX_KEPT] + theirs)
     return kept
 
 
 @router.get("/dossiers")
-async def find(request: Request, machine: str | None = None, technicien: str | None = None, date: date | None = None):
-    return {
-        "dossiers": [
-            f
-            for f in read_all()
-            if f["scene"] == request.state.on_stage
-            and machine in (None, f["machineId"])
-            and technicien in (None, f["technicien"])
-            and (date is None or date.isoformat() == f["date"])
-        ][:50]
-    }
+async def find(request: Request):
+    """Every file of this caller's side. The site keeps the answer a few seconds and filters it for each phone."""
+    return {"dossiers": [f for f in read_all() if f["scene"] == request.state.on_stage]}

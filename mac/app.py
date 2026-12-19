@@ -10,6 +10,7 @@ import logging
 import os
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -23,7 +24,18 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from dossiers import router as job_files
-from engine import MAX_TEXT, AudioTooLong, Engine, NoVoice, UnreadableAudio, ollama_answers
+from engine import (
+    EMBED_MODEL,
+    FORM_MODEL,
+    MAX_SECONDS,
+    MAX_TEXT,
+    AudioTooLong,
+    Engine,
+    NoVoice,
+    UnreadableAudio,
+    models_in_memory,
+    wake_models,
+)
 from report import read_report
 
 Engine.report = read_report  # dictated reports: see report.py
@@ -38,8 +50,10 @@ MAX_JSON_BYTES = 32 * 1024
 STAGE_HEADER = "x-prome-scene"
 # Requests in line at most. The public and the stage each have their own line.
 MAX_WAITING = 3
-# As long as the stage asks something at least this often, the models work for it alone.
-STAGE_SECONDS = 60
+# After each request of the stage, the models work for it alone this long: time to speak between two clicks.
+STAGE_SECONDS = 600
+# Seconds of voice and passes of Whisper. Two noisy minutes hold the models 15 s: never for an unknown visitor.
+VOICE = {"stage": (MAX_SECONDS, 2), "public": (45, 1)}
 # Nobody waits longer than this on the other side: older work is dropped, and a job this long is a stuck model.
 MAX_AGE = 12
 
@@ -116,6 +130,24 @@ def forget_old_sounds() -> None:
             pass
 
 
+waking = threading.Lock()
+
+
+def call_models_back() -> None:
+    """Another program, or a lack of memory, may push our models out of Ollama. They come back on their own, once at a time."""
+
+    def wake():
+        try:
+            wake_models()
+        except (OSError, ValueError, KeyError) as error:
+            log.warning("The models did not come back: %s", type(error).__name__)
+        finally:
+            waking.release()
+
+    if waking.acquire(blocking=False):
+        threading.Thread(target=wake, daemon=True).start()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     global engine
@@ -126,8 +158,8 @@ async def lifespan(_: FastAPI):
     engine = loaded
     log.warning("Prome is ready on http://%s:%s", HOST, PORT)
     yield
+    # The models stay in Ollama: another service of this Mac may be using them.
     engine = None
-    await loop.run_in_executor(worker, loaded.unload)
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -196,7 +228,10 @@ class SimilarIn(BaseModel):
 @app.get("/sante")
 async def health(request: Request):
     """`ok`: the models would work now for this caller. `occupe`: they work, but they are kept for the stage."""
-    works = engine is not None and not line.is_stuck() and await asyncio.to_thread(ollama_answers)
+    held = await asyncio.to_thread(models_in_memory)
+    if engine is not None and held is not None and not {FORM_MODEL, EMBED_MODEL} <= held:
+        call_models_back()
+    works = engine is not None and not line.is_stuck() and held is not None and FORM_MODEL in held
     busy = works and who(request) == "public" and line.is_kept_for_stage()
     return {"ok": works and not busy, "occupe": busy, "index": engine is not None and engine.collection is not None}
 
@@ -205,9 +240,9 @@ async def health(request: Request):
 async def transcription(request: Request):
     audio = await read_body(request, MAX_AUDIO_BYTES)
     try:
-        return await on_models(request, "transcribe", audio)
+        return await on_models(request, "transcribe", audio, *VOICE[who(request)])
     except AudioTooLong:
-        raise Refusal(413, "audio_trop_long", "L'audio dépasse 2 minutes.") from None
+        raise Refusal(413, "audio_trop_long", "L'audio est trop long.") from None
     except UnreadableAudio:
         raise Refusal(415, "audio_illisible", "Ce format audio n'est pas lisible.") from None
     except NoVoice:
