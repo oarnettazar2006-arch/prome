@@ -1,7 +1,14 @@
 // Types of every input and output of docs/API.md (v1). Keep in step with that file.
 // An unknown field is `null`, never an invented value.
 
+/**
+ * Who computed, the same rule for every route.
+ * "mac": every AI model used for this answer ran on the Mac, or the whole site runs on the Mac.
+ * "cloud": anything else. A computation made online never says "mac".
+ */
 export type Moteur = "mac" | "cloud";
+/** "modele_local": a model on the Mac. "claude": a model online. "regles": no model read the text. */
+export type MoteurDetail = "modele_local" | "claude" | "regles";
 export type Gravite = "P1" | "P2" | "P3";
 
 export interface ApiError {
@@ -18,7 +25,10 @@ export interface HealthResponse {
 /** GET /api/moteur */
 export interface MoteurResponse {
   moteur: Moteur;
+  moteurDetail?: MoteurDetail;
   macJoignable: boolean;
+  /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
+  verifieIlYaMs?: number;
 }
 
 // ---------- POST /api/appels ----------
@@ -66,8 +76,9 @@ export interface GraviteProposee {
   raisons: string[];
 }
 export interface AppelsResponse {
-  /** "mac" when the Mac computed at least one step. `etapes` says which ones. */
   moteur: Moteur;
+  /** Who filled the form. With a voice, the Mac has also written the text: see `etapes`. */
+  moteurDetail?: MoteurDetail;
   /** Same value as in the request. */
   enCours: boolean;
   transcription: string;
@@ -83,6 +94,8 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
+  /** `transcription` of `POST /api/appels`, 2 000 characters at most. Only read to find similar breakdowns when `fiche.symptome` is empty. */
+  transcription?: string;
   /** Lessons drawn from corrections. Only `regle` is read: the verdict is computed again. */
   lecons?: Lecon[];
   /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
@@ -169,6 +182,23 @@ export interface PropositionsResponse {
   leconsAppliquees: LeconAppliquee[];
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
+  /** Who found `pannesSemblables`: the Mac by meaning ("modele_local"), or the words of the client ("regles"). */
+  moteurDetail?: MoteurDetail;
+  /** Past breakdowns that sound like what the caller says, 3 at most, closest first. Shown as facts: they do not change `pieces`. */
+  pannesSemblables?: PanneSemblable[];
+  /** What was read to answer, in order. Same format as `POST /api/appels`. */
+  etapes?: Etape[];
+}
+/** One breakdown of the past, settled by changing a part. */
+export interface PanneSemblable {
+  /** Visit number in the dataset. */
+  visite: string;
+  date: string;
+  machine: FicheMachine;
+  /** The words of that client, as they were written down. */
+  motsDuClient: string;
+  /** The part that settled it. `poseeLe`: the same day, or the day of the return visit when it had to be ordered. */
+  piece: { ref: string; libelle: string; poseeLe: string };
 }
 export interface LeconAppliquee {
   id: string;
@@ -489,6 +519,8 @@ export interface ComptesRendusRequestTexte {
 
 export interface ComptesRendusResponse {
   moteur: Moteur;
+  /** Who read the dictation. */
+  moteurDetail?: MoteurDetail;
   /** Never saved before the technician validates it. */
   statut: "a_valider";
   machineId: string;

@@ -3,10 +3,10 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { answerAudio, answerText, buildAnswer } from "./index.ts";
+import { answerAudio, answerText, buildAnswer, engineNow } from "./index.ts";
 import { errorResponse } from "./errors.ts";
 import { limitRate, readBody } from "./guard.ts";
-import { checkForm, forgetMac, isMacReachable } from "./mac.ts";
+import { askMac, checkForm, forgetMac, isMacReachable, runsOnMac } from "./mac.ts";
 import { readByRules } from "./rules.ts";
 import { townSaid } from "./towns.ts";
 import { brandsSaid, nameKind, typesSaid } from "./vocabulary.ts";
@@ -285,9 +285,12 @@ test("the model cannot know which cold room was meant", () => {
 // ---------- which engine answers ----------
 
 const SECRET = "s".repeat(40);
+/** The site is online and reaches the Mac through the tunnel: this address leads to the small local server. */
+const TUNNEL = "https://mac.test";
+const realFetch = globalThis.fetch;
 let server;
 
-async function startMac(handle) {
+async function startMac(handle, { sameMachine = false } = {}) {
   server = createServer((req, res) => {
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
@@ -298,12 +301,15 @@ async function startMac(handle) {
     });
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  process.env.PROME_MAC_URL = `http://127.0.0.1:${server.address().port}`;
+  const local = `http://127.0.0.1:${server.address().port}`;
+  globalThis.fetch = (url, init) => realFetch(String(url).replace(TUNNEL, local), init);
+  process.env.PROME_MAC_URL = sameMachine ? local : TUNNEL;
   process.env.PROME_MAC_SECRET = SECRET;
   forgetMac();
 }
 
 afterEach(() => {
+  globalThis.fetch = realFetch;
   server?.closeAllConnections();
   server?.close();
   server = undefined;
@@ -386,9 +392,78 @@ test("wrong secret: the Mac refuses, the call is computed online", async (t) => 
   assert.ok(!JSON.stringify(console.error.mock.calls.map((c) => c.arguments)).includes("xxxx"));
 });
 
-test("the Mac stops during a call: rules take over and the answer says cloud", async () => {
+test("the Mac stops during a call: rules take over, the answer says cloud, and so does the next one", async () => {
   await startMac((url) => (url === "/sante" ? [200, { ok: true }] : [500, {}]));
+  assert.equal((await engineNow()).moteur, "mac");
+  const r = await answerText(CALL);
+  assert.deepEqual([r.moteur, r.moteurDetail], ["cloud", "regles"]);
+  // The light does not wait for the next check: it changes with the failed call.
+  assert.deepEqual(await engineNow().then((e) => [e.moteur, e.macJoignable]), ["cloud", false]);
+});
+
+test("a Mac that answers its health but hangs on the form is left alone after one call", async (t) => {
+  // The real limit is 8 s: here the clock of the request is made short.
+  t.mock.method(AbortSignal, "timeout", () => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(new DOMException("too slow", "TimeoutError")), 60);
+    return stop.signal;
+  });
+  let forms = 0;
+  await startMac((url) => {
+    if (url === "/sante") return [200, { ok: true }];
+    forms++;
+    return [0];
+  });
   assert.equal((await answerText(CALL)).moteur, "cloud");
+  assert.equal((await answerText(CALL)).moteur, "cloud");
+  assert.equal(forms, 1);
+});
+
+test("a busy Mac is still there: one call goes to the rules, the next one to the Mac", async () => {
+  let busy = true;
+  await startMac((url) => (url === "/fiche" && busy ? [503, { error: { code: "occupe" } }] : healthyMac(url)));
+  assert.equal((await answerText(CALL)).moteurDetail, "regles");
+  busy = false;
+  assert.equal((await answerText(CALL)).moteurDetail, "modele_local");
+});
+
+test("the web page of a closed tunnel is not an answer", async () => {
+  await startMac(healthyMac);
+  globalThis.fetch = async () => new Response("<html>ERR_NGROK_3200</html>", { status: 404 });
+  assert.equal(await isMacReachable(), false);
+  assert.equal(await askMac("/fiche", 500, { json: {} }), null);
+});
+
+test("the light: mac, then who reads, then how old the check is", async () => {
+  assert.deepEqual(await engineNow(), { moteur: "cloud", moteurDetail: "regles", macJoignable: false, verifieIlYaMs: 0 });
+  await startMac(healthyMac);
+  const { verifieIlYaMs, ...now } = await engineNow();
+  assert.deepEqual(now, { moteur: "mac", moteurDetail: "modele_local", macJoignable: true });
+  assert.ok(verifieIlYaMs < 5000);
+});
+
+test("the site on the Mac itself: rules say mac too, and stay there when the models stop", async () => {
+  let on = true;
+  await startMac((url) => (on ? healthyMac(url) : [500, {}]), { sameMachine: true });
+  assert.equal(await runsOnMac(), true);
+  const live = await answerText(CALL, { live: true });
+  assert.deepEqual([live.moteur, live.moteurDetail], ["mac", "regles"]);
+  on = false;
+  const r = await answerText(CALL);
+  assert.deepEqual([r.moteur, r.moteurDetail], ["mac", "regles"]);
+});
+
+test("the site online never says it runs on the Mac, even when the Mac answers", async () => {
+  await startMac(healthyMac);
+  assert.equal(await runsOnMac(), false);
+  const live = await answerText(CALL, { live: true });
+  assert.deepEqual([live.moteur, live.moteurDetail], ["cloud", "regles"]);
+});
+
+test("a loopback address that does not answer proves nothing", async () => {
+  process.env.PROME_MAC_URL = "http://127.0.0.1:9";
+  process.env.PROME_MAC_SECRET = SECRET;
+  assert.equal(await runsOnMac(), false);
 });
 
 test("the secret never leaves in clear text", async () => {

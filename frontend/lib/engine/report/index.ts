@@ -2,22 +2,23 @@
 // The report is never saved here: the technician validates it first (`statut: "a_valider"`).
 import { getMachine, getVisitsOfMachine } from "../../data/index.ts";
 import type { Machine } from "../../data/index.ts";
-import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape } from "../../api/types.ts";
+import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape, MoteurDetail } from "../../api/types.ts";
 import { CallError } from "../call/errors.ts";
-import { forgetMac, isMacReachable, transcribeOnMac } from "../call/mac.ts";
+import { isMacReachable, placeOf, transcribeOnMac } from "../call/mac.ts";
 import { EXPORT_DAY } from "../severity.ts";
 import { familleDe, pieceRepetee, refsChangees } from "../recurrence.ts";
 import { durationSaid, durationsSaid, sayDuration } from "./duration.ts";
 import { ReportError } from "./errors.ts";
 import { readByMac, type ModelReport } from "./mac.ts";
 import { groupsSaid, refSaid, resolvePiece } from "./pieces.ts";
-import { causeSaid, clauses, isAction, resultSaid, withoutOrders, writeText } from "./rules.ts";
+import { causeSaid, clauses, isAction, resultSaid, withoutNegated, withoutOrders, writeText } from "./rules.ts";
 
 export const MAX_TEXT = 2000;
 
 const round = (ms: number): number => Math.round(ms * 100) / 100;
 
 const ASK_RESULT = "Est-ce réglé, ou faut-il revenir ?";
+const ASK_ORDER = "Quelle pièce faut-il commander ?";
 const ASK_CAUSE = "Tu as trouvé la cause ?";
 const ASK_DURATION = "Combien de temps sur place ?";
 
@@ -30,13 +31,17 @@ function repeatedFamily(machineId: string): string | null {
 }
 
 /** Parts said in the clauses where something is changed, put or ordered. A part only mentioned counts for nothing. */
-function piecesOf(clean: string, machine: Machine): CompteRenduPiece[] {
+function piecesOf(clean: string, machine: Machine, toOrder: boolean): CompteRenduPiece[] {
   const said = refSaid(clean);
+  // A part that was not changed (« pas changé la pompe ») never counts.
+  const done = withoutNegated(clean).text;
   const groups: string[][] = [];
-  for (const clause of clauses(clean)) {
-    if (!isAction(clause)) continue;
-    for (const g of groupsSaid(clause)) if (!groups.some((x) => x.join() === g.join())) groups.push(g);
-  }
+  const add = (text: string) => {
+    for (const g of groupsSaid(text)) if (!groups.some((x) => x.join() === g.join())) groups.push(g);
+  };
+  for (const clause of clauses(done)) if (isAction(clause)) add(clause);
+  // « Il me faut une électrovanne, je ne l'ai pas, je la commande » : the part and the verb are in two pieces.
+  if (toOrder && groups.length === 0) add(done);
   const pieces: CompteRenduPiece[] = [];
   for (const group of groups) {
     const found = group.map((f) => resolvePiece(f, machine, said)).filter((p): p is CompteRenduPiece => p !== null);
@@ -57,6 +62,7 @@ function piecesOf(clean: string, machine: Machine): CompteRenduPiece[] {
 
 function oneQuestion(r: Omit<CompteRendu, "questionsAPoser" | "texte">, machineId: string, text: string): string[] {
   if (r.resultat === null) return [ASK_RESULT];
+  if (r.resultat === "piece_a_commander" && r.piece === null) return [ASK_ORDER];
   const families = [r.piece, ...r.autresPieces].filter((p): p is CompteRenduPiece => p !== null).map((p) => familleDe(p.candidats[0]?.ref ?? ""));
   const repeated = repeatedFamily(machineId);
   if (r.cause === null && repeated && families.includes(repeated)) return [ASK_CAUSE];
@@ -82,7 +88,7 @@ export function buildReport({ text, machine, model }: Pick<ReportInput, "text" |
   const { clean, orders } = withoutOrders(text);
   // The model only breaks a tie or fills a gap: when the words point to one result, the rules have the last word.
   const resultat = resultSaid(clean) ?? model?.resultat ?? null;
-  const [first, ...others] = piecesOf(clean, machine);
+  const [first, ...others] = piecesOf(clean, machine, resultat === "piece_a_commander");
   const dureeMin = durationSaid(clean);
   const cause = causeSaid(clean) ?? model?.cause ?? null;
   const fields = { resultat, piece: first ?? null, autresPieces: others, dureeMin, cause };
@@ -96,7 +102,8 @@ export function buildReport({ text, machine, model }: Pick<ReportInput, "text" |
     compteRendu: {
       ...fields,
       // The sentence of the model is used only if it says the same result and every word of it was said.
-      texte: model?.texte && model.resultat === resultat ? model.texte : written,
+      // Never when something was denied (« pas changé la pompe »): the model could write it back as done.
+      texte: model?.texte && model.resultat === resultat && !withoutNegated(clean).removed ? model.texte : written,
       questionsAPoser: oneQuestion(fields, machine.id, clean),
     },
     signalements: orders.length > 0 ? ["Une consigne glissée dans la dictée a été ignorée."] : [],
@@ -107,13 +114,9 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
   let model: ModelReport | null = null;
   const start = performance.now();
   if (await isMacReachable()) {
-    try {
-      model = await readByMac(withoutOrders(text).clean || text);
-      etapes.push({ source: "Compte rendu", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
-    } catch {
-      // The Mac stopped during the request: the rules take over.
-      forgetMac();
-    }
+    model = await readByMac(withoutOrders(text).clean || text);
+    if (model) etapes.push({ source: "Compte rendu", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
+    // Otherwise the Mac stopped during the request: the rules take over.
   }
   // O06 plugs the online model in here: after the Mac, before the rules.
   const rulesStart = performance.now();
@@ -124,7 +127,9 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
     lignes: null,
     dureeMs: round(performance.now() - rulesStart),
   });
-  return { moteur: model || transcribedOnMac ? "mac" : "cloud", statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
+  const moteurDetail: MoteurDetail = model ? "modele_local" : "regles";
+  const moteur = await placeOf(moteurDetail, transcribedOnMac);
+  return { moteur, moteurDetail, statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
 }
 
 function machineOf(machineId: unknown): Machine {

@@ -1,11 +1,11 @@
 // Reads a dictated report with the local model on the Mac (mac/report.py), then checks every answer
 // against the words of the dictation. The model only chooses among what the dictation says.
 import { norm } from "../../data/index.ts";
-import { ask } from "../call/mac.ts";
+import { askMac } from "../call/mac.ts";
 import { editDistance } from "../call/vocabulary.ts";
 import { resultsSupported, type Resultat } from "./rules.ts";
 
-const REPORT_TIMEOUT_MS = 25_000;
+const REPORT_TIMEOUT_MS = 8_000;
 const RESULTS = new Set<string>(["resolu", "piece_a_commander", "non_resolu", "devis_a_faire"]);
 
 export interface ModelReport {
@@ -32,11 +32,10 @@ const FIXED = new Set(
   "panne reglee piece changee commander non a revoir devis faire cause duree sur place reference confirmer resultat precise cite pieces changees".split(" "),
 );
 
-/** Asks the Mac. Throws when it does not answer: the caller then uses the rules. */
-export async function readByMac(text: string): Promise<ModelReport> {
-  const response = await ask("/compte-rendu", REPORT_TIMEOUT_MS, { body: JSON.stringify({ texte: text }), type: "application/json" });
-  if (!response.ok) throw new Error(`Mac report: ${response.status}`);
-  return checkReport(text, (await response.json()) as Record<string, unknown>);
+/** Asks the Mac. `null`: it is gone or busy, and the caller uses the rules. */
+export async function readByMac(text: string): Promise<ModelReport | null> {
+  const answer = await askMac("/compte-rendu", REPORT_TIMEOUT_MS, { json: { texte: text } });
+  return answer?.status === 200 ? checkReport(text, answer.data) : null;
 }
 
 /** Nothing the model writes gets through unless the dictation says it too. */

@@ -7,7 +7,10 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - En local : `http://localhost:3000/api` · en ligne : `<adresse Vercel>/api`
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
-- `"moteur": "mac"` : le Mac a calculé au moins une étape de la réponse. `"moteur": "cloud"` : tout a été calculé en ligne, sans le Mac. L'interface l'affiche tel quel. Aucune réponse n'est enregistrée à l'avance.
+- **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
+- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne, O06) ou `regles` (aucun modèle).
+- **L'écran affiche « règles simples » dès que `moteurDetail` vaut `regles`**, même si `moteur` vaut `mac`. Il ne laisse jamais croire que l'IA locale a travaillé.
+- Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
 - Une case inconnue vaut `null`. Jamais de valeur inventée.
 - Les clients, machines, visites et stocks des exemples viennent du jeu de données. L'ordre des pièces est provisoire : il compte seulement les cas semblables.
 
@@ -17,8 +20,10 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie : `{ "ok": true, "commit": "<sha ou local>" }` · Statut : réel
 
 ### `GET /api/moteur`
-- Sortie : `{ "moteur": "mac", "macJoignable": true }`
-- Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret. La réponse est gardée 5 s.
+- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "verifieIlYaMs": 1200 }`
+- Qui remplirait la fiche d'un appel maintenant. Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret.
+- La réponse est gardée 5 s à travers le tunnel, 1 s sur le Mac. `verifieIlYaMs` donne son âge. Un appel qui échoue sur le Mac change le voyant tout de suite, et laisse le Mac de côté 15 s.
+- L'interface met le voyant à jour avec le `moteur` de chaque réponse : lui est toujours exact. Interroge cette route toutes les 10 s au plus souvent, et seulement quand l'onglet est visible.
 - Modèle : non · Statut : réel (O03)
 
 ### `POST /api/appels`
@@ -30,6 +35,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ```json
 {
   "moteur": "cloud",
+  "moteurDetail": "regles",
   "enCours": false,
   "transcription": "Bonjour, c'est Crêpes et Co à Nanterre, ma machine à glaçons ne fait plus de glace.",
   "fiche": {
@@ -79,11 +85,12 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Statut : réel (O03). Tests : `npm --prefix frontend run test:engine`.
 
 ### `POST /api/propositions`
-- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
+- Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "transcription": "...", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
 - `fiche.machine.id` doit exister dans le jeu de données : type et marque sont lus là, pas dans la fiche.
 - `lecons`, `date`, `creneau`, `similaires` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
 - `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` : leçons tirées de corrections, telles que rendues par `POST /api/decisions`, 50 au plus. Seul leur champ `regle` est lu : le verdict est recalculé, celui du navigateur n'est jamais cru.
-- Corps : 16 Ko au plus. Erreurs : `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
+- `transcription`, facultatif, 2 000 caractères au plus : celle de `POST /api/appels`. **Envoie-la toujours.** Elle sert seulement à trouver les pannes semblables quand `fiche.symptome` est vide, ce qui arrive souvent quand le client parle avec des images.
+- Corps : 16 Ko au plus. 60 demandes par minute et par adresse. Erreurs : `trop_de_demandes` (429), `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
 - Sortie (exemple réel : machine EQ-242112, Frigonord, au 01.12.2026) :
 ```json
 {
@@ -126,9 +133,38 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       "gravite": null
     }
   ],
-  "raison": null
+  "raison": null,
+  "moteurDetail": "regles",
+  "pannesSemblables": [
+    {
+      "visite": "INT-IDF-2026-16163",
+      "date": "2026-10-15",
+      "machine": {
+        "id": "EQ-122505",
+        "type": "Machine à glaçons",
+        "marque": "Frigonord"
+      },
+      "motsDuClient": "la machine a glace ne fait plus de glace",
+      "piece": {
+        "ref": "POMPE-FRI-107",
+        "libelle": "Pompe de vidange Frigonord 107",
+        "poseeLe": "2026-10-20"
+      }
+    }
+  ],
+  "etapes": [
+    {"source": "Pannes passées", "detail": "293 pannes sur Machine à glaçons Frigonord", "lignes": 8932, "dureeMs": 0.03},
+    {"source": "Pannes semblables", "detail": "3 trouvées par les mots", "lignes": 171, "dureeMs": 0.09}
+  ]
 }
 ```
+- `pannesSemblables`, facultatif : 3 pannes passées au plus, la plus proche d'abord, qui ressemblent à ce que dit le client. Une seule montrée ici. `motsDuClient` : les mots notés ce jour-là. `piece.poseeLe` : jour de la pose, souvent à la visite de retour. `visite` est la source, à afficher.
+  - C'est une information montrée. Elle ne change jamais `pieces`, et aucune note ne l'accompagne.
+  - Avec le Mac, `bge-m3` propose des pannes proches par le sens. Des règles de vocabulaire écartent celles qui disent autre chose, puis complètent la liste. Sans le Mac, les règles travaillent seules. Le Mac fait attendre 0,8 s au plus.
+  - Aucune panne ressemblante : liste vide. Rien n'est inventé.
+  - Mesuré sur 40 phrases écrites par un agent qui n'avait rien vu, après avoir figé le code : au moins une panne juste pour 37 phrases avec le Mac et les règles, 35 avec les règles seules, 30 avec le Mac seul (`lib/engine/similar/measure.mjs`, `phrases-blind-2.json`). Ces phrases viennent d'un modèle, pas de vrais clients.
+- `etapes`, facultatif : ce qui a été lu, au format de `POST /api/appels`. `source` : `Pannes passées`, `Stocks`, `Visites`, `Planning`, `Pannes semblables`. Deux montrées ici.
+- `moteurDetail`, facultatif : `modele_local` seulement si le Mac a trouvé au moins une des pannes montrées, sinon `regles`.
 - `leconsAppliquees` : les leçons qui concernent cet appel. Celles que Prome a trouvées seul et gardées comptent toujours, sans rien envoyer. Une pièce corrigée passe en premier si l'examen la garde, sinon `appliquee` vaut `false`. Une gravité corrigée remplit `gravite`, avec `appliquee` à `false` : elle ne change pas la liste de pièces, elle compte dans `POST /api/appels`.
 - `casAutresMarques` : cas passés du même type, chez les autres marques, avec une pièce de la même famille.
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
@@ -145,7 +181,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   - La même personne qui gagne deux options a une seule carte, avec le premier type et toutes les raisons. Une seule option est `conseille: true`, toujours la même personne que `technicien`. Aucune raison ne contient de taux, de score ni de mot de réussite. `options` est vide quand `technicien` est `null`.
 - `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours` ; une visite « client absent, rien fait » ne compte pas), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
 - Qualité mesurée sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite) : la pièce est dans les 3 propositions dans 59,9 % des cas avec le calcul de départ, 71,2 % avec la leçon gardée. `npm --prefix frontend run test:engine`.
-- Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
+- Modèle : `bge-m3` sur le Mac, pour `pannesSemblables` seulement. Les pièces et le technicien : aucun modèle · Statut : réel (O04, O14)
 
 ### `GET /api/machines/{id}/brief`
 - Sortie :
@@ -307,7 +343,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Gravité : devient une `regle_humaine`. Tous les scores valent `null`, car l'historique ne dit pas quelle gravité était juste. Elle compte dès qu'elle est renvoyée dans `lecons` de `POST /api/appels`.
 - Technicien : le choix est noté, aucune règle n'est tirée sur une personne (`regle` vaut `null`).
 - `raison` est un texte libre de 500 caractères au plus. Il n'est jamais suivi comme une consigne.
-- Erreurs : `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `mots_trop_courants`, `rien_a_apprendre` (la décision est la proposition).
+- Erreurs : `trop_de_demandes` (429, 30 par minute), `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `mots_trop_courants`, `rien_a_apprendre` (la décision est la proposition).
 - Modèle : non · Statut : réel (O07)
 
 ### `GET /api/apprentissage`
@@ -323,7 +359,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Refait l'examen d'une règle, depuis les visites. Aucun résultat gardé n'est utilisé.
 - Entrée : `{ "id": "effet-domino" }` (une ligne du journal) ou `{ "regle": {...} }` (la règle d'une correction).
 - Sortie : `{ "lecon": LeconJournal, "calcul": { "faitLe", "dureeMs", "visitesLues" } }`. Affiche `dureeMs`.
-- Erreurs : `entree_invalide`, `regle_inconnue` (404).
+- Erreurs : `trop_de_demandes` (429, 20 par minute), `entree_invalide`, `regle_inconnue` (404).
 - Modèle : non · Statut : réel (O07)
 
 ### L'examen d'une règle
@@ -348,3 +384,5 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.8 · O03 · `POST /api/appels` et `GET /api/moteur` réels ; entrées `enCours` et `fiche` ; sorties `enCours` et `etapes` ; erreurs `mac_injoignable`, `voix_absente`
 - v1.9 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `lecons` compte dans `/api/propositions` (sorties `leconsAppliquees` et `casAutresMarques`) et dans `/api/appels` (gravité corrigée)
 - v1.10 · O12 · `POST /api/comptes-rendus` réel : `statut`, `compteRendu` (`piece` avec `candidats`, `autresPieces`, `cause`, `questionsAPoser`), `signalements`, `etapes` ; erreurs `identifiant_invalide`, `machine_inconnue`
+- v1.11 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
+- v1.12 · O14 · `/api/propositions` : entrée `transcription`, sorties facultatives `pannesSemblables`, `etapes` et `moteurDetail` ; limite de débit sur `/api/propositions`, `/api/decisions` et `/api/apprentissage/examen`

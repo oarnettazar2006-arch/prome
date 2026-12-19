@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
-import type { AppelsResponse, Etape, Moteur, RegleLecon } from "../../api/types.ts";
+import type { AppelsResponse, Etape, Moteur, MoteurDetail, MoteurResponse, RegleLecon } from "../../api/types.ts";
 import { withHumanSeverity } from "../learning/correction.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
 import { CallError } from "./errors.ts";
-import { forgetMac, isMacReachable, readByMac, transcribeOnMac } from "./mac.ts";
+import { healthAge, isMacReachable, placeOf, readByMac, transcribeOnMac } from "./mac.ts";
 import { matchClient, matchMachine } from "./match.ts";
 import { listen } from "./listen.ts";
 import { readByRules, type Heard } from "./rules.ts";
@@ -60,12 +60,17 @@ function countClients(): number {
 
 interface Reading {
   moteur: Moteur;
+  moteurDetail?: MoteurDetail;
   text: string;
   heard: Heard;
 }
 
 /** Client, machine, severity and questions, from what was heard. Same code for every engine. */
-export function buildAnswer({ moteur, text, heard }: Reading, { live = false, previous, rules = [] }: CallOptions = {}, etapes: Etape[] = []): AppelsResponse {
+export function buildAnswer(
+  { moteur, moteurDetail, text, heard }: Reading,
+  { live = false, previous, rules = [] }: CallOptions = {},
+  etapes: Etape[] = [],
+): AppelsResponse {
   const before = live ? previous : undefined;
   const questions: string[] = [];
   // While the caller talks, a question is shown only when it offers known answers: the rest may still be said.
@@ -130,6 +135,7 @@ export function buildAnswer({ moteur, text, heard }: Reading, { live = false, pr
 
   return {
     moteur,
+    ...(moteurDetail && { moteurDetail }),
     enCours: live,
     transcription: text,
     fiche: {
@@ -153,28 +159,33 @@ function steadySymptom(shown: string | null, now: string | null, text: string): 
 
 // ---------- engines ----------
 
+/** Who would fill the form of a call right now, in the same order as `read`. */
+export async function engineNow(): Promise<MoteurResponse> {
+  const macJoignable = await isMacReachable();
+  const moteurDetail: MoteurDetail = macJoignable ? "modele_local" : "regles";
+  return { moteur: await placeOf(moteurDetail), moteurDetail, macJoignable, verifieIlYaMs: healthAge() };
+}
+
 /** Who reads the text, in order: the Mac, then the rules. */
-async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; byMac: boolean }> {
+async function read(text: string, live: boolean, etapes: Etape[]): Promise<{ heard: Heard; reader: MoteurDetail }> {
   if (!live && (await isMacReachable())) {
     const start = performance.now();
-    try {
-      const heard = await readByMac(text);
+    const heard = await readByMac(text);
+    if (heard) {
       etapes.push({ source: "Fiche", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
-      return { heard, byMac: true };
-    } catch {
-      // The Mac stopped during the call: the next reader takes over.
-      forgetMac();
+      return { heard, reader: "modele_local" };
     }
+    // The Mac stopped during the call: the next reader takes over.
   }
   // O06 plugs the online model in here: after the Mac, before the rules.
   const heard = measured(etapes, "Fiche", () => readByRules(text), () => ({ detail: "Règles, sans modèle" }));
-  return { heard, byMac: false };
+  return { heard, reader: "regles" };
 }
 
 async function answer(text: string, options: CallOptions, transcribedOnMac: boolean, etapes: Etape[]): Promise<AppelsResponse> {
-  const { heard, byMac } = await read(text, options.live ?? false, etapes);
-  // "mac": the Mac computed at least one step of this answer. `etapes` says which ones.
-  return buildAnswer({ moteur: byMac || transcribedOnMac ? "mac" : "cloud", text, heard }, options, etapes);
+  const { heard, reader } = await read(text, options.live ?? false, etapes);
+  const moteur = await placeOf(reader, transcribedOnMac);
+  return buildAnswer({ moteur, moteurDetail: reader, text, heard }, options, etapes);
 }
 
 export async function answerText(input: string, options: CallOptions = {}): Promise<AppelsResponse> {

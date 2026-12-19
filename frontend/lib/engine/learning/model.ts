@@ -171,6 +171,7 @@ export class PartModel {
   /** Says if a reference exists in the catalogue: a reference is never invented. */
   private readonly exists: (ref: string) => boolean;
 
+  private learned = 0;
   private byBrand = new Map<string, Counter>();
   private byType = new Map<string, Counter>();
   private ownRefs = new Map<string, Map<string, number>>();
@@ -196,6 +197,7 @@ export class PartModel {
   }
 
   add(c: PartCase): void {
+    this.learned++;
     const words = wordsOf(c, this.settings.shortWords);
     const infos = this.tokens(c.infos);
     const group = `${c.type}|${c.marque}`;
@@ -209,6 +211,10 @@ export class PartModel {
     else this.brandCode.set(c.marque, code);
   }
 
+  /** Every case learned. */
+  get size(): number {
+    return this.learned;
+  }
   /** Past cases of this type and brand. */
   casesOf(type: string, marque: string): number {
     return this.byBrand.get(`${type}|${marque}`)?.n ?? 0;

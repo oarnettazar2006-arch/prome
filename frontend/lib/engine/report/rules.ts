@@ -26,17 +26,55 @@ export function withoutOrders(text: string): { clean: string; orders: string[] }
 const CUES: Record<Resultat, RegExp> = {
   devis_a_faire: /\b(devis|remplacement complet|fin de vie|trop vieux|non rentable|changer la machine|machine a remplacer)\b/,
   piece_a_commander:
-    /\b(a commander|il faut commander|a recommander|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
+    /\b(a commander|il faut commander|a recommander|(on|je|j ai|la|le|les|l) (la |le |les )?commande(r|rai|ra)?|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
   non_resolu:
     /\b(pas trouve|pas reussi|toujours en panne|pas repare|pas pu repar\w*|n ai pas pu|pas regle|non resolu|toujours pas|client absent|diag incomplet|je repasse|repasser|revenir|a revoir|reviendra)\b/,
   resolu:
-    /\b(chang\w+|remplac\w+|repar\w+|regle|resolu|fonctionne|refonctionne|remarche|redemarre|ca repart|c est reparti|nettoye|nettoyee|debloque\w*|ras|essais? ok|tout est ok|c est bon|ok)\b/,
+    /\b(chang\w+|remplac\w+|repar\w+|regle|resolu|fonctionne|refonctionne|remarche|redemarre|ca repart|ca (marche|tourne)\b(?! (pas|plus|toujours))|c est reparti|nettoye|nettoyee|debloque\w*|ras|essais? ok|tout est ok|c est bon|ok)\b/,
 };
 
-/** Categories whose words are in the text. Negations (« ne fonctionne pas ») do not count as success. */
+// ---------- what was NOT done ----------
+
+/** Words that cancel what follows in the same piece of sentence: « pas changé la pompe », « sans changer », « j'ai failli changer ». */
+const NEGATION = new Set(["pas", "jamais", "sans", "failli", "rien", "aucun", "aucune", "inutile"]);
+/** Words that end the cancelled part: « pas changé la pompe MAIS remplacé l'électrovanne ». */
+const ENDS_NEGATION = new Set(["et", "mais", "puis", "alors", "juste", "donc", "ensuite", "aussi"]);
+/** « pas eu besoin de changer la pompe de vidange » : the cancelled words, at most. */
+const NEGATION_REACH = 6;
+
+/**
+ * The dictation without what was said not to be done, in plain letters. « Je n'ai pas changé la pompe, nettoyé la vidange »
+ * keeps « nettoyé la vidange ». `removed` tells that something was cut.
+ */
+export function withoutNegated(text: string): { text: string; removed: boolean } {
+  let removed = false;
+  const kept = text
+    .split(/[.,;:!?\n]+/)
+    .map((piece) => {
+      const words = norm(piece).replace(/\bplus besoin\b/g, "pas besoin").split(" ").filter(Boolean);
+      const out: string[] = [];
+      for (let i = 0; i < words.length; i++) {
+        if (!NEGATION.has(words[i])) {
+          out.push(words[i]);
+          continue;
+        }
+        removed = true;
+        let end = i + 1;
+        while (end < words.length && end - i <= NEGATION_REACH && !ENDS_NEGATION.has(words[end])) end++;
+        i = end - 1;
+      }
+      return out.join(" ");
+    })
+    .filter(Boolean);
+  return { text: kept.join(" . "), removed };
+}
+
+/** Categories whose words are in the text. Negations (« ne fonctionne pas », « pas réparé ») do not count as success. */
 export function resultsSupported(text: string): Resultat[] {
   const t = ` ${norm(text)} `.replace(/\b(ne|n) (fonctionne|marche|redemarre|repart) (pas|plus|toujours pas)\b/g, " toujours pas ");
-  return (Object.keys(CUES) as Resultat[]).filter((r) => CUES[r].test(t));
+  // A cue of success is read only in what was not denied: « je n'ai pas changé » is not « changé ».
+  const done = ` ${withoutNegated(text.replace(/\b(ne|n['’]) ?(fonctionne|marche|redémarre|repart)\w*/gi, "pas $2")).text} `;
+  return (Object.keys(CUES) as Resultat[]).filter((r) => CUES[r].test(r === "resolu" ? done : t));
 }
 
 /** The result when the words point to one only. Two different ones: the technician decides. */
