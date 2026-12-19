@@ -11,11 +11,11 @@ const A_REMPLIR = {
 };
 /* Les quatre fuites, du 01.12.2025 au 30.11.2026, aux tarifs de Brévane. LE SEUL ENDROIT où changer ces montants : le total se calcule. */
 const FUITES = [
-  { m: 425650, en: 'return trips, never billed', den: '5,560 trips', fr: 'de déplacements de retour, jamais facturés', dfr: '5 560 déplacements' },
-  { m: 165456, en: 'free labour on return visits', den: '1,445 visits under contract', fr: 'de main-d\u2019œuvre offerte sur les retours', dfr: '1 445 visites sous contrat' },
-  { m: 118858, en: 'lapsed service contracts', den: '223 contracts, net of repairs billed since', fr: 'de contrats d\u2019entretien échus', dfr: '223 contrats, net des dépannages facturés depuis' },
-  { m: 96619, en: 'work done, never invoiced', den: '474 visits', fr: 'de travail fait, jamais facturé', dfr: '474 visites' },
-];   // les deux premières : 591 106, soit 73 %. Une seule cause : revenir
+  { m: 425650 },                    // 5 560 déplacements de retour, jamais facturés : portés par les points
+  { m: 165778 },                    // main-d'œuvre offerte sur 1 448 retours sous contrat : portée par les points
+  { m: 118858, en: 'lapsed service contracts', fr: 'de contrats d\u2019entretien échus' },      // 223 contrats, net des dépannages dus depuis
+  { m: 96310, en: 'work done, never invoiced', fr: 'de travail fait, jamais facturé' },     // 472 visites
+];   // total 806 596. Les deux premières : 591 428, soit 73 %. Une seule cause : revenir
 const HEURES = 520;                 // 300 retours x 104,4 min / 60 = 522 h, estimé (calculs/calcul_retours.py)
 const APP = 'https://prome-plum.vercel.app/appel';
 
@@ -25,17 +25,16 @@ fr: {
   nav1: 'Le problème', nav2: 'Prome', nav3: 'La démo', nav4: 'Pourquoi acheter', nav5: 'Le contrat',
   's1.b1': 'Il vous faut 1 million', 's1.b2': 'd\u2019euros de plus par an.',
   's1.srcB': 'Comité de direction de Brévane, 19 novembre 2026 : environ 1 M€ de résultat par an de mieux.',
-  's1.legende': 'par an s\u2019échappent, à vos propres prix',
+  's1.legA': 'Chaque point est un camion qui revient chez un client.', 's1.legB': 'par an s\u2019échappent, à vos propres prix',
   's1.c1': 'Les trois quarts ont une seule cause :', 's1.c2': 'revenir.',
-  's1.srcA': 'Fichiers et tarifs de Brévane, du 1er décembre 2025 au 30 novembre 2026. C\u2019est ce qui s\u2019échappe, pas ce que Prome promet.',
+  's1.srcA': 'Un point : un retour, son déplacement et sa main-d\u2019œuvre offerte sous contrat. Fichiers et tarifs de Brévane, 01.12.2025 au 30.11.2026. Ce qui s\u2019échappe, pas ce que Prome promet.',
   's1.cite': '« Je n\u2019ai pas de chiffre pour chacune. »', 's1.qui': 'Le directeur financier de Brévane, sur les causes',
-  's1.voici': 'Maintenant, si.',
+  's1.voici': 'Maintenant, vous en avez un.',
   's1.titre': 'Tout commence par une machine à glaçons',
   's1.dep': 'déplacements', 's1.tech': 'techniciens différents', 's1.pompe': 'fois, la pompe de vidange a été changée',
   's1.neuf': 'découvre la machine',
   's1.src': 'Fichiers de Brévane. Crêpes & Co, machine EQ-242112.',
-  's2.l1': 'Ce qu\u2019un technicien apprend,', 's2.l2': 'le suivant le sait.',
-  's2.lu': '53 893 visites déjà lues, sur deux ans et deux sites.',
+  's2.slogan': 'On n\u2019y revient pas.', 's2.lu': 'Ce qu\u2019un technicien apprend, le suivant le sait.',
   's3.bandeau': 'Service client et planning', 's3.titre': 'Un client appelle.', 's3.bouton': 'Ouvrir Prome',
   's3.secours': 'Capture réelle de l\u2019application, 19.12.2026 à 14h45. Données d\u2019exemple. Portrait et photo générés par IA.',
   's4.titre': 'Ce que Prome y change',
@@ -59,17 +58,16 @@ en: {
   nav1: 'The problem', nav2: 'Prome', nav3: 'The demo', nav4: 'Why buy', nav5: 'The contract',
   's1.b1': 'Your board needs', 's1.b2': '€1 million more a year.',
   's1.srcB': 'Brévane management committee, 19 November 2026: about €1 million a year of better results.',
-  's1.legende': 'a year is leaking, at your own prices',
+  's1.legA': 'Every dot is a van going back to a customer.', 's1.legB': 'a year is leaking, at your own prices',
   's1.c1': 'Three quarters of it has one cause:', 's1.c2': 'going back.',
-  's1.srcA': 'Brévane\u2019s own files and rates, 1 December 2025 to 30 November 2026. What leaks, not what Prome promises.',
+  's1.srcA': 'One dot: one return visit, its travel and the labour given free under contract. Brévane\u2019s own files and rates, 1 Dec 2025 to 30 Nov 2026. What leaks, not what Prome promises.',
   's1.cite': '\u201cI don\u2019t have a figure for each.\u201d', 's1.qui': 'Brévane\u2019s CFO, on the causes',
-  's1.voici': 'Now you do.',
+  's1.voici': 'Now you have one.',
   's1.titre': 'It starts with one ice machine',
   's1.dep': 'visits', 's1.tech': 'different technicians', 's1.pompe': 'times, the drain pump was replaced',
   's1.neuf': 'first time here',
   's1.src': 'Brévane\u2019s own files. Crêpes & Co, machine EQ-242112.',
-  's2.l1': 'What one technician learns,', 's2.l2': 'the next one knows.',
-  's2.lu': '53,893 visits already read, across two years and two sites.',
+  's2.slogan': 'No going back.', 's2.lu': 'What one technician learns, the next one knows.',
   's3.bandeau': 'Customer service and planning', 's3.titre': 'A customer calls.', 's3.bouton': 'Open Prome',
   's3.secours': 'Real screenshot of the app, 19 December 2026, 2:45 pm. Example data. Portrait and photo are AI-generated.',
   's4.titre': 'What Prome does about it',
@@ -109,15 +107,15 @@ const VISITES = [
 
 const NOTES = {
 en: {
-  's-oubli': 'Your board needs one million euros more a year. [CLICK] Brévane\u2019s CFO lists the causes, and writes: I don\u2019t have a figure for each. Now you do. [CLICK] Return trips, never billed. Free labour on return visits. Lapsed contracts. Work done, never invoiced. More than eight hundred thousand euros a year is leaking, at your own prices. [CLICK] Three quarters of it has one cause: going back. [CLICK] It starts with one ice machine. Thirteen visits, eleven technicians, and the drain pump replaced three times.',
-  's-prome': 'Every repair teaches something. Then the company forgets it. So we built Prome. What one technician learns, the next one knows.',
+  's-oubli': 'Your board needs one million euros more a year. [CLICK] Brévane\u2019s CFO lists the causes, and writes: I don\u2019t have a figure for each. [CLICK] Every dot is a van going back to a customer. Five thousand five hundred and sixty times in one year. [CLICK] Now you have one. More than eight hundred thousand euros a year is leaking, at your own prices. Three quarters of it has one cause: going back. [CLICK] It starts with one ice machine. Thirteen visits, eleven technicians, and the drain pump replaced three times.',
+  's-prome': 'Every repair teaches something. Then the company forgets it. So we built Prome. No going back. What one technician learns, the next one knows.',
   's-app': 'Let\u2019s call. I will call in French, because Brévane\u2019s customers do. [ENTER opens the app. No network: S shows the screenshot, and we say so.]',
   's-acheter': 'Prome will not win all of that back. Today, it takes the first step: about three hundred return visits avoided a year, or five hundred and twenty hours, for nine thousand nine hundred and thirty-one euros of parts. That is an estimate. [CLICK] Next, it flags the contracts to offer again, and the work not yet invoiced.',
   's-contrat': 'So here is the contract. Four weeks, ten vans. Prome suggests, your people decide. Two hundred euros for the trial, then twenty euros per van and per month. Sixty-two extra visits a year pay for it.',
 },
 fr: {
-  's-oubli': 'Il vous faut un million d\u2019euros de plus par an. [CLIC] Le directeur financier de Brévane cite les causes, et écrit : je n\u2019ai pas de chiffre pour chacune. Maintenant, si. [CLIC] Des déplacements de retour, jamais facturés. De la main-d\u2019œuvre offerte sur les retours. Des contrats échus. Du travail fait, jamais facturé. Plus de huit cent mille euros par an s\u2019échappent, à vos propres prix. [CLIC] Les trois quarts ont une seule cause : revenir. [CLIC] Tout commence par une machine à glaçons. Treize visites, onze techniciens, et la pompe de vidange changée trois fois.',
-  's-prome': 'Chaque réparation apprend quelque chose. Puis l\u2019entreprise l\u2019oublie. On a créé Prome pour ça. Ce qu\u2019un technicien apprend, le suivant le sait.',
+  's-oubli': 'Il vous faut un million d\u2019euros de plus par an. [CLIC] Le directeur financier de Brévane cite les causes, et écrit : je n\u2019ai pas de chiffre pour chacune. [CLIC] Chaque point est un camion qui revient chez un client. Cinq mille cinq cent soixante fois en un an. [CLIC] Maintenant, vous en avez un. Plus de huit cent mille euros par an s\u2019échappent, à vos propres prix. Les trois quarts ont une seule cause : revenir. [CLIC] Tout commence par une machine à glaçons. Treize visites, onze techniciens, et la pompe de vidange changée trois fois.',
+  's-prome': 'Chaque réparation apprend quelque chose. Puis l\u2019entreprise l\u2019oublie. On a créé Prome pour ça. On n\u2019y revient pas. Ce qu\u2019un technicien apprend, le suivant le sait.',
   's-app': 'Le plus simple, c\u2019est d\u2019appeler. [ENTRÉE ouvre l\u2019app. Pas de réseau : S montre la capture, et on le dit.]',
   's-acheter': 'Prome ne récupère pas tout ça. Aujourd\u2019hui, il fait le premier pas : environ trois cents retours évités par an, soit cinq cent vingt heures, pour neuf mille neuf cent trente et un euros de pièces. C\u2019est une estimation. [CLIC] Ensuite, il signale les contrats à reproposer et le travail pas encore facturé.',
   's-contrat': 'Voici donc le contrat. Quatre semaines, dix camions. Prome propose, vos équipes décident. Deux cents euros pour l\u2019essai, puis vingt euros par camion et par mois. Soixante-deux visites de plus par an suffisent à le payer.',
@@ -141,15 +139,72 @@ function stop(tl) { tl._stops.push(tl.duration()); tl.addPause(); }
 /* ---------- langue ---------- */
 let LANG = /[?&]lang=fr/.test(location.search) ? 'fr' : 'en';   // anglais par défaut (décision d'Oscar)
 const T = k => TEXTES[LANG][k];
-let SOMMES = [];                                   // le total après chaque fuite, en texte
+const euros = v => (LANG === 'fr' ? Math.round(v).toLocaleString('fr-FR').replace(/\s/g, '\u00a0') + '\u00a0€' : '€' + Math.round(v).toLocaleString('en-US'));
+
+/* ---------- la nuit des camions : 5 560 retours réels, un point chacun (points.js) ----------
+   L'état S est animé par GSAP ; l'image et le compteur sont redessinés depuis S à chaque tic. Donc toujours justes,
+   même quand un clic saute l'animation ou qu'on revient en arrière.
+   ville : les points circulent dans le noir. annee : chacun tombe à sa date, dans son mois. eteint : tous s'éteignent sauf un. */
+const S = { ville: 0, annee: 0, f3: 0, f4: 0, eteint: 0, grossit: 0, voile: 1 };
+const PAS_P = 9.5, COLS = 13, BAS = 966, VOL = .11, R_P = 3.65, BARRE_Y = 402;
+const MOIS = Array.from({ length: 12 }, (_, k) => ({ x: 120 + k * (1680 - COLS * PAS_P + 2) / 11, n: 0 }));
+const PTS = (() => {
+  let g = 20261219; const al = () => ((g = (g * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const out = []; let i = 0, somme = 0;
+  POINTS.n.forEach((n, j) => { const dt = new Date(Date.UTC(2025, 11, 1 + j)), mo = (dt.getUTCFullYear() - 2025) * 12 + dt.getUTCMonth() - 11;
+    for (let k = 0; k < n; k++, i++) { const M = MOIS[mo], r = M.n++, h = al() < .55;
+      somme += POINTS.v[i];
+      out.push({ j, t0: (j + k / n) / 365 * (1 - VOL), cumul: somme, x: M.x + (r % COLS) * PAS_P + PAS_P / 2, y: BAS - Math.floor(r / COLS) * PAS_P - PAS_P / 2,
+        h, rue: h ? (Math.floor(al() * 24) + .5) * 45 : (Math.floor(al() * 20) + .5) * 96, s: al() * (h ? 1960 : 1120), v: (al() < .5 ? -1 : 1) * (22 + al() * 52), vu: al() < .2 }); } });
+  return out; })();
+const DOTS_TOTAL = FUITES[0].m + FUITES[1].m, TOTAL = FUITES.reduce((s, f) => s + f.m, 0), ELU = PTS[POINTS.elu];
+const nuit = { cv: $('#nuit'), sale: true, sig: '' };
+function tailleNuit() { const k = SC * Math.min(2, devicePixelRatio || 1); nuit.k = k; nuit.cv.width = Math.round(1920 * k); nuit.cv.height = Math.round(1080 * k); nuit.sale = true; }
+addEventListener('resize', tailleNuit); tailleNuit();
+function dessinerNuit() {
+  if (!$('#s-oubli').classList.contains('on')) return;
+  const bouge = S.ville > 0 && S.annee < 1 && !REDUCED && !SHOT, sig = [S.ville, S.annee, S.f3, S.f4, S.eteint, S.grossit, S.voile, LANG].join();
+  if (!bouge && !nuit.sale && sig === nuit.sig) return;
+  nuit.sig = sig; nuit.sale = false;
+  const c = nuit.cv.getContext('2d'), T = REDUCED || SHOT ? 0 : performance.now() / 1000;
+  c.setTransform(nuit.k, 0, 0, nuit.k, 0, 0); c.clearRect(0, 0, 1920, 1080);
+  if (S.voile <= 0) return;
+  const lots = { rue: [], loin: [], vol: [], neuf: [], pose: [] };
+  let poses = 0, jour = 0;
+  for (const p of PTS) {
+    const u = S.annee <= 0 ? 0 : Math.min(1, Math.max(0, (S.annee - p.t0) / VOL));
+    if (u >= 1) { poses++; jour = p.j; if (S.eteint < 1 || p === ELU) (S.annee < 1 && S.annee - p.t0 < VOL + .018 ? lots.neuf : lots.pose).push(p.x, p.y, p === ELU ? 1 : 0); continue; }
+    if (u <= 0 && !p.vu) continue;
+    const L = p.h ? 1960 : 1120; let a = (p.s + p.v * T) % L; if (a < 0) a += L; a -= 20;
+    const X = p.h ? a : p.rue, Y = p.h ? p.rue : a;
+    if (u <= 0) { ((Y > 330 && Y < 720 && X < 1760) || Y > 985 || (S.annee > 0 && Y < 400) ? lots.loin : lots.rue).push(X, Y, 0); continue; }
+    const e = 1 - (1 - u) * (1 - u) * (1 - u * .2), q = 1 - e, cy = Math.min(Y, p.y) - 90;      // il remonte un peu, puis tombe dans son mois
+    lots.vol.push(q * q * X + 2 * q * e * p.x + e * e * p.x, q * q * Y + 2 * q * e * cy + e * e * p.y, 0);
+  }
+  const trace = (l, coul, al, r) => { if (!l.length || al <= 0) return; c.globalAlpha = al * S.voile; c.fillStyle = coul; c.beginPath();
+    for (let i = 0; i < l.length; i += 3) { if (l[i + 2] && S.eteint > 0) continue; c.moveTo(l[i] + r, l[i + 1]); c.arc(l[i], l[i + 1], r, 0, 6.2832); } c.fill(); };
+  trace(lots.rue, '#9ba3aa', .62 * S.ville, 3); trace(lots.loin, '#9ba3aa', .2 * S.ville, 3);
+  const reste = 1 - S.eteint;
+  trace(lots.vol, '#f5f2eb', .95, 3.2); trace(lots.neuf, '#ffb9a3', reste, R_P); trace(lots.pose, '#e84524', reste, R_P);
+  if (S.eteint > 0 && S.annee >= 1) { c.globalAlpha = S.voile; c.fillStyle = '#e84524'; c.beginPath(); c.arc(ELU.x, ELU.y, R_P + S.grossit * 14.3, 0, 6.2832); c.fill(); }
+  const v = S.annee >= 1 ? DOTS_TOTAL : poses ? PTS[poses - 1].cumul : 0;
+  if (S.annee > 0 && reste > 0) {                // la barre : les points en braise, les deux autres fuites ensuite
+    c.globalAlpha = reste * S.voile; let x = 120; const w = m => 1680 * m / TOTAL;
+    c.fillStyle = '#e84524'; c.fillRect(x, BARRE_Y, w(v), 12); x += w(DOTS_TOTAL);
+    c.fillStyle = '#9ba3aa'; c.fillRect(x + 4, BARRE_Y, Math.max(0, w(FUITES[2].m) * S.f3 - 4), 12); x += w(FUITES[2].m);
+    c.fillStyle = '#5d646b'; c.fillRect(x + 4, BARRE_Y, Math.max(0, w(FUITES[3].m) * S.f4 - 4), 12);
+  }
+  $('#montant').textContent = euros(v + FUITES[2].m * S.f3 + FUITES[3].m * S.f4);
+  $('#date').textContent = new Date(Date.UTC(2025, 11, 1 + (S.annee >= 1 ? 364 : jour))).toLocaleDateString(LANG === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+gsap.ticker.add(dessinerNuit);
+
 function poserTextes() {
   document.documentElement.lang = LANG;
   $$('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
-  const eu = v => (LANG === 'fr' ? v.toLocaleString('fr-FR').replace(/\s/g, '\u00a0') + '\u00a0€' : '€' + v.toLocaleString('en-US')), total = FUITES.reduce((s, f) => s + f.m, 0);
-  SOMMES = FUITES.map((_, k) => eu(FUITES.slice(0, k + 1).reduce((s, f) => s + f.m, 0)));
-  $('#montant').textContent = SOMMES[SOMMES.length - 1];
-  $('#somme').innerHTML = FUITES.map((f, k) => `<i style="width:${f.m / total * 100}%" class="f${k}"></i>`).join('');
-  $('#liste').innerHTML = FUITES.map((f, k) => `<li><i class="f${k}"></i><b class="num">${eu(f.m)}</b><span>${f[LANG]}<small>${f['d' + LANG]}</small></span></li>`).join('');
+  [1, 2].forEach(k => { const f = FUITES[k + 1]; $('#plus' + k).innerHTML = `<b class="num">+ ${euros(f.m)}</b><span>${f[LANG]}</span>`; });
+  $('#mois').innerHTML = MOIS.map((m, k) => `<li style="left:${m.x}px">${new Date(Date.UTC(2025, 11 + k, 1)).toLocaleDateString(LANG === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' })}</li>`).join('');
+  nuit.sale = true;
   $('#visites').innerHTML = VISITES.map(([d, fr, en, n, p]) => `<li class="${p ? 'pompe' : ''}">${p ? '<i class="trait"></i>' : ''}<time>${d}</time><span class="quoi">${LANG === 'fr' ? fr : en}</span><span class="neuf">${n ? T('s1.neuf') : ''}</span></li>`).join('');
   [['#recoit', 's5.L1'], ['#regles', 's5.L2']].forEach(([q, k]) => { $(q).innerHTML = T(k).map(x => `<li>${x}</li>`).join(''); });
   const val = k => (/[?&]prix=test/.test(location.search) ? (k === 'raison' ? 'Essai d\u2019affichage, aucun prix décidé.' : '000 €') : A_REMPLIR[k][LANG] || A_REMPLIR[k].fr);
@@ -166,51 +221,54 @@ const D = {}; function def(id, o) { D[id] = o; }
 const monte = (tl, q, at, o = {}) => tl.fromTo(q, { opacity: 0, y: o.y || 14 }, { opacity: 1, y: 0, duration: o.d || .6, stagger: o.s || 0 }, at);
 
 def('s-oubli', { build(tl, el) {
-  const li = $$('#visites li'), n13 = $('#n13'), n11 = $('#n11'), mt = $('#montant');
-  // Les nombres changent par des « set », jamais par un compteur : ils restent justes même quand un clic saute l'animation.
-  tl.set(['#choc', '#fuites', '#daf', '#machine'], { opacity: 0 }, 0);
-  // 1. Le besoin
-  tl.fromTo($$('#besoin .phrase1:not(.braise) .mask > span'), { yPercent: 112 }, { yPercent: 0, duration: .9, stagger: .13, ease: 'expo' }, .15);
+  const li = $$('#visites li'), n13 = $('#n13'), n11 = $('#n11'), RG = 10, LG = R(li[RG]);   // RG : la visite du 27.04.2026, celle du point élu
+  tl.set(['#daf', '#choc', '#machine', '#graine'], { opacity: 0 }, 0);
+  // 1. Le besoin. Derrière, des camions circulent dans le noir
+  tl.set(S, { ville: 0, annee: 0, f3: 0, f4: 0, eteint: 0, grossit: 0, voile: 1 }, 0);
+  tl.fromTo(S, { ville: 0 }, { ville: 1, duration: 1.6, ease: 'none' }, .1);
+  tl.fromTo($$('#besoin .phrase1 .mask > span'), { yPercent: 112 }, { yPercent: 0, duration: .9, stagger: .13, ease: 'expo' }, .15);
   tl.fromTo('#besoin .source', { opacity: 0 }, { opacity: 1, duration: .5 }, .9);
   stop(tl);
-  // 2. La phrase du directeur financier
+  // 2. La phrase du directeur financier pose la question
   let t = tl.duration();
   tl.to('#besoin', { opacity: 0, y: -24, duration: .3, ease: 'power2.in' }, t);
   tl.set('#daf', { opacity: 1 }, t + .3);
   monte(tl, ['#daf .cite', '#daf .qui'], t + .3, { s: .15 });
-  monte(tl, '#voici', t + 1.5, { y: 20 });
   stop(tl);
-  // 3. Le total se construit, une fuite après l'autre
+  // 3. Les retours réels tombent sur l'année, jour après jour. Le compteur monte avec eux
   t = tl.duration();
-  const seg = $$('#somme i'), lig = $$('#liste li');
-  mt.textContent = SOMMES[0];
-  tl.to('#daf', { opacity: 0, duration: .3, ease: 'power2.in' }, t);
-  tl.set(['#choc', '#fuites'], { opacity: 1 }, t + .3); tl.set('#cause', { opacity: 0 }, 0);
-  tl.fromTo('#srcA', { opacity: 0 }, { opacity: 1, duration: .5 }, t + .5);
-  monte(tl, '#legende', t + .4);
-  lig.forEach((l, k) => { const at = t + .35 + k * .85;
-    tl.set(mt, { textContent: SOMMES[k] }, at);
-    tl.fromTo(mt, { y: 22, opacity: .25 }, { y: 0, opacity: 1, duration: .45, ease: 'out', immediateRender: false }, at);
-    tl.fromTo(seg[k], { scaleX: 0 }, { scaleX: 1, duration: .6, ease: 'io' }, at);
-    monte(tl, l, at + .05, { d: .5 }); });
+  tl.to('#daf', { opacity: 0, y: -24, duration: .3, ease: 'power2.in' }, t);
+  tl.set('#choc', { opacity: 1 }, t + .3); tl.set(['#legB', '#reponse', '#cause'], { opacity: 0 }, 0);
+  monte(tl, ['#montant', '#date'], t + .3); monte(tl, '#legA', t + .6);
+  tl.fromTo($$('#mois li'), { opacity: 0 }, { opacity: 1, duration: .4, stagger: .04 }, t + .5);
+  tl.fromTo($('#choc .source'), { opacity: 0 }, { opacity: 1, duration: .5 }, t + 1);
+  tl.to(S, { annee: 1, duration: 7.5, ease: 'sine.inOut' }, t + .5);
   stop(tl);
-  // 4. Les deux premières fuites se rejoignent : une seule cause, revenir
+  // 4. « Maintenant, vous en avez un. » Les deux autres fuites s'ajoutent, puis la cause
   t = tl.duration();
-  tl.to([seg[2], seg[3]], { opacity: .16, duration: .4 }, t);
-  tl.to([lig[2], lig[3]], { opacity: 0, duration: .3 }, t);
-  tl.to(seg[0], { borderRightColor: '#e84524', duration: .5 }, t + .2);
-  tl.to([seg[1], $('i', lig[1])], { backgroundColor: '#e84524', duration: .5 }, t + .2);
-  monte(tl, $$('#cause > span'), t + .45, { s: 0 }); tl.set('#cause', { opacity: 1 }, t + .4);
+  tl.to(['#date', '#legA'], { opacity: 0, duration: .25 }, t);
+  tl.set('#reponse', { opacity: 1 }, t + .25);
+  monte(tl, '#voici', t + .25, { y: 20 }); monte(tl, '#legB', t + .35);
+  monte(tl, '#plus1', t + .9); tl.to(S, { f3: 1, duration: .6, ease: 'io' }, t + .9);
+  monte(tl, '#plus2', t + 1.6); tl.to(S, { f4: 1, duration: .6, ease: 'io' }, t + 1.6);
+  monte(tl, '#cause', t + 3, { y: 20, d: .7 });
   stop(tl);
-  // 5. La machine à glaçons : les lignes, les deux comptes, puis la pompe changée trois fois (deux références : jamais « la même pompe »)
+  // 5. Tous les points s'éteignent sauf un : le retour du 27.04.2026. Il devient sa ligne dans l'historique de la machine.
+  //    Puis les lignes, les deux comptes, puis la pompe changée trois fois (deux références : jamais « la même pompe »)
   t = tl.duration();
-  const PAS = .1, T0 = t + .6;
+  const PAS = .1, T0 = t + 1.75, G = '#graine';
   n13.textContent = n11.textContent = '0';
-  tl.to(['#choc', '#fuites'], { opacity: 0, duration: .3, ease: 'power2.in' }, t);
-  tl.set('#machine', { opacity: 1 }, t + .3);
-  monte(tl, $('.title', el), t + .3); monte(tl, $$('#cas .gros:not(.alerte)'), t + .4, { s: .1 });
-  tl.fromTo($('#machine .source'), { opacity: 0 }, { opacity: 1, duration: .5 }, t + .6);
-  tl.fromTo(li, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: .35, stagger: PAS }, T0);
+  tl.to('#choc', { opacity: 0, duration: .35, ease: 'power2.in' }, t);
+  tl.to(S, { eteint: 1, duration: .5, ease: 'none' }, t); tl.to(S, { grossit: 1, duration: .6, ease: 'out' }, t + .25);
+  tl.set(G, { x: ELU.x - 18, y: ELU.y - 18, width: 36, height: 36, borderRadius: 18, opacity: 1 }, t + .95); tl.set(S, { voile: 0 }, t + .95);
+  tl.to(G, { x: LG.x, y: LG.y, width: LG.w, height: LG.h, borderRadius: 4, duration: .7, ease: 'io' }, t + .95);
+  tl.set(li[RG], { opacity: 1 }, t + 1.66);
+  tl.to(G, { x: LG.x - 24, y: LG.y + 12, width: 5, height: 34, borderRadius: 0, duration: .5, ease: 'expo' }, t + 1.7);
+  tl.set($('.trait', li[RG]), { scaleY: 1 }, t + 2.2); tl.set(G, { opacity: 0 }, t + 2.2);
+  tl.set('#machine', { opacity: 1 }, t + .95); tl.set(li, { opacity: 0 }, 0);
+  monte(tl, $('.title', el), t + 1.45); monte(tl, $$('#cas .gros:not(.alerte)'), t + 1.55, { s: .1 });
+  tl.fromTo($('#machine .source'), { opacity: 0 }, { opacity: 1, duration: .5 }, t + 1.8);
+  li.forEach((l, i) => { if (i !== RG) tl.fromTo(l, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: .35 }, T0 + i * PAS); });
   VISITES.forEach((v, i) => { const at = T0 + i * PAS + .1;
     tl.set(n13, { textContent: String(i + 1) }, at);
     if (v[3]) tl.set(n11, { textContent: String(VISITES.slice(0, i + 1).filter(x => x[3]).length) }, at); });
