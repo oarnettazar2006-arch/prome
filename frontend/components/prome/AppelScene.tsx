@@ -10,6 +10,7 @@ import { useAppel } from "@/lib/client";
 import { appelExemple } from "@/lib/mocks/appels";
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { cn } from "@/lib/utils";
+import { en, enListe } from "./anglais";
 import { Boucle } from "./Boucle";
 import { ChoixTechnicien } from "./ChoixTechnicien";
 import { Cheminement } from "./Cheminement";
@@ -24,19 +25,22 @@ import { Ondes, Orbe } from "./Orbe";
 import { PiecesProbables } from "./PiecesProbables";
 import { QuestionAPoser } from "./QuestionAPoser";
 
-/** Calls typed in advance. They go to the same engine as a voice, word for word. */
+/**
+ * Calls typed in advance. They go to the same engine as a voice, word for word.
+ * The words stay in French: the customer speaks French and the engine reads French.
+ */
 const EXEMPLES = [
   { nom: "Crêpes & Co, Nanterre", texte: appelExemple.transcription },
   {
-    nom: "Un client qui oublie sa ville",
+    nom: "A customer who forgets their town",
     texte: "Bonjour, c'est Crêpes et Co, notre machine à glaçons ne fait plus de glace.",
   },
 ];
 
 const LECTEUR: Record<MoteurDetail, string> = {
-  modele_local: "IA locale, sur le Mac",
-  claude: "Claude, en ligne",
-  regles: "règles simples",
+  modele_local: "local AI, on the Mac",
+  claude: "Claude, online",
+  regles: "simple rules",
 };
 
 /** The call row takes the colour of what the human decided. */
@@ -60,7 +64,7 @@ function peutTransiter(): boolean {
 }
 
 const secondes = (ms: number) =>
-  ms < 100 ? "moins de 0,1\u00a0s" : `${(ms / 1000).toFixed(1).replace(".", ",")}\u00a0s`;
+  ms < 100 ? "less than 0.1\u00a0s" : `${(ms / 1000).toFixed(1)}\u00a0s`;
 
 /** 7 becomes "00:07". */
 function chrono(s: number): string {
@@ -81,10 +85,15 @@ function Duree() {
 function FicheVivante({ appel }: { appel: AppelsResponse | null }) {
   const { client, machine, symptome } = appel?.fiche ?? { client: null, machine: null, symptome: null };
   const lignes: Array<[string, string | null]> = [
-    ["Client", client && `${client.nom}, ${client.ville}`],
-    ["Machine", machine && `${machine.type} ${machine.marque}`],
-    ["Panne", symptome],
-    ["Gravité", appel && symptome ? `${appel.gravite.niveau} · ${appel.gravite.raisons.join(", ")}` : null],
+    ["Customer", client && `${client.nom}, ${client.ville}`],
+    ["Machine", machine && `${en(machine.type)} ${machine.marque}`],
+    ["Fault", symptome && en(symptome)],
+    [
+      "Severity",
+      appel && symptome
+        ? `${appel.gravite.niveau} · ${enListe(appel.gravite.raisons).join(", ")}`
+        : null,
+    ],
   ];
   return (
     <dl className="flex w-full max-w-[36rem] flex-col">
@@ -95,7 +104,7 @@ function FicheVivante({ appel }: { appel: AppelsResponse | null }) {
             key={valeur ?? "vide"}
             className={cn("text-[15px] leading-snug", valeur ? "entre font-semibold" : "text-secondaire")}
           >
-            {valeur ?? "en attente"}
+            {valeur ?? "waiting"}
           </dd>
         </div>
       ))}
@@ -136,11 +145,11 @@ export function AppelScene() {
     notifier({
       id: `lecon-${lecon.id}`,
       ton: "appris",
-      titre: "Une leçon a servi sur cet appel",
-      texte: lecon.texte,
+      titre: "A lesson helped on this call",
+      texte: en(lecon.texte),
       detail:
         lecon.id === PIECES_PROBABLES.lecon
-          ? `Pièce posée parmi les 3 probables : ${PIECES_PROBABLES.sans} avant, ${PIECES_PROBABLES.avec} depuis. PROME l'a trouvée seul.`
+          ? `Part fitted among the 3 likely ones: ${PIECES_PROBABLES.sans} before, ${PIECES_PROBABLES.avec} since. PROME found it on its own.`
           : undefined,
     });
   }, [propositions]);
@@ -157,7 +166,10 @@ export function AppelScene() {
 
   const fiche = appel?.fiche ?? null;
   const client = fiche?.client ?? null;
-  const panne = [fiche?.machine && `${fiche.machine.type} ${fiche.machine.marque}`, fiche?.symptome]
+  const panne = [
+    fiche?.machine && `${en(fiche.machine.type)} ${fiche.machine.marque}`,
+    fiche?.symptome && en(fiche.symptome),
+  ]
     .filter(Boolean)
     .join(", ");
   const question = appel?.questionsAPoser[0];
@@ -227,7 +239,7 @@ export function AppelScene() {
           <div className="pointer-events-none fixed top-[13px] left-[calc(50%+36px)] z-40 hidden -translate-x-1/2 md:block">
             <p className="ile">
               <Orbe etat={etatOrbe} niveau={niveau} className="text-[26px]" />
-              <span>{ecoute ? "PROME écoute" : "PROME choisit"}</span>
+              <span>{ecoute ? "PROME is listening" : "PROME is choosing"}</span>
               <Ondes actif={ecoute} niveau={niveau} className="text-[16px] text-vermilion" />
               {ecoute ? (
                 <span className="font-medium text-frost/70">
@@ -239,12 +251,12 @@ export function AppelScene() {
         ) : null}
 
         <section
-          aria-label="Appel en direct"
+          aria-label="Live call"
           className="flex flex-col border-b border-trait lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0"
         >
           <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
-            <h2 className="text-[14px] font-semibold">Appels en direct</h2>
-            <p className="text-[12.5px] text-secondaire">{enDirect ? "1 en cours" : "Aucun en cours"}</p>
+            <h2 className="text-[14px] font-semibold">Live calls</h2>
+            <p className="text-[12.5px] text-secondaire">{enDirect ? "1 in progress" : "None in progress"}</p>
           </div>
 
           {/* The call, as one row: a vermilion tab while it waits for a decision. */}
@@ -259,24 +271,24 @@ export function AppelScene() {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p role="status" className="etiquette flex items-center gap-2.5">
                 {ecoute ? (
-                  <span className="text-vermilion-texte">PROME écoute</span>
+                  <span className="text-vermilion-texte">PROME is listening</span>
                 ) : calcul ? (
-                  <span className="text-vermilion-texte">PROME choisit</span>
+                  <span className="text-vermilion-texte">PROME is choosing</span>
                 ) : decision ? (
                   <span className={TON_STATUT[statut].mot}>
-                    {statut === "en_attente" ? "À décider" : LIBELLE_STATUT[statut]}
+                    {statut === "en_attente" ? "To decide" : LIBELLE_STATUT[statut]}
                   </span>
                 ) : fini ? (
-                  <span className="text-vermilion-texte">Une question à poser</span>
+                  <span className="text-vermilion-texte">A question to ask</span>
                 ) : (
-                  <span className="text-secondaire">En attente d&apos;un appel</span>
+                  <span className="text-secondaire">Waiting for a call</span>
                 )}
               </p>
               <p className="truncate text-[16px] font-semibold">
-                {client ? client.nom : enDirect || fini ? "Client à reconnaître" : "Prêt à écouter"}
+                {client ? client.nom : enDirect || fini ? "Customer to recognise" : "Ready to listen"}
               </p>
               <p className="line-clamp-2 text-[13px] leading-snug text-secondaire">
-                {panne || "PROME reconnaît le client et la machine pendant l'appel."}
+                {panne || "PROME recognises the customer and the machine during the call."}
               </p>
             </div>
           </div>
@@ -298,7 +310,7 @@ export function AppelScene() {
                 ) : (
                   <Phone aria-hidden className="size-[18px]" />
                 )}
-                {ecoute ? "Raccrocher" : "Décrocher"}
+                {ecoute ? "Hang up" : "Pick up"}
               </button>
               {fini || erreur ? (
                 <button
@@ -306,32 +318,32 @@ export function AppelScene() {
                   onClick={() => commencer(a.recommencer)}
                   className="inline-flex min-h-11 items-center px-3 text-[15px] font-semibold text-secondaire underline decoration-1 underline-offset-[6px]"
                 >
-                  Effacer
+                  Clear
                 </button>
               ) : null}
             </div>
             {a.ecoute === "navigateur" ? (
               <p className="text-[12px] leading-snug text-secondaire">
-                La voix passe par le service du navigateur (Google dans Chrome).
+                The voice goes through the browser&apos;s service (Google in Chrome).
               </p>
             ) : a.ecoute === "mac" ? (
               <p className="text-[12px] leading-snug text-secondaire">
-                La voix est écrite par le Mac de l&apos;équipe. Elle ne va nulle part ailleurs.
+                The voice is written by the team&apos;s Mac. It goes nowhere else.
               </p>
             ) : null}
             {a.moteurDetail ? (
               <p className="text-[12px] leading-snug text-secondaire">
-                Lecture de l&apos;appel : {LECTEUR[a.moteurDetail]}
+                Call read by: {LECTEUR[a.moteurDetail]}
               </p>
             ) : null}
             {erreur ? (
               <p role="alert" className="border-l-[3px] border-reject pl-3 text-[14px] leading-snug">
-                {erreur.message}
+                {en(erreur.message)}
               </p>
             ) : null}
             {a.arretMessage ? (
               <p role="status" className="text-[13px] leading-snug text-secondaire">
-                {a.arretMessage}
+                {en(a.arretMessage)}
               </p>
             ) : null}
           </div>
@@ -340,7 +352,7 @@ export function AppelScene() {
           {enDirect || mots.length > 0 ? (
             <div aria-live="polite" className="border-t border-trait px-5 py-3">
               <h2 className="mb-1.5 flex items-center gap-2.5 text-[12.5px] font-medium text-secondaire">
-                Ce que dit le client
+                What the customer says
                 <Ondes
                   actif={ecoute}
                   niveau={niveau}
@@ -352,19 +364,24 @@ export function AppelScene() {
               </h2>
               <p className={cn("text-[14.5px] leading-snug", mots.length === 0 && "text-secondaire")}>
                 {mots.length === 0
-                  ? "Parle : le texte s'écrit ici."
+                  ? "Speak: the text appears here."
                   : mots.map((m, i) => (
                       <span key={i} className={ecoute ? "mot" : undefined}>
                         {m}{" "}
                       </span>
                     ))}
               </p>
+              {mots.length > 0 ? (
+                <p lang="en" className="mt-1 text-[12px] leading-snug text-secondaire">
+                  The customer speaks French. PROME reads it as heard.
+                </p>
+              ) : null}
               {a.incomplet ? (
-                <p className="mt-1.5 text-[13px] text-secondaire">Quelques mots ont pu manquer.</p>
+                <p className="mt-1.5 text-[13px] text-secondaire">A few words may be missing.</p>
               ) : null}
               {appel?.refus?.map((r) => (
                 <p key={`${r.champ}-${r.propose}`} className="mt-2 text-[13px] leading-snug text-secondaire">
-                  Écarté par Prome : « {r.propose} ». {r.raison}
+                  Set aside by PROME: &quot;{r.propose}&quot;. {en(r.raison)}
                 </p>
               ))}
             </div>
@@ -373,12 +390,12 @@ export function AppelScene() {
           {fini && fiche?.symptome ? (
             <div className="entre border-t border-trait px-5 py-3">
               <h2 className="mb-2 text-[12.5px] font-medium text-secondaire">
-                À savoir · gravité proposée {appel.gravite.niveau}
+                Note · suggested severity {appel.gravite.niveau}
               </h2>
               <ul className="flex flex-col gap-1.5">
                 {appel.gravite.raisons.map((r) => (
                   <li key={r} className="border-l-[3px] border-vermilion pl-3 text-[14px] leading-snug font-medium">
-                    {r}
+                    {en(r)}
                   </li>
                 ))}
               </ul>
@@ -392,14 +409,14 @@ export function AppelScene() {
             >
               <Image
                 src="/brand/photos/cuisine-client.webp"
-                alt="Cuisine professionnelle (image générée par IA)"
+                alt="Professional kitchen (example image, generated by AI)"
                 width={960}
                 height={720}
                 sizes="(min-width: 80rem) 280px, 90vw"
                 className="aspect-[16/7] w-full rounded-lg object-cover"
               />
               <figcaption className="text-[12px] leading-snug text-secondaire">
-                {client.nom}, {client.ville}. Photo et portraits d&apos;exemple, générés par IA.
+                {client.nom}, {client.ville}. Example photo and portraits, generated by AI.
               </figcaption>
             </figure>
           ) : null}
@@ -410,7 +427,7 @@ export function AppelScene() {
             <div className="mt-auto flex flex-col gap-3 border-t border-trait px-5 py-4">
               <form onSubmit={ecrire} className="flex flex-col gap-1.5">
                 <label htmlFor={champId} className="text-[12.5px] font-medium text-secondaire">
-                  Sans micro : écris ce que dit le client
+                  No microphone: type what the customer says
                 </label>
                 <textarea
                   id={champId}
@@ -424,11 +441,11 @@ export function AppelScene() {
                   type="submit"
                   className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border-[1.5px] border-texte px-4 text-[15px] font-semibold transition-transform duration-150 active:scale-[0.97]"
                 >
-                  Envoyer à PROME
+                  Send to PROME
                 </button>
               </form>
               <div className="flex flex-col">
-                <p className="text-[12.5px] font-medium text-secondaire">Appels d&apos;exemple, lus en vrai</p>
+                <p className="text-[12.5px] font-medium text-secondaire">Sample calls, read for real</p>
                 {EXEMPLES.map((e) => (
                   <button
                     key={e.nom}
@@ -446,14 +463,14 @@ export function AppelScene() {
         </section>
 
         <section
-          aria-label="Décision"
+          aria-label="Decision"
           className="grid content-start gap-x-8 gap-y-8 px-5 py-6 md:px-8 lg:min-h-0 lg:overflow-y-auto xl:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] xl:grid-rows-[minmax(0,1fr)] xl:content-stretch xl:overflow-hidden xl:py-0"
         >
           <div className="@container flex min-w-0 flex-col gap-6 xl:min-h-0 xl:overflow-y-auto xl:py-6">
             {vue === "vide" ? (
               <Vide
-                titre="Pas encore de décision"
-                detail="Elle se construit pendant l'appel : la machine, son historique, la pièce, le technicien."
+                titre="No decision yet"
+                detail="It builds up during the call: the machine, its history, the part, the technician."
               />
             ) : null}
 
@@ -470,12 +487,12 @@ export function AppelScene() {
                     />
                     <div className="flex flex-col gap-1.5">
                       <h2 className="titre text-[clamp(28px,6cqi,44px)]">
-                        {ecoute ? "PROME écoute" : "PROME choisit"}
+                        {ecoute ? "PROME is listening" : "PROME is choosing"}
                       </h2>
                       <p className="max-w-[30ch] text-[15px] leading-snug text-secondaire">
                         {ecoute
-                          ? "Il remplit la fiche pendant que le client parle."
-                          : "Il compare les pièces probables et les techniciens."}
+                          ? "It fills in the form while the customer speaks."
+                          : "It compares the likely parts and the technicians."}
                       </p>
                     </div>
                   </div>
@@ -518,8 +535,12 @@ export function AppelScene() {
 
             {vue === "rien" ? (
               <Vide
-                titre="Personne à proposer"
-                detail={propositions?.raison ?? "Les propositions ne sont pas arrivées. La fiche reste à gauche."}
+                titre="Nobody to suggest"
+                detail={
+                  propositions?.raison
+                    ? en(propositions.raison)
+                    : "The suggestions did not arrive. The form stays on the left."
+                }
               />
             ) : null}
 
@@ -527,20 +548,20 @@ export function AppelScene() {
             {vue === "carte" && statut === "acceptee" && option ? (
               <div role="status" className="entre -mt-2 flex flex-col items-start gap-1">
                 {a.dossierEnCours ? (
-                  <p className="text-[15px] text-secondaire">Le dossier se prépare.</p>
+                  <p className="text-[15px] text-secondaire">The file is being prepared.</p>
                 ) : a.dossier ? (
                   <p className="text-[15px]">
-                    Le dossier est sur le téléphone de {a.dossier.technicien?.prenom ?? option.techniciens[0].prenom}.
+                    The file is on {a.dossier.technicien?.prenom ?? option.techniciens[0].prenom}&apos;s phone.
                   </p>
                 ) : a.erreurDossier ? (
-                  <p className="max-w-[60ch] text-[14px] text-secondaire">{a.erreurDossier.message}</p>
+                  <p className="max-w-[60ch] text-[14px] text-secondaire">{en(a.erreurDossier.message)}</p>
                 ) : null}
                 {a.lien ? (
                   <Link
                     href={a.lien}
                     className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-ink pr-4 pl-5 text-[16px] font-semibold text-frost transition-transform duration-150 active:scale-[0.97]"
                   >
-                    Voir la page de {option.techniciens[0].prenom}
+                    See {option.techniciens[0].prenom}&apos;s page
                     <ArrowRight aria-hidden className="size-5" />
                   </Link>
                 ) : null}
@@ -557,9 +578,9 @@ export function AppelScene() {
                   onClick={() => setPlus((p) => !p)}
                   className="inline-flex min-h-11 items-center gap-2 self-start text-[14px] font-semibold"
                 >
-                  {[pieces ? "Pièces probables" : null, semblables.length > 0 ? "pannes semblables" : null]
+                  {[pieces ? "Likely parts" : null, semblables.length > 0 ? "similar breakdowns" : null]
                     .filter(Boolean)
-                    .join(" et ")}
+                    .join(" and ")}
                   <ChevronDown
                     aria-hidden
                     className={cn("size-4 transition-transform duration-300", plus && "rotate-180")}
@@ -579,18 +600,20 @@ export function AppelScene() {
                     ) : null}
 
                     {semblables.length > 0 ? (
-                      <section aria-label="Pannes semblables" className="flex flex-col gap-2">
-                        <h3 className="text-[14px] font-semibold">Déjà entendu chez d&apos;autres clients</h3>
+                      <section aria-label="Similar breakdowns" className="flex flex-col gap-2">
+                        <h3 className="text-[14px] font-semibold">Already heard from other customers</h3>
                         <ul className="flex flex-col">
                           {semblables.map((s) => (
                             <li
                               key={s.visite}
-                              title={`Source : visite ${s.visite}`}
+                              title={`Source: visit ${s.visite}`}
                               className="flex flex-col gap-0.5 border-t border-trait py-2.5"
                             >
-                              <span className="text-[15px] leading-snug font-medium">« {s.motsDuClient} »</span>
+                              <span lang="fr" className="text-[15px] leading-snug font-medium">
+                                &quot;{s.motsDuClient}&quot;
+                              </span>
                               <span className="text-[13px] leading-snug text-secondaire">
-                                {jourFr(s.date)} · {s.machine.type} {s.machine.marque} · réglé avec : {s.piece.libelle}
+                                {jourFr(s.date)} · {en(s.machine.type)} {s.machine.marque} · fixed with: {en(s.piece.libelle)}
                               </span>
                             </li>
                           ))}
@@ -610,7 +633,7 @@ export function AppelScene() {
               fini
                 ? [
                     bilanDeLAppel(appel, propositions),
-                    a.dureeMs !== null ? `Réponse affichée en ${secondes(a.dureeMs)}, réseau compris.` : null,
+                    a.dureeMs !== null ? `Answer shown in ${secondes(a.dureeMs)}, network included.` : null,
                   ]
                     .filter(Boolean)
                     .join(" ")

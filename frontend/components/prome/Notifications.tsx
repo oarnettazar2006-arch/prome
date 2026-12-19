@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { en } from "./anglais";
 import { Embleme } from "./Embleme";
 import { toutLire, useNotifs, type Notif, type TonNotif } from "./notifs";
 
@@ -19,9 +20,9 @@ const DUREE_MS = 8000;
 function Ligne({ n }: { n: Notif }) {
   return (
     <div className={cn("flex flex-col gap-0.5 border-l-[3px] pl-3", TON[n.ton].onglet)}>
-      <p className={cn("etiquette", TON[n.ton].mot)}>{n.titre}</p>
-      <p className="text-[15px] leading-snug font-medium text-texte">{n.texte}</p>
-      {n.detail ? <p className="text-[13px] leading-snug text-secondaire">{n.detail}</p> : null}
+      <p className={cn("etiquette", TON[n.ton].mot)}>{en(n.titre)}</p>
+      <p className="text-[15px] leading-snug font-medium text-texte">{en(n.texte)}</p>
+      {n.detail ? <p className="text-[13px] leading-snug text-secondaire">{en(n.detail)}</p> : null}
     </div>
   );
 }
@@ -77,8 +78,8 @@ export function Notifications() {
         aria-expanded={ouvert}
         aria-label={
           nonLues > 0
-            ? `Ce que PROME a appris : ${nonLues} nouveauté${nonLues > 1 ? "s" : ""}`
-            : "Ce que PROME a appris"
+            ? `What PROME learned: ${nonLues} new item${nonLues > 1 ? "s" : ""}`
+            : "What PROME learned"
         }
         onClick={basculer}
         className="relative grid size-11 place-items-center rounded-full text-texte transition-[background-color,transform] duration-150 hover:bg-papier active:scale-[0.94]"
@@ -97,17 +98,16 @@ export function Notifications() {
 
       {ouvert ? (
         <section
-          aria-label="Ce que PROME a appris"
+          aria-label="What PROME learned"
           className="toast absolute top-full right-0 z-50 mt-2 flex w-[min(24rem,calc(100vw-2.5rem))] flex-col gap-4 rounded-2xl border border-trait bg-surface p-5 shadow-[0_24px_60px_-24px_rgba(17,18,20,0.45)]"
         >
           <h2 className="flex items-center gap-2.5 text-[15px] font-semibold">
             <Embleme className="text-[20px]" />
-            Ce que PROME a appris
+            What PROME learned
           </h2>
           {notifs.length === 0 ? (
             <p className="text-[15px] leading-snug text-secondaire">
-              Rien de nouveau pour l&apos;instant. PROME te prévient dès qu&apos;un cas lui apprend
-              quelque chose.
+              Nothing new yet. PROME tells you as soon as a case teaches it something.
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
@@ -122,7 +122,7 @@ export function Notifications() {
             href="/journal"
             className="inline-flex min-h-11 items-center self-start text-[14px] font-medium text-secondaire underline decoration-1 underline-offset-4"
           >
-            Toutes les règles testées, dans le journal
+            All tested rules, in the log
           </Link>
         </section>
       ) : null}
@@ -138,7 +138,7 @@ export function Notifications() {
             </div>
             <button
               type="button"
-              aria-label="Fermer"
+              aria-label="Close"
               onClick={() => setVue(enAvant.id)}
               className="-mt-2 grid size-11 shrink-0 place-items-center rounded-full text-secondaire transition-colors duration-150 hover:text-texte"
             >

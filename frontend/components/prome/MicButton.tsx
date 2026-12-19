@@ -17,20 +17,20 @@ type Props = {
 type Micro = "ferme" | "demande" | "ouvert" | "refuse";
 
 const MESSAGE: Record<Exclude<Micro, "ferme">, { titre: string; texte: string }> = {
-  demande: { titre: "Micro demandé", texte: "Autorise le micro dans le navigateur." },
+  demande: { titre: "Microphone requested", texte: "Allow the microphone in the browser." },
   ouvert: {
-    titre: "Micro ouvert",
+    titre: "Microphone on",
     texte:
-      "L'orbe suit ta voix. Rien n'est enregistré ni envoyé : le moteur n'est pas encore branché au micro.",
+      "The orb follows your voice. Nothing is recorded or sent: the engine is not yet connected to the microphone.",
   },
   refuse: {
-    titre: "Micro fermé",
-    texte: "Le navigateur n'a pas donné le micro. Autorise-le, puis réessaie.",
+    titre: "Microphone off",
+    texte: "The browser did not give the microphone. Allow it, then try again.",
   },
 };
 
 /**
- * "Dis ce que tu veux faire": always within reach. The orb follows the real voice,
+ * "Say what you want to do": always within reach. The orb follows the real voice,
  * measured in the browser. PROME will answer with a decision, never a chat.
  */
 export function MicButton({
@@ -147,7 +147,7 @@ export function MicButton({
           <Picto id="micro" className="text-[22px] text-vermilion" />
         )}
         <span className={cn(compact && "sr-only")}>
-          {ouvert ? "Fermer le micro" : "Dis ce que tu veux faire"}
+          {ouvert ? "Turn off the microphone" : "Say what you want to do"}
         </span>
       </button>
     </div>

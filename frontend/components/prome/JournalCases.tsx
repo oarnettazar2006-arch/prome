@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Chiffre } from "@/components/prome/Chiffre";
 import { Picto } from "@/components/prome/Embleme";
 import { milliers } from "@/components/prome/depuis-api";
+import { enD } from "@/components/prome/anglais-direction";
 import type { LeconJournal } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import styles from "./JournalAnimations.module.css";
@@ -133,12 +134,12 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
 
   const essais: Ecart[] = j.recherche.idees.map((i, k) => ({
     id: `${i.tour}-${i.id}`,
-    libelle: `${i.texte}${i.retenue ? ". Retenue." : ""}`,
+    libelle: `${enD(i.texte)}${i.retenue ? ". Kept." : ""}`,
     valeur: i.ecart,
     retenue: i.retenue,
     avant:
       k > 0 && j.recherche.idees[k - 1].tour !== i.tour
-        ? `Tour ${i.tour} : les autres idées, essayées de nouveau avec l'idée retenue`
+        ? `Round ${i.tour}: the other ideas, tried again with the kept idea`
         : undefined,
   }));
 
@@ -159,16 +160,16 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
               aria-haspopup="dialog"
               className={LIEN}
               onClick={() => ouvrir({ genre: "courbe" })}
-              title={`Source : ${milliers(dernier.nbCas)} pannes, ${trimestreFr(dernier.trimestre)}, ${j.moteur}`}
+              title={`Source: ${milliers(dernier.nbCas)} breakdowns, ${trimestreFr(dernier.trimestre)}, ${j.moteur}`}
             >
               <Picto id="historique" className="text-[20px]" />
-              <span className="text-secondaire">Courbe, {trimestreFr(dernier.trimestre)} :</span>
+              <span className="text-secondaire">Curve, {trimestreFr(dernier.trimestre)}:</span>
               {dernier.top3AvecLecons === null ? null : (
                 <span className="font-semibold text-keep-texte tabular-nums">
-                  {pourcent(dernier.top3AvecLecons)} avec
+                  {pourcent(dernier.top3AvecLecons)} with
                 </span>
               )}
-              <span className="text-secondaire tabular-nums">{pourcent(dernier.top3)} sans</span>
+              <span className="text-secondaire tabular-nums">{pourcent(dernier.top3)} without</span>
               <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           ) : null}
@@ -178,10 +179,10 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
             aria-haspopup="dialog"
             className={LIEN}
             onClick={() => ouvrir({ genre: "essais" })}
-            title={`Source : ${j.moteur}`}
+            title={`Source: ${j.moteur}`}
           >
             <Picto id="onde" className="text-[20px]" />
-            <span>{j.recherche.nbEssais} idées essayées seul</span>
+            <span>{j.recherche.nbEssais} ideas tried alone</span>
             <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
           </button>
         </div>
@@ -190,7 +191,7 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
       <div ref={zone} className="relative flex-1 lg:min-h-0">
         <ul
           inert={ouvert !== null}
-          aria-label="Règles testées sur deux ans"
+          aria-label="Rules tested over two years"
           className="grid h-full md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2"
         >
           {lecons.map((l, i) => {
@@ -226,7 +227,7 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                       <span className={cn("etiquette", verdict.texte)}>{verdict.mot}</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-[13px] text-secondaire opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                      Ouvrir
+                      Open
                       <ArrowRight aria-hidden className="size-3.5" />
                     </span>
                   </span>
@@ -240,9 +241,9 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                           ? "text-[clamp(52px,8.6vh,80px)]"
                           : "text-[clamp(40px,6.4vh,56px)]",
                     )}
-                    title={ecart === null ? undefined : `Source : ${sourceRegle(l, j.calculeLe)}`}
+                    title={ecart === null ? undefined : `Source: ${sourceRegle(l, j.calculeLe)}`}
                   >
-                    {ecart === null ? "Sans mesure" : points(ecart)}
+                    {ecart === null ? "No measure" : points(ecart)}
                   </span>
                   <span
                     className={cn(
@@ -250,7 +251,7 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                       tete ? "text-[17px] font-medium" : "text-[15px]",
                     )}
                   >
-                    {l.texte}
+                    {enD(l.texte)}
                   </span>
                   {l.avant === null || l.apres === null ? null : (
                     <span className="mt-auto block w-full max-w-[420px] pt-2">
@@ -283,16 +284,16 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
             <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-trait bg-white px-5 md:px-8">
               <button ref={fermerBouton} type="button" className={LIEN} onClick={fermer}>
                 <ArrowLeft aria-hidden className="size-4" />
-                {ouvert.genre === "regle" ? `Les ${lecons.length} règles` : "Retour au journal"}
+                {ouvert.genre === "regle" ? `The ${lecons.length} rules` : "Back to the log"}
               </button>
               {ouvert.genre === "regle" ? (
                 <span className="flex items-center gap-1">
                   <span className="pr-2 text-[13px] text-secondaire tabular-nums">
-                    {ouvert.index + 1} sur {lecons.length}
+                    {ouvert.index + 1} of {lecons.length}
                   </span>
                   <button
                     type="button"
-                    aria-label="Règle précédente"
+                    aria-label="Previous rule"
                     disabled={ouvert.index === 0}
                     onClick={() => aller(ouvert.index - 1)}
                     className="grid size-11 cursor-pointer place-items-center disabled:cursor-default disabled:opacity-30"
@@ -301,7 +302,7 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                   </button>
                   <button
                     type="button"
-                    aria-label="Règle suivante"
+                    aria-label="Next rule"
                     disabled={ouvert.index === lecons.length - 1}
                     onClick={() => aller(ouvert.index + 1)}
                     className="grid size-11 cursor-pointer place-items-center disabled:cursor-default disabled:opacity-30"
@@ -310,7 +311,7 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                   </button>
                 </span>
               ) : (
-                <span className="text-[13px] text-secondaire">Échap pour fermer</span>
+                <span className="text-[13px] text-secondaire">Esc to close</span>
               )}
             </div>
 
@@ -322,11 +323,11 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                   <div className="flex items-center gap-2.5">
                     <Picto id="historique" className="text-[24px] text-keep-texte" />
                     <h2 id="journal-ouvert-titre" className="titre text-[28px]">
-                      Courbe d&apos;apprentissage
+                      Learning curve
                     </h2>
                   </div>
                   <p className="etiquette text-secondaire">
-                    Pannes dont la pièce posée était dans les 3 pièces probables
+                    Breakdowns whose fitted part was among the 3 likely parts
                   </p>
                   <GraphiqueCourbe
                     points={j.courbe}
@@ -340,8 +341,7 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                   style={{ "--i": 2 } as CSSProperties}
                 >
                   <p className="text-[13px] leading-normal text-secondaire">
-                    PROME apprend ses leçons sur la première année : elles comptent à partir de la
-                    deuxième.
+                    PROME learns its lessons on year one: they count from year two.
                   </p>
                   <Trimestres points={j.courbe} />
                 </aside>
@@ -352,11 +352,11 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                   <div className="flex items-center gap-2.5">
                     <Picto id="onde" className="text-[24px] text-keep-texte" />
                     <h2 id="journal-ouvert-titre" className="titre text-[28px]">
-                      Ce que PROME a cherché seul
+                      What PROME searched alone
                     </h2>
                   </div>
                   <p className="etiquette text-secondaire">
-                    {j.recherche.nbEssais} essais, écart de chaque idée sur la première année
+                    {j.recherche.nbEssais} trials, gap of each idea on year one
                   </p>
                   <GraphiqueEcarts series={essais} source={j.moteur} />
                 </div>
@@ -365,17 +365,16 @@ export function JournalCases({ j }: { j: JournalPrepare }) {
                   style={{ "--i": 2 } as CSSProperties}
                 >
                   <p className="max-w-[44ch] text-[16px] leading-snug font-medium">
-                    {j.recherche.phrase}
+                    {enD(j.recherche.phrase)}
                   </p>
                   <p className="text-[13px] leading-normal text-secondaire">
-                    Appris sur {milliers(j.recherche.casAppris)} pannes, comparé sur{" "}
-                    {milliers(j.recherche.casCompares)}. Barre à passer :{" "}
-                    {nombre(j.recherche.barre, 1)} fois l&apos;incertitude, pour{" "}
-                    {j.recherche.nbEssais} essais.
+                    Learned on {milliers(j.recherche.casAppris)} breakdowns, compared on{" "}
+                    {milliers(j.recherche.casCompares)}. Bar to clear:{" "}
+                    {nombre(j.recherche.barre, 1)} times the uncertainty, for{" "}
+                    {j.recherche.nbEssais} trials.
                   </p>
                   <p className="text-[13px] leading-normal text-secondaire">
-                    Écarts mesurés sur la première année. Seule l&apos;idée retenue passe l&apos;examen
-                    de la deuxième.
+                    Gaps measured on year one. Only the kept idea sits the year two exam.
                   </p>
                 </aside>
               </div>
@@ -405,7 +404,7 @@ function Regle({ lecon, calculeLe }: { lecon: LeconJournal; calculeLe: string })
               <span className={cn("etiquette", verdict.texte)}>{verdict.mot}</span>
             </p>
             <h2 id="journal-ouvert-titre" className="text-[24px] leading-tight font-semibold">
-              {lecon.texte}
+              {enD(lecon.texte)}
             </h2>
           </div>
           {ecart === null ? null : (
@@ -418,7 +417,7 @@ function Regle({ lecon, calculeLe }: { lecon: LeconJournal; calculeLe: string })
           )}
         </div>
         {lecon.avant === null || lecon.apres === null ? (
-          <p className="text-[15px] text-secondaire">Pas de mesure pour cette règle.</p>
+          <p className="text-[15px] text-secondaire">No measure for this rule.</p>
         ) : (
           <GraphiqueAvantApres
             avant={lecon.avant}
@@ -433,7 +432,7 @@ function Regle({ lecon, calculeLe }: { lecon: LeconJournal; calculeLe: string })
         className="entre flex flex-col gap-2 lg:border-l lg:border-trait lg:pl-8"
         style={{ "--i": 2 } as CSSProperties}
       >
-        <p className="etiquette text-secondaire">Pourquoi ce verdict</p>
+        <p className="etiquette text-secondaire">Why this verdict</p>
         <Motifs lecon={lecon} className="text-[13px]" />
       </aside>
     </div>

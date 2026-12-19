@@ -4,7 +4,7 @@ import { COQUILLE_DIRECTION } from "@/components/prome/DirectionDonnees";
 import { DirectionPanneaux } from "@/components/prome/DirectionPanneaux";
 import { MicButton } from "@/components/prome/MicButton";
 
-export const metadata: Metadata = { title: "PROME · Logistique et direction" };
+export const metadata: Metadata = { title: "PROME · Logistics and management" };
 
 // Logistics and management, on one screen: the decision on the left, four panels
 // on the right (the facts, the reasoning, where the money goes, what it learned).

@@ -41,7 +41,7 @@ export function Coquille({
   titre,
   pour,
   simule,
-  mention = "Données simulées",
+  mention = "Simulated data",
   qui,
   telephoneNu,
   children,
@@ -50,7 +50,7 @@ export function Coquille({
   return (
     <div className="flex min-h-dvh flex-1 flex-col md:flex-row">
       <nav
-        aria-label="Espaces"
+        aria-label="Spaces"
         className={cn(
           "z-40 flex shrink-0 items-center gap-1 bg-obsidian px-3 py-1.5 md:sticky md:top-0 md:h-dvh md:w-[var(--rail)] md:flex-col md:gap-0 md:px-0 md:py-3",
           telephoneNu && "max-md:hidden",
@@ -58,7 +58,7 @@ export function Coquille({
       >
         <Link
           href="/"
-          aria-label="Accueil de PROME"
+          aria-label="PROME home"
           className="grid size-11 place-items-center text-[30px] text-white transition-transform duration-200 hover:rotate-[36deg] active:scale-[0.94] md:mb-4"
         >
           <Embleme />
@@ -89,7 +89,13 @@ export function Coquille({
                   id={e.picto}
                   className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:scale-110"
                 />
-                <span className="hidden text-[10.5px] leading-none font-semibold md:block">
+                {/* A long name ("Management") is set a little tighter to stay inside the 60 px cell. */}
+                <span
+                  className={cn(
+                    "hidden leading-none font-semibold md:block",
+                    e.nom.length > 9 ? "text-[9.5px] tracking-[-0.02em]" : "text-[10.5px]",
+                  )}
+                >
                   {e.nom}
                 </span>
 
@@ -131,9 +137,10 @@ export function Coquille({
           {pour ? (
             <p className="etiquette hidden min-w-0 truncate text-white/75 sm:block">{pour}</p>
           ) : null}
-          {/* One white capsule on the band: it reads on the red and on the grey alike. */}
-          <div className="ml-auto flex h-11 shrink-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)]">
-            <p role="note" title={simule} className="etiquette pr-1">
+          {/* One white capsule on the band: it reads on the red and on the grey alike.
+              On a phone it gives way: a long label wraps on two lines instead of pushing the page. */}
+          <div className="ml-auto flex h-11 min-w-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)] sm:shrink-0">
+            <p role="note" title={simule} className="etiquette min-w-0 pr-1 text-balance max-sm:leading-[1.2]">
               {mention}
             </p>
             <Notifications />

@@ -36,7 +36,7 @@ const jetbrainsMono = localFont({
 export const metadata: Metadata = {
   title: "PROME",
   description:
-    "PROME travaille à côté de chaque personne de Brévane. Chaque panne rend Brévane plus intelligente.",
+    "PROME works beside every person at Brévane. Every breakdown makes Brévane smarter.",
   applicationName: "PROME",
   // Added to the home screen of a phone, PROME opens full screen, like an app.
   appleWebApp: { capable: true, title: "PROME", statusBarStyle: "black-translucent" },
@@ -50,7 +50,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="fr"
+      lang="en"
       className={`${inter.variable} ${barlowCondensed.variable} ${chiffres.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

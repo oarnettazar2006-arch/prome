@@ -2,7 +2,9 @@
 // plus the fields the audit asked for: id, time, a source on every proof,
 // the real steps PROME took, and what it keeps after the human decides.
 
-export type Espace = "service_client" | "technicien" | "logistique" | "direction";
+import { jourFr } from "./depuis-api";
+
+export type Espace ="service_client" | "technicien" | "logistique" | "direction";
 
 export type StatutDecision = "en_attente" | "acceptee" | "modifiee" | "refusee";
 
@@ -58,47 +60,47 @@ export type Decision = {
 };
 
 export const LIBELLE_ESPACE: Record<Espace, string> = {
-  service_client: "Service client et planning",
-  technicien: "Technicien",
-  logistique: "Logistique",
-  direction: "Direction",
+  service_client: "Customer service and scheduling",
+  technicien: "Technician",
+  logistique: "Logistics",
+  direction: "Management",
 };
 
 export const LIBELLE_STATUT: Record<StatutDecision, string> = {
-  en_attente: "En attente",
-  acceptee: "Acceptée",
-  modifiee: "Modifiée",
-  refusee: "Refusée",
+  en_attente: "Pending",
+  acceptee: "Accepted",
+  modifiee: "Edited",
+  refusee: "Declined",
 };
 
 export const LIBELLE_SOURCE: Record<SourceId, string> = {
-  appels: "Appels",
-  historique: "Historique machine",
-  stock: "Stock camion",
-  contrats: "Contrats",
+  appels: "Calls",
+  historique: "Machine history",
+  stock: "Van stock",
+  contrats: "Contracts",
 };
 
 /** What PROME keeps when the decision gives no line of its own. */
 export function retientParDefaut(statut: StatutDecision, raison?: string): string {
   switch (statut) {
     case "acceptee":
-      return "Décision prise sur cet écran. L'effet se vérifie à la date du suivi.";
+      return "Decision made on this screen. The effect is checked on the follow-up date.";
     case "modifiee":
       return raison
-        ? `Changement demandé : « ${raison} ». Il reste sur cet écran, rien n'est encore parti.`
-        : "Changement demandé. Il reste sur cet écran, rien n'est encore parti.";
+        ? `Change requested: "${raison}". It stays on this screen, nothing has been sent yet.`
+        : "Change requested. It stays on this screen, nothing has been sent yet.";
     case "refusee":
       return raison
-        ? `Refusé : « ${raison} ». La raison reste sur cet écran, rien n'est encore parti.`
-        : "Refusé.";
+        ? `Declined: "${raison}". The reason stays on this screen, nothing has been sent yet.`
+        : "Declined.";
     default:
       return "";
   }
 }
 
-/** "19/12/2026 à 14:02" from an ISO string, without depending on the device locale. */
+/** "19 Dec 2026 at 14:02" from an ISO string, without depending on the device locale. */
 export function formatHorodatage(iso: string): string {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
   if (!m) return iso;
-  return `${m[3]}/${m[2]}/${m[1]} à ${m[4]}:${m[5]}`;
+  return `${jourFr(iso)} at ${m[4]}:${m[5]}`;
 }

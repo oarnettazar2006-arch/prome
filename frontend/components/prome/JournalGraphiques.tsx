@@ -17,14 +17,14 @@ function borne(v: number): number {
 }
 
 function pct(part: number, decimales = 1): string {
-  return `${(part * 100).toLocaleString("fr-FR", {
+  return `${(part * 100).toLocaleString("en-GB", {
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
-  })}\u00a0%`;
+  })}%`;
 }
 
 function pts(ecart: number): string {
-  const v = (Math.abs(ecart) * 100).toLocaleString("fr-FR", {
+  const v = (Math.abs(ecart) * 100).toLocaleString("en-GB", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -50,11 +50,11 @@ type AvantApres = {
 /** The small chart of a case: the two rates as flutes, the gap in its colour. */
 export function GraphiqueMini({ avant, apres, ton, source }: AvantApres) {
   return (
-    <span className="block" title={`Source : ${source}`}>
+    <span className="block" title={`Source: ${source}`}>
       <Cannelures
         part={apres}
         avant={avant}
-        libelle={`${pct(avant, 0)} sans la règle, ${pct(apres, 0)} avec`}
+        libelle={`${pct(avant, 0)} without the rule, ${pct(apres, 0)} with it`}
         className={cn("text-steel/60", GAIN_CANNELURES[ton])}
       />
     </span>
@@ -82,8 +82,8 @@ export function GraphiqueAvantApres({
   apres,
   ton,
   source,
-  libelleAvant = "Sans la règle",
-  libelleApres = "Avec la règle",
+  libelleAvant = "Without the rule",
+  libelleApres = "With the rule",
 }: AvantApres & { libelleAvant?: string; libelleApres?: string }) {
   const a = borne(avant);
   const b = borne(apres);
@@ -96,8 +96,8 @@ export function GraphiqueAvantApres({
   return (
     <figure
       className="flex flex-col gap-2"
-      title={`Source : ${source}`}
-      aria-label={`${libelleAvant} : ${pct(a)}. ${libelleApres} : ${pct(b)}. Écart ${pts(b - a)}.`}
+      title={`Source: ${source}`}
+      aria-label={`${libelleAvant}: ${pct(a)}. ${libelleApres}: ${pct(b)}. Gap ${pts(b - a)}.`}
       role="img"
     >
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-4">
@@ -157,11 +157,11 @@ export function GraphiqueAvantApres({
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-4">
         <span />
         <span className="mr-16 flex justify-between text-[12px] text-secondaire tabular-nums md:mr-0">
-          <span>0&nbsp;%</span>
-          <span>25&nbsp;%</span>
-          <span>50&nbsp;%</span>
-          <span>75&nbsp;%</span>
-          <span>100&nbsp;%</span>
+          <span>0%</span>
+          <span>25%</span>
+          <span>50%</span>
+          <span>75%</span>
+          <span>100%</span>
         </span>
       </div>
     </figure>
@@ -201,7 +201,7 @@ export type Ecart = {
 export function GraphiqueEcarts({ series, source }: { series: Ecart[]; source: string }) {
   const max = Math.max(0.001, ...series.map((s) => Math.abs(s.valeur)));
   return (
-    <ul className="flex flex-col text-[13px]" title={`Source : ${source}`}>
+    <ul className="flex flex-col text-[13px]" title={`Source: ${source}`}>
       {series.map((s, k) => {
         const largeur = (Math.abs(s.valeur) / max) * 50;
         return (
@@ -211,7 +211,7 @@ export function GraphiqueEcarts({ series, source }: { series: Ecart[]; source: s
             ) : null}
             <div
               className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_4.5rem] items-center gap-x-4 border-t border-trait py-1"
-              aria-label={`${s.libelle} : ${pts(s.valeur)}${s.retenue ? ", retenue" : ""}`}
+              aria-label={`${s.libelle}: ${pts(s.valeur)}${s.retenue ? ", kept" : ""}`}
             >
               <span className={cn("truncate", s.retenue ? "font-semibold" : "text-secondaire")}>
                 {s.libelle}

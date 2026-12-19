@@ -12,7 +12,7 @@ Plan commun d'Oscar et Amdy, réuni le 19.12 à 12h00. Tenu par la zone Récit (
 - Wow 1 : un juré appelle en jouant un vrai client. Il raccroche, et la fiche, la gravité, les pièces probables et le brief du technicien sont prêts.
 - Wow 2 : tout a été calculé par un Mac posé en haut de l'amphi.
 - Pistes de la grille servies : capture terrain, et mémoire partagée.
-- Langue de l'interface : français.
+- Langue de l'interface : anglais (décision d'Amdy le 19/12 à 15h50, comme le deck et le README). Le client parle français au téléphone : sa phrase reste affichée telle qu'entendue. Le moteur répond en français ; l'interface traduit ses phrases fixes à l'affichage (`frontend/components/prome/anglais.ts`).
 
 ## Les écrans
 | Écran | Support | La décision qu'on y prend |

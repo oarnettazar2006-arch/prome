@@ -35,13 +35,13 @@ async function Charge({ vue }: { vue: (j: JournalPrepare) => ReactNode }) {
   if (reponse === null) {
     return (
       <div className="px-5 py-10 md:px-8">
-        <Erreur detail="Le calcul des examens a échoué. Recharge la page pour le relancer." />
+        <Erreur detail="The exams could not be calculated. Reload the page to run them again." />
       </div>
     );
   }
 
   const { calcul, courbe, lecons, recherche } = reponse;
-  const calculeLe = new Date(calcul.faitLe).toLocaleString("fr-FR", {
+  const calculeLe = new Date(calcul.faitLe).toLocaleString("en-GB", {
     dateStyle: "short",
     timeStyle: "medium",
     timeZone: "Europe/Paris",
@@ -55,19 +55,19 @@ async function Charge({ vue }: { vue: (j: JournalPrepare) => ReactNode }) {
     lecons,
     recherche,
     calculeLe,
-    moteur: `calculé par l'app le ${calculeLe} (GET /api/apprentissage)`,
+    moteur: `calculated by the app on ${calculeLe} (GET /api/apprentissage)`,
     secondes: nombre(calcul.dureeMs / 1000, 1),
     gardees: compter(lecons, "gardee"),
     verdicts: [
-      accord(compter(lecons, "gardee"), "gardée", "gardées"),
-      accord(compter(lecons, "rejetee"), "rejetée", "rejetées"),
-      accord(compter(lecons, "pas_assez_de_cas"), "sans assez de cas", "sans assez de cas"),
-      accord(compter(lecons, "regle_humaine"), "règle humaine", "règles humaines"),
+      accord(compter(lecons, "gardee"), "kept", "kept"),
+      accord(compter(lecons, "rejetee"), "rejected", "rejected"),
+      accord(compter(lecons, "pas_assez_de_cas"), "without enough cases", "without enough cases"),
+      accord(compter(lecons, "regle_humaine"), "human rule", "human rules"),
     ].filter((v): v is string => v !== null),
     retenues: recherche.idees.filter((i) => i.retenue).length,
     resume:
       dernier && premier
-        ? `Pièce posée parmi les 3 probables, de ${trimestreFr(premier.trimestre)} à ${trimestreFr(dernier.trimestre)}. Dernier trimestre : ${pourcent(dernier.top3)} sans les leçons${dernier.top3AvecLecons === null ? "" : `, ${pourcent(dernier.top3AvecLecons)} avec`}.`
+        ? `Part fitted among the 3 probable ones, from ${trimestreFr(premier.trimestre)} to ${trimestreFr(dernier.trimestre)}. Last quarter: ${pourcent(dernier.top3)} without the lessons${dernier.top3AvecLecons === null ? "" : `, ${pourcent(dernier.top3AvecLecons)} with them`}.`
         : "",
   });
 }
@@ -79,8 +79,8 @@ export function JournalCharge({ vue }: { vue: (j: JournalPrepare) => ReactNode }
       fallback={
         <div className="px-5 py-10 md:px-8">
           <Attente
-            titre="PROME refait ses examens"
-            detail="Il relit deux ans de visites. Quelques secondes au premier passage."
+            titre="PROME is running its exams again"
+            detail="It rereads two years of visits. A few seconds the first time."
           />
         </div>
       }

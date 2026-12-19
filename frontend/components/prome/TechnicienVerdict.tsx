@@ -12,6 +12,9 @@ import {
   PHOTO_EXEMPLE,
   SOURCE_CAS,
   brief,
+  en,
+  enTech,
+  parGroupe,
   propositions,
   vibrer,
 } from "./TechnicienDonnees";
@@ -32,7 +35,7 @@ function Coins() {
 
 /** The hour of the shot, read on the clock of the browser. */
 function heureDe(d: Date): string {
-  return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 type Props = {
@@ -43,15 +46,17 @@ type Props = {
 };
 
 /**
- * The verdict, "La photo d'abord": PROME asks for a photo of the part, and the
+ * The verdict, "Photo first": PROME asks for a photo of the part, and the
  * viewfinder is live in the square. A touch on the shutter flashes, the image
- * stands still with the hour of the shot. Then the repeated fault and the parts.
+ * stands still with the hour of the shot. Then the repeated breakdown and the
+ * material to take, by group, each with where to find it.
  */
 export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
   const [prise, setPrise] = useState<string | null>(null);
   const [eclair, setEclair] = useState(0);
   const demande = brief.aDemander;
   const repetee = brief.faits.pieceRepetee;
+  const groupes = parGroupe(MATERIEL_A_PRENDRE, (m) => m.materiel.groupe);
 
   function declencher() {
     vibrer(12);
@@ -69,17 +74,20 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-3">
         {demande ? (
           <section className="flex flex-col gap-2">
-            <h2 className="etiquette text-vermilion-texte">PROME te demande une photo</h2>
-            <p className="text-[16px] leading-snug font-semibold">{demande.phrase}</p>
+            <h2 className="etiquette inline-flex items-center gap-2 text-vermilion-texte">
+              <Picto id="camera" className="text-[18px]" />
+              PROME asks you for a photo
+            </h2>
+            <p className="text-[16px] leading-snug font-semibold">{enTech(demande.phrase)}</p>
 
             {/* On a short phone the viewfinder gives up height first, so the button stays in view. */}
-            <div className="relative mt-1 h-[214px] overflow-hidden bg-ink max-md:h-[clamp(150px,calc(100dvh-620px),214px)]">
+            <div className="relative mt-1 h-[180px] overflow-hidden bg-ink max-md:h-[clamp(150px,calc(100dvh-680px),214px)]">
               <Image
                 src={PHOTO_EXEMPLE.src}
                 alt={PHOTO_EXEMPLE.alt}
                 fill
                 sizes="390px"
-                className={`object-cover object-[45%_55%] ${prise || fige ? styles.prise : styles.vise}`}
+                className={`object-cover object-[42%_66%] ${prise || fige ? styles.prise : styles.vise}`}
               />
               {/* Shade at the top and the bottom, so the white marks read on the photo. */}
               <span
@@ -98,14 +106,14 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
                     role="status"
                     className="etiquette absolute bottom-4 left-5 inline-flex min-h-14 items-center text-white"
                   >
-                    Prise à {prise}
+                    Taken at {prise}
                   </p>
                   <button
                     type="button"
                     onClick={reprendre}
                     className="absolute right-4 bottom-4 inline-flex min-h-14 items-center px-1 text-[15px] font-semibold text-white underline decoration-1 underline-offset-[5px]"
                   >
-                    Reprendre
+                    Retake
                   </button>
                 </>
               ) : (
@@ -115,12 +123,12 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
                       aria-hidden
                       className={`size-2 rounded-full bg-vermilion ${fige ? "" : styles.direct}`}
                     />
-                    En direct
+                    Live
                   </p>
                   <button
                     type="button"
                     onClick={declencher}
-                    aria-label="Prendre la photo"
+                    aria-label="Take the photo"
                     className="absolute bottom-3 left-1/2 grid size-16 -translate-x-1/2 place-items-center rounded-full border-[3px] border-white transition-transform duration-150 active:scale-[0.92]"
                   >
                     <span aria-hidden className="size-[46px] rounded-full bg-white" />
@@ -136,9 +144,7 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
                 />
               ) : null}
             </div>
-            <p className="text-[12px] leading-snug text-secondaire">
-              Image d&apos;exemple générée par IA
-            </p>
+            <p className="text-[12px] leading-snug text-secondaire">Example image, generated by AI</p>
           </section>
         ) : null}
 
@@ -147,34 +153,47 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
             {NOM_MACHINE} · {jourFr(propositions.date)}
           </p>
           {repetee ? (
-            <p className="titre text-[28px]">
-              {repetee.piece} changée{" "}
-              <span className="text-vermilion-texte">{repetee.fois} fois</span>
+            <p className="titre inline-flex items-center gap-2.5 text-[26px]">
+              <Picto id="alerte" className="shrink-0 text-[26px] text-vermilion-texte" />
+              <span>
+                {en(repetee.piece)} changed{" "}
+                <span className="text-vermilion-texte">{repetee.fois} times</span>
+              </span>
             </p>
           ) : null}
         </section>
 
         <section className="flex flex-col">
-          <h2 className="etiquette text-secondaire">Matériel à prendre</h2>
-          <ul className="flex flex-col">
-            {MATERIEL_A_PRENDRE.map(({ materiel, casSemblables, ou }) => (
-              <li
-                key={materiel.id}
-                className="flex min-h-14 items-center gap-3 border-t border-trait first:border-t-0"
-              >
-                <Picto id={materiel.picto} className="shrink-0 text-[24px]" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[15px] leading-tight">{materiel.nom}</span>
-                  <span className="etiquette text-secondaire">{ou}</span>
-                </span>
-                <Chiffre
-                  valeur={`${casSemblables} cas`}
-                  source={SOURCE_CAS}
-                  className="min-h-14 min-w-14 shrink-0 justify-end text-[14px] whitespace-nowrap"
-                />
-              </li>
-            ))}
-          </ul>
+          <h2 className="etiquette text-secondaire">Material to take</h2>
+          {groupes.map((g) => (
+            <div key={g.id} className="flex flex-col">
+              <p className="etiquette inline-flex min-h-7 items-center gap-2 text-ink">
+                <Picto id={g.picto} className="shrink-0 text-[22px]" />
+                {g.nom}
+              </p>
+              <ul className="flex flex-col">
+                {g.items.map(({ materiel, casSemblables, ou }) => (
+                  <li
+                    key={materiel.id}
+                    className="flex min-h-14 items-center gap-3 border-t border-trait pl-[30px]"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[15px] leading-tight">{materiel.nom}</span>
+                      <span className="etiquette inline-flex items-center gap-1.5 text-secondaire">
+                        <Picto id={ou.picto} className="shrink-0 text-[16px]" />
+                        {ou.texte}
+                      </span>
+                    </span>
+                    <Chiffre
+                      valeur={`${casSemblables} cases`}
+                      source={SOURCE_CAS}
+                      className="min-h-14 min-w-14 shrink-0 justify-end text-[14px] whitespace-nowrap"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       </div>
 
@@ -188,12 +207,12 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
             }}
             className={BOUTON_PRINCIPAL}
           >
-            Démarrer l&apos;intervention
+            Start the job
           </button>
         ) : (
           <button type="button" onClick={declencher} className={BOUTON_PRINCIPAL}>
             <Picto id="camera" className="text-[22px]" />
-            Prendre la photo
+            Take the photo
           </button>
         )}
       </div>

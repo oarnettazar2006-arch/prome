@@ -7,27 +7,27 @@ import { cn } from "@/lib/utils";
 import { Chiffre } from "./Chiffre";
 import { milliers } from "./depuis-api";
 
-/** 0.5679 becomes "57 %". */
+/** 0.5679 becomes "57%". */
 function pourcent(part: number): string {
-  return `${Math.round(part * 100)}\u00a0%`;
+  return `${Math.round(part * 100)}%`;
 }
 
-/** 0.0637 becomes "+6,4 pt". */
+/** 0.0637 becomes "+6.4 pt". */
 function enPoints(ecart: number): string {
-  const v = (Math.abs(ecart) * 100).toLocaleString("fr-FR", {
+  const v = (Math.abs(ecart) * 100).toLocaleString("en-GB", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
   return `${ecart < 0 ? "−" : "+"}${v}\u00a0pt`;
 }
 
-/** "2025-T1" becomes ["T1", "2025"]. */
+/** "2025-T1" becomes ["Q1", "2025"]. */
 function decoupe(trimestre: string): [string, string] {
   const [annee, t] = trimestre.split("-");
-  return [t ?? trimestre, t ? annee : ""];
+  return t ? [t.replace(/^T/, "Q"), annee] : [trimestre, ""];
 }
 
-/** "2025-T1" becomes "T1 2025". */
+/** "2025-T1" becomes "Q1 2025". */
 function trimestreFr(trimestre: string): string {
   const [t, annee] = decoupe(trimestre);
   return annee ? `${t} ${annee}` : t;
@@ -37,9 +37,9 @@ function trimestreFr(trimestre: string): string {
 function lecture(p: PointCourbe): string {
   const avec =
     p.top3AvecLecons === null
-      ? "leçons pas encore apprises"
-      : `${pourcent(p.top3AvecLecons)} avec, écart ${enPoints(p.top3AvecLecons - p.top3)}`;
-  return `${trimestreFr(p.trimestre)} : ${pourcent(p.top3)} sans les leçons, ${avec}, ${milliers(p.nbCas)} pannes`;
+      ? "lessons not learned yet"
+      : `${pourcent(p.top3AvecLecons)} with, gap ${enPoints(p.top3AvecLecons - p.top3)}`;
+  return `${trimestreFr(p.trimestre)}: ${pourcent(p.top3)} without the lessons, ${avec}, ${milliers(p.nbCas)} breakdowns`;
 }
 
 const GLISSE = "transform 180ms var(--ease), opacity 180ms ease-out";
@@ -186,7 +186,7 @@ function Trace({ points, largeur: L, hauteur: H, resume, actif, choisir, classNa
               fontWeight="500"
               fill="var(--keep-text)"
             >
-              Les leçons comptent
+              Lessons count
             </text>
           </g>
         ) : null}
@@ -294,7 +294,7 @@ function Trace({ points, largeur: L, hauteur: H, resume, actif, choisir, classNa
 
       {/* One button per quarter, laid over its column. Only one takes the Tab key:
           the arrows move from one quarter to the next. */}
-      <div role="group" aria-label="Trimestres de la courbe" className="absolute inset-0">
+      <div role="group" aria-label="Quarters of the curve" className="absolute inset-0">
         {points.map((p, i) => (
           <button
             key={p.trimestre}
@@ -339,7 +339,7 @@ export function JournalCourbe({ points, resume, source, className }: Props) {
   if (points.length < 2) return null;
 
   const p = points[Math.min(points.length - 1, actif ?? points.length - 1)];
-  const sourceP = `${milliers(p.nbCas)} pannes, ${trimestreFr(p.trimestre)}, ${source}`;
+  const sourceP = `${milliers(p.nbCas)} breakdowns, ${trimestreFr(p.trimestre)}, ${source}`;
   const ecart = p.top3AvecLecons === null ? null : p.top3AvecLecons - p.top3;
 
   return (
@@ -348,9 +348,9 @@ export function JournalCourbe({ points, resume, source, className }: Props) {
         <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-trait py-3">
           <span className="titre text-[22px]">{trimestreFr(p.trimestre)}</span>
           <span className="etiquette text-secondaire tabular-nums">
-            {actif === null ? "Dernier trimestre · " : ""}
-            {ecart === null ? "leçons pas encore apprises" : `écart ${enPoints(ecart)}`} ·{" "}
-            {milliers(p.nbCas)} pannes
+            {actif === null ? "Last quarter · " : ""}
+            {ecart === null ? "lessons not learned yet" : `gap ${enPoints(ecart)}`} ·{" "}
+            {milliers(p.nbCas)} breakdowns
           </span>
         </p>
         <dl
@@ -360,7 +360,7 @@ export function JournalCourbe({ points, resume, source, className }: Props) {
           <div className="flex flex-col py-4 pr-4">
             <dd className="flex min-h-16 items-center text-keep-texte">
               {p.top3AvecLecons === null ? (
-                <span className="titre text-[30px] text-secondaire">Pas encore</span>
+                <span className="titre text-[30px] text-secondaire">Not yet</span>
               ) : (
                 <Chiffre
                   cle
@@ -370,13 +370,13 @@ export function JournalCourbe({ points, resume, source, className }: Props) {
                 />
               )}
             </dd>
-            <dt className="text-[15px] leading-snug">avec les leçons gardées</dt>
+            <dt className="text-[15px] leading-snug">with the kept lessons</dt>
           </div>
           <div className="flex flex-col border-l border-trait py-4 pl-5">
             <dd className="flex min-h-16 items-center">
               <Chiffre cle valeur={pourcent(p.top3)} source={sourceP} className="no-underline" />
             </dd>
-            <dt className="text-[15px] leading-snug">sans les leçons</dt>
+            <dt className="text-[15px] leading-snug">without the lessons</dt>
           </div>
         </dl>
       </div>
@@ -403,14 +403,14 @@ export function JournalCourbe({ points, resume, source, className }: Props) {
         <figcaption className="flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
           <span className="inline-flex items-center gap-2 text-secondaire">
             <span aria-hidden className="h-0.5 w-5 bg-secondaire" />
-            Sans les leçons
+            Without the lessons
           </span>
           <span className="inline-flex items-center gap-2 text-keep-texte">
             <span aria-hidden className="h-[3px] w-5 bg-keep-texte" />
-            Avec les leçons gardées
+            With the kept lessons
           </span>
           <span className="text-secondaire max-md:hidden">
-            Survole un trimestre, ou parcours-les avec les flèches.
+            Hover a quarter, or move through them with the arrow keys.
           </span>
         </figcaption>
       </figure>

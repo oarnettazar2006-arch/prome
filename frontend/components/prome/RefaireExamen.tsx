@@ -17,7 +17,7 @@ export function RefaireExamen() {
       className="inline-flex min-h-12 items-center gap-2.5 rounded-xl border-[1.5px] border-texte px-5 text-[16px] font-semibold transition-transform duration-150 active:scale-[0.97] disabled:opacity-60"
     >
       <RotateCw aria-hidden className={cn("size-4", enCours && "motion-safe:animate-spin")} />
-      {enCours ? "Examen en cours" : "Refaire l'examen"}
+      {enCours ? "Exam running" : "Run the exam again"}
     </button>
   );
 }

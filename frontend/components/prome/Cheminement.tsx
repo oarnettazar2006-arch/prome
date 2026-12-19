@@ -147,7 +147,7 @@ function Etape({ pas, rang, suite, fraiche, ouvert, onBasculer }: EtapeProps) {
                       {d.titre ? (
                         <span className="text-[13.5px] leading-snug font-semibold">
                           {d.titre}
-                          {d.retenu ? <span className="text-keep-texte"> · retenu</span> : null}
+                          {d.retenu ? <span className="text-keep-texte"> · kept</span> : null}
                         </span>
                       ) : null}
                       <span
@@ -183,11 +183,11 @@ export function Cheminement({ pas, visibles, enCours = false, bilan, className }
   const enDirect = visibles !== undefined;
   const compteur =
     enDirect && atteints.length < pas.length
-      ? `${atteints.length} sur ${pas.length}`
-      : `${pas.length} étape${pas.length > 1 ? "s" : ""}`;
+      ? `${atteints.length} of ${pas.length}`
+      : `${pas.length} step${pas.length === 1 ? "" : "s"}`;
 
   return (
-    <aside aria-label="Comment PROME a réfléchi" className={cn("flex flex-col gap-3", className)}>
+    <aside aria-label="How PROME reasoned" className={cn("flex flex-col gap-3", className)}>
       <header className="flex items-start gap-2.5">
         <Embleme
           mouvement={enCours ? "vivant" : "fixe"}
@@ -196,7 +196,7 @@ export function Cheminement({ pas, visibles, enCours = false, bilan, className }
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <h3 className="titre text-[19px]">
-              {enCours ? "PROME réfléchit" : "Comment PROME a réfléchi"}
+              {enCours ? "PROME is thinking" : "How PROME reasoned"}
             </h3>
             <p className="etiquette whitespace-nowrap text-secondaire tabular-nums">{compteur}</p>
           </div>
@@ -206,7 +206,7 @@ export function Cheminement({ pas, visibles, enCours = false, bilan, className }
 
       {atteints.length === 0 && !enCours ? (
         <p className="text-[14px] leading-snug text-secondaire">
-          Chaque étape s&apos;écrira ici, dans l&apos;ordre, avec ce qu&apos;il a lu.
+          Each step will appear here, in order, with what it read.
         </p>
       ) : (
         <ol aria-live="polite" className="flex flex-col">
@@ -230,7 +230,7 @@ export function Cheminement({ pas, visibles, enCours = false, bilan, className }
                 <Embleme mouvement="vivant" />
               </span>
               <p className="animate-pulse text-[14px] font-semibold text-vermilion-texte">
-                PROME cherche
+                PROME is searching
               </p>
             </li>
           ) : null}

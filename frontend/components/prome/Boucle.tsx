@@ -12,12 +12,12 @@ type Temps = {
 
 /** The loop of PROME, in the order it happens on one call. */
 const TEMPS: Temps[] = [
-  { verbe: "Écouter", quoi: "PROME suit l'appel, mot après mot.", picto: "onde" },
-  { verbe: "Proposer", quoi: "La pièce, le technicien, et la preuve.", picto: "piece" },
-  { verbe: "Décider", quoi: "Toi : accepter, modifier ou refuser.", picto: "contrat" },
+  { verbe: "Listen", quoi: "PROME follows the call, word by word.", picto: "onde" },
+  { verbe: "Suggest", quoi: "The part, the technician, and the proof.", picto: "piece" },
+  { verbe: "Decide", quoi: "You: accept, edit or decline.", picto: "contrat" },
   // True of the engine (docs/API.md, POST /api/decisions): a correction becomes a rule,
   // tested on the history, then kept or rejected. Nothing here says the decision was saved.
-  { verbe: "Apprendre", quoi: "Une règle ne sert qu'après un test sur l'historique.", picto: "historique" },
+  { verbe: "Learn", quoi: "A rule is used only after a test on the history.", picto: "historique" },
 ];
 
 type Props = {
@@ -35,7 +35,7 @@ type Props = {
 export function Boucle({ temps, className }: Props) {
   return (
     <ol
-      aria-label="La boucle de PROME"
+      aria-label="The loop of PROME"
       className={cn("grid shrink-0 grid-cols-4 border-b border-trait", className)}
     >
       {TEMPS.map((t, i) => {
@@ -67,7 +67,7 @@ export function Boucle({ temps, className }: Props) {
             >
               {i + 1}
               <span className="sr-only">
-                {etat === "fait" ? ", fait" : etat === "ici" ? ", en cours" : ", à venir"}
+                {etat === "fait" ? ", done" : etat === "ici" ? ", in progress" : ", to come"}
               </span>
             </span>
             <Picto
@@ -93,7 +93,7 @@ export function Boucle({ temps, className }: Props) {
                 className="entre ml-auto inline-flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-vermilion-texte underline decoration-1 underline-offset-4 after:absolute after:inset-0"
               >
                 <span className="truncate">
-                  Voir<span className="max-xl:sr-only"> les règles testées</span>
+                  See<span className="max-xl:sr-only"> the tested rules</span>
                 </span>
                 <ArrowRight aria-hidden className="size-3.5 shrink-0" />
               </Link>

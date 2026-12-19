@@ -9,131 +9,134 @@ import { decisionDirectionExemple } from "./decisions-direction";
 import { propositionsExemple } from "./propositions";
 
 const INTERVENTIONS = "data/interventions/interventions_idf.csv, machine EQ-242112";
-const MOTEUR = `réponse du moteur au ${jourFr(propositionsExemple.date)} (POST /api/propositions)`;
+const MOTEUR = `engine answer of ${jourFr(propositionsExemple.date)} (POST /api/propositions)`;
 
 /** Lesson `trouvee-autresMarques`, as GET /api/apprentissage served it on 19.12.2026. The live figure is on /journal. */
 export const PIECES_PROBABLES = {
   lecon: "trouvee-autresMarques",
-  sans: "57\u00a0%",
-  avec: "71\u00a0%",
-  source:
-    "3\u202f865 pannes de Paris : leçon apprise sur l'année 1, vérifiée sur l'année 2 (GET /api/apprentissage)",
+  sans: "57%",
+  avec: "71%",
+  source: `${milliers(3865)} Paris breakdowns: lesson learned on year 1, checked on year 2 (GET /api/apprentissage)`,
 };
 
-/** Customer service and planning: the call from Crêpes & Co Sud 50 (CLI-21741). */
+/** Customer service and scheduling: the call from Crêpes & Co Sud 50 (CLI-21741). */
 export const decisionAppel: Decision = {
   id: "exemple-appel-EQ-242112",
   salle: "exemple",
   espace: "service_client",
   horodatage: null,
   contexte: [
-    { label: "EQ-242112", docId: "data/parc/parc_equipements.csv, ligne EQ-242112" },
-    { label: "Crêpes & Co Sud 50", docId: "data/crm/clients_idf_sellsy.csv, client CLI-21741" },
+    { label: "EQ-242112", docId: "data/parc/parc_equipements.csv, row EQ-242112" },
+    { label: "Crêpes & Co Sud 50", docId: "data/crm/clients_idf_sellsy.csv, customer CLI-21741" },
     {
-      label: "Sans contrat",
-      docId: "data/contrats/contrats_maintenance.csv, aucun contrat pour CLI-21741",
+      label: "No contract",
+      docId: "data/contrats/contrats_maintenance.csv, no contract for CLI-21741",
     },
   ],
-  detection: "Panne répétée : la pompe de vidange a déjà été changée 3 fois en moins de 6 mois.",
+  detection: "Repeated breakdown: the drain pump has already been changed 3 times in under 6 months.",
   critique: true,
   preuves: [
-    { texte: "Pannes sur cette machine depuis mars 2025", valeur: "9", source: `${INTERVENTIONS}, type depannage` },
-    { texte: "Déplacements, retours compris", valeur: "13", source: INTERVENTIONS },
-    { texte: "Techniciens différents", valeur: "11", source: `${INTERVENTIONS}, colonne technicien` },
     {
-      texte: "Pompes de vidange posées, du 10/11/2025 au 27/04/2026",
+      texte: "Breakdowns on this machine since March 2025",
+      valeur: "9",
+      source: `${INTERVENTIONS}, type depannage`,
+    },
+    { texte: "Visits, return visits included", valeur: "13", source: INTERVENTIONS },
+    { texte: "Different technicians", valeur: "11", source: `${INTERVENTIONS}, column technicien` },
+    {
+      texte: `Drain pumps fitted, from ${jourFr("2025-11-10")} to ${jourFr("2026-04-27")}`,
       valeur: "3",
       source:
-        "data/interventions/pieces_utilisees.csv : INT-IDF-2025-17264, INT-IDF-2026-01837, INT-IDF-2026-04889",
+        "data/interventions/pieces_utilisees.csv: INT-IDF-2025-17264, INT-IDF-2026-01837, INT-IDF-2026-04889",
     },
     {
-      texte: "Dernière visite, le 19/08/2026 : client absent",
-      valeur: "Non résolue",
+      texte: `Last visit, ${jourFr("2026-08-19")}: customer absent`,
+      valeur: "Not solved",
       source: "INT-IDF-2026-12413",
     },
     {
-      texte: "Cas passés sur les machines à glaçons Frigonord",
+      texte: "Past cases on Frigonord ice machines",
       valeur: String(propositionsExemple.casSemblables),
       source: MOTEUR,
     },
   ],
   recommandation:
-    "Envoyer Charlotte : même site, libre de 10 h à 12 h, une pompe de vidange Frigonord dans son camion. Lui demander de chercher la cause avant de la changer une quatrième fois.",
+    "Send Charlotte: same site, free from 10:00 to 12:00, a Frigonord drain pump in their van. Ask them to find the cause before changing it a fourth time.",
   gain: PIECES_PROBABLES.avec,
-  gain_detail: `des pannes : la pièce posée était dans les 3 pièces probables. C'était ${PIECES_PROBABLES.sans} avant la leçon que PROME a trouvée seul.`,
+  gain_detail: `of breakdowns: the part fitted was among the 3 likely parts. It was ${PIECES_PROBABLES.sans} before the lesson PROME found on its own.`,
   gain_type: "mesure",
   gain_source: PIECES_PROBABLES.source,
-  suivi: "Dans 30 jours : aucune nouvelle panne de pompe sur EQ-242112.",
+  suivi: "In 30 days: no new pump breakdown on EQ-242112.",
   statut: "en_attente",
   regle_source:
-    "Pièce probable à bord d'abord, puis le niveau du technicien quand la panne revient. Jamais de score par personne.",
+    "Likely part on board first, then the technician's level when the breakdown comes back. Never a score per person.",
   etapes: [
     {
       source: "appels",
-      detail: "Client reconnu : Crêpes & Co Sud 50, Nanterre",
+      detail: "Customer recognised: Crêpes & Co Sud 50, Nanterre",
       lignes: null,
       dureeMs: null,
     },
     {
       source: "historique",
-      detail: "EQ-242112 : 13 déplacements, 11 techniciens, pompe de vidange changée 3 fois",
+      detail: "EQ-242112: 13 visits, 11 technicians, drain pump changed 3 times",
       lignes: null,
       dureeMs: null,
     },
     {
       source: "stock",
-      detail: "Pièces probables : 3 sur 3 en stock à Gennevilliers",
+      detail: "Likely parts: 3 out of 3 in stock at Gennevilliers",
       lignes: null,
       dureeMs: null,
     },
     {
       source: "contrats",
-      detail: "Aucun contrat pour ce client",
+      detail: "No contract for this customer",
       lignes: null,
       dureeMs: null,
     },
   ],
   retient:
-    "Décision d'exemple, gardée sur cet écran seulement. À vérifier dans 30 jours : la pompe a-t-elle tenu ?",
+    "Example decision, kept on this screen only. To check in 30 days: did the pump hold?",
 };
 
 /** Logistics and management: the one decision that goes up to the president, as the engine serves it. */
 export const decisionDirection: Decision = decisionDirectionDepuisApi(decisionDirectionExemple);
 
 const { budget, mesures } = decisionDirectionExemple;
-const ANNEE_2 = `année du ${jourFr(mesures.anneeMesure.debut)} au ${jourFr(mesures.anneeMesure.fin)}`;
-const DIRECTION = "réponse du moteur (GET /api/decisions/direction)";
+const ANNEE_2 = `year from ${jourFr(mesures.anneeMesure.debut)} to ${jourFr(mesures.anneeMesure.fin)}`;
+const DIRECTION = "engine answer (GET /api/decisions/direction)";
 
-/** Behind "Voir les chiffres", never on the home page. */
+/** Behind "See the figures", never on the home page. */
 export const indicateursDirection: Array<{ libelle: string; valeur: string; source: string }> = [
   {
-    libelle: "Pièces demandées vraiment à bord du camion, Paris",
-    valeur: `${Math.round(mesures.demandePresente.taux * 100)}\u00a0%`,
-    source: `${milliers(mesures.demandePresente.servies)} sur ${milliers(mesures.demandePresente.demandes)}, ${ANNEE_2}, ${DIRECTION}`,
+    libelle: "Requested parts really on board the van, Paris",
+    valeur: `${Math.round(mesures.demandePresente.taux * 100)}%`,
+    source: `${milliers(mesures.demandePresente.servies)} out of ${milliers(mesures.demandePresente.demandes)}, ${ANNEE_2}, ${DIRECTION}`,
   },
   {
-    libelle: "Coût exact des pièces à ajouter, hors taxes",
-    valeur: `${milliers(budget.coutHt)}\u00a0€`,
-    source: `plafond de ${milliers(budget.plafondHt)}\u00a0€, prix de catalogue_pieces.csv, ${DIRECTION}`,
+    libelle: "Exact cost of the parts to add, before tax",
+    valeur: `€${milliers(budget.coutHt)}`,
+    source: `cap of €${milliers(budget.plafondHt)}, prices from catalogue_pieces.csv, ${DIRECTION}`,
   },
   {
-    libelle: "Pièces à ajouter",
-    valeur: `${milliers(budget.nbCouples)} dans ${budget.nbCamions} camions`,
-    source: `${budget.nbPieces} références différentes, liste choisie sur l'année 1, ${DIRECTION}`,
+    libelle: "Parts to add",
+    valeur: `${milliers(budget.nbCouples)} in ${budget.nbCamions} vans`,
+    source: `${budget.nbPieces} different references, list chosen on year 1, ${DIRECTION}`,
   },
   {
-    libelle: "Pannes réglées au premier passage, Paris",
-    valeur: "69\u00a0%",
-    source: "interventions_idf.csv, sans les 326 doublons (scripts rev.py et rate.py)",
+    libelle: "Breakdowns fixed on the first visit, Paris",
+    valeur: "69%",
+    source: "interventions_idf.csv, without the 326 duplicates (scripts rev.py and rate.py)",
   },
   {
-    libelle: "Pièce posée parmi les 3 pièces probables",
+    libelle: "Part fitted among the 3 likely parts",
     valeur: PIECES_PROBABLES.avec,
-    source: `${PIECES_PROBABLES.source}. Sans la leçon : ${PIECES_PROBABLES.sans}`,
+    source: `${PIECES_PROBABLES.source}. Without the lesson: ${PIECES_PROBABLES.sans}`,
   },
   {
-    libelle: "Même type de pièce reposé sur la même machine en moins d'un an",
-    valeur: "283 fois",
+    libelle: "Same part type fitted again on the same machine within a year",
+    valeur: "283 times",
     source: "pieces_utilisees.csv, 262 machines (script recur.py)",
   },
 ];

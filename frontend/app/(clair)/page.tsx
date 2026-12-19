@@ -6,8 +6,8 @@ import { ESPACES } from "@/components/prome/espaces";
 
 const buildTime = new Date(
   process.env.NEXT_PUBLIC_BUILD_TIME ?? 0,
-).toLocaleString("fr-FR", {
-  dateStyle: "long",
+).toLocaleString("en-GB", {
+  dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Europe/Paris",
 });
@@ -17,10 +17,10 @@ const buildTime = new Date(
  * visit, puts one decision in front of the management, and learns overnight.
  */
 const TEMPS: Record<string, string> = {
-  "/appel": "Écouter",
-  "/technicien": "Agir juste",
-  "/direction": "Décider",
-  "/journal": "Apprendre",
+  "/appel": "Listen",
+  "/technicien": "Act right",
+  "/direction": "Decide",
+  "/journal": "Learn",
 };
 
 // Home: one screen, no scroll. The material fills the window, still: a clean
@@ -40,8 +40,8 @@ export default function Home() {
       />
 
       <header className="flex items-start justify-between gap-6 px-5 pt-5 sm:px-10 sm:pt-7">
-        <p className="etiquette max-w-[16ch] text-white/70 sm:max-w-none">Version du {buildTime}</p>
-        <p className="etiquette shrink-0 text-right text-white/90">Par Amdy et Oscar</p>
+        <p className="etiquette max-w-[16ch] text-white/70 sm:max-w-none">Version of {buildTime}</p>
+        <p className="etiquette shrink-0 text-right text-white/90">By Amdy and Oscar</p>
       </header>
 
       <div className="flex min-h-0 flex-1 items-center justify-center px-5">
@@ -54,21 +54,21 @@ export default function Home() {
       <div className="flex flex-col gap-5 px-5 pb-5 sm:gap-7 sm:px-10 sm:pb-8">
         <div className="flex flex-col gap-2.5">
           <h1 className="titre max-w-[19em] text-[clamp(22px,2.7vw,40px)]">
-            <span className="monte">Chaque panne rend Brévane plus intelligente.</span>{" "}
+            <span className="monte">Every breakdown makes Brévane smarter.</span>{" "}
             <span className="monte text-white/60" style={{ "--i": 2 } as CSSProperties}>
-              Aujourd&apos;hui, elle l&apos;oublie.
+              Today, it is forgotten.
             </span>
           </h1>
           <p
             className="entre max-w-[46ch] text-[15px] leading-snug text-white/85 sm:text-[17px]"
             style={{ "--i": 5 } as CSSProperties}
           >
-            PROME écoute chaque appel et chaque visite, propose la décision avec sa preuve, retient
-            ce que vous décidez, et s&apos;en sert la fois suivante.
+            PROME listens to every call and every visit, suggests the decision with its proof, keeps
+            what you decide, and uses it the next time.
           </p>
         </div>
 
-        <nav aria-label="Espaces, dans l'ordre de la boucle">
+        <nav aria-label="Spaces, in the order of the loop">
           <ul className="grid grid-cols-2 gap-x-5 gap-y-2 lg:grid-cols-5 lg:gap-x-6">
             {prets.map((e, i) => (
               <li key={e.href} className="entre" style={{ "--i": i + 6 } as CSSProperties}>

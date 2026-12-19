@@ -2,6 +2,7 @@
 
 import type { OptionTechnicien } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
+import { en } from "./anglais";
 import { LIBELLE_OPTION } from "./cheminement-donnees";
 import { Portrait } from "./Portrait";
 
@@ -19,7 +20,7 @@ export function ChoixTechnicien({ options, choisie, onChoisir, fige = false }: P
   return (
     <fieldset disabled={fige} className="flex flex-col">
       <legend className="etiquette pb-2 text-secondaire">
-        {options.length} personnes possibles, à toi de choisir
+        {options.length} people possible, your choice
       </legend>
       {options.map((o) => {
         const actif = o === choisie;
@@ -47,10 +48,10 @@ export function ChoixTechnicien({ options, choisie, onChoisir, fige = false }: P
                 {prenom}
                 <span className="font-normal text-secondaire"> · {LIBELLE_OPTION[o.type]}</span>
               </span>
-              <span className="text-[14px] leading-snug text-secondaire">{o.raisons[0]}</span>
+              <span className="text-[14px] leading-snug text-secondaire">{en(o.raisons[0])}</span>
             </span>
             {o.conseille ? (
-              <span className="etiquette shrink-0 text-vermilion-texte">Conseillé</span>
+              <span className="etiquette shrink-0 text-vermilion-texte">Advised</span>
             ) : null}
           </label>
         );
