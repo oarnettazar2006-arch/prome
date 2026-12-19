@@ -4,9 +4,9 @@ import { connection } from "next/server";
 import { ChevronDown } from "lucide-react";
 import { Chiffre } from "@/components/prome/Chiffre";
 import { Coquille } from "@/components/prome/Coquille";
-import { Embleme } from "@/components/prome/Embleme";
 import { Attente, Erreur } from "@/components/prome/Etats";
 import { RefaireExamen } from "@/components/prome/RefaireExamen";
+import { Tete } from "@/components/prome/Tete";
 import { milliers } from "@/components/prome/depuis-api";
 import type {
   ControleHarness,
@@ -349,11 +349,7 @@ export default function CapotPage() {
       simule="Entreprise fictive, examen calculé en direct"
     >
       <main className="flex flex-1 flex-col pb-20">
-        <div className="matiere matiere-voile flex min-h-44 flex-col justify-end overflow-hidden px-5 py-6 md:px-8">
-          <Embleme className="emb-filigrane top-1/2 -right-16 -mt-60 text-[480px]" />
-          <p className="etiquette opacity-90">La règle de PROME</p>
-          <p className="titre mt-1 text-[40px] sm:text-[48px]">Quand il doute, il demande</p>
-        </div>
+        <Tete surtitre="La règle de PROME" titre="Quand il doute, il demande" />
         <Suspense
           fallback={
             <div className="px-5 py-10 md:px-8">

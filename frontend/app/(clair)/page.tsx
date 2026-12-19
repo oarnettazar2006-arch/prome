@@ -46,7 +46,7 @@ export default function Home() {
         </h1>
 
         <nav aria-label="Espaces">
-          <ul className="grid grid-cols-2 gap-x-5 gap-y-2 lg:grid-cols-4 lg:gap-x-8">
+          <ul className="grid grid-cols-2 gap-x-5 gap-y-2 lg:grid-cols-5 lg:gap-x-6">
             {prets.map((e, i) => (
               <li key={e.href} className="entre" style={{ "--i": i + 4 } as CSSProperties}>
                 <Link
