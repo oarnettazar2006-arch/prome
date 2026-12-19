@@ -10,7 +10,7 @@ Tenu par la zone Récit. Réponse en 2 phrases. « À compléter » : la répons
 | 3 | Que se passe-t-il quand Prome se trompe ? | Il propose 3 pièces à vérifier, et un humain décide. La pièce posée est dans ces 3 propositions 71 fois sur 100, contre 57 sans la leçon qu'il a trouvée seul. On ne promet pas plus. | Oscar |
 | 4 | Un client dicte un ordre à l'IA pendant l'appel ? | L'appel est traité comme du texte, jamais comme une consigne, et la sortie doit suivre un format fixe. À compléter avec le test. | Oscar |
 | 5 | Qui peut appeler votre API, et combien ça coûte si on la martèle ? | À compléter après O08. | Oscar |
-| 6 | Combien ça rapporte, et comment l'avez-vous mesuré ? | À compléter après X01. À Paris, une première visite sur quatre échoue faute de pièce : c'est là qu'on agit. | Amdy |
+| 6 | Combien ça rapporte, et comment l'avez-vous mesuré ? | Environ 300 retours évités par an à Paris, soit 520 heures et 13 800 € de salaires. C'est une simulation : la liste de pièces est choisie sur l'année 1, l'effet est mesuré sur l'année 2. | Amdy |
 | 7 | Combien coûte un appel traité ? | À compléter : compté par l'app, en cloud et sur le Mac. | Oscar |
 | 8 | Qu'est-ce qui est simulé ? | L'entreprise est fictive et ses fichiers n'ont aucun audio, donc l'appel est joué en direct. Tout le reste est calculé à chaque fois. | Amdy |
 | 9 | Pourquoi un modèle et pas des règles ? | Le modèle comprend la voix et écrit la fiche. La gravité, les pièces et le technicien viennent de calculs qu'on peut expliquer. | Oscar |
@@ -18,7 +18,7 @@ Tenu par la zone Récit. Réponse en 2 phrases. « À compléter » : la répons
 | 11 | Et si le volume est multiplié par 10 ? | À compléter après O03. | Oscar |
 | 12 | Pourquoi pas un outil du marché ? | Un assistant général attend qu'on lui pose une question. Prome agit pendant l'appel, avec la mémoire des deux sites. | Amdy |
 | 13 | Comment avez-vous fait ça en 7 heures ? | Un contrat d'API écrit d'abord, puis chacun son dossier avec ses sessions Claude Code. Chaque changement passe par une PR contrôlée. | Oscar |
-| 14 | Pourquoi ce prix ? | À compléter après X01. | Amdy |
+| 14 | Pourquoi ce prix ? | 20 € par camion et par mois, soit 10 560 € par an. 62 visites de plus par an le paient, au tarif minimum de Brévane (79 € de déplacement et 92 € pour une heure), sur environ 300 créneaux libérés. La première année, avec 9 931 € de pièces, il en faut 120. | Amdy |
 | 15 | Vous aviez déjà ce projet ? | Nos règles de travail étaient prêtes avant, et le sujet nous intéresse depuis longtemps. Tout le code du produit est écrit aujourd'hui. | Oscar |
 | 16 | Tout tourne vraiment sur ce Mac ? | Les modèles, oui, quand le voyant affiche « Mac ». Par le tunnel, la voix passe quand même par Internet. | Oscar |
 

@@ -16,6 +16,8 @@ type Props = {
   pour?: string;
   /** Why the screen reads example data. The label itself always shows (team rule). */
   simule?: string;
+  /** The label itself, for a screen where everything is computed live on the event's data. */
+  mention?: string;
   /** First name of the person signed in on this screen: their portrait sits by the bell. */
   qui?: string;
   /**
@@ -31,7 +33,16 @@ type Props = {
  * with the emblem and the spaces, a thin bar on top with the bell.
  * On a phone the rail lies down and becomes the top band.
  */
-export function Coquille({ ici, titre, pour, simule, qui, telephoneNu, children }: Props) {
+export function Coquille({
+  ici,
+  titre,
+  pour,
+  simule,
+  mention = "Données simulées",
+  qui,
+  telephoneNu,
+  children,
+}: Props) {
   const prets = ESPACES.filter((e) => e.pret);
   return (
     <div className="flex min-h-dvh flex-1 flex-col md:flex-row">
@@ -87,7 +98,7 @@ export function Coquille({ ici, titre, pour, simule, qui, telephoneNu, children 
           {pour ? <p className="etiquette hidden text-secondaire sm:block">{pour}</p> : null}
           <div className="ml-auto flex items-center gap-3">
             <p role="note" title={simule} className="flex items-baseline gap-3">
-              <span className="etiquette text-texte">Données simulées</span>
+              <span className="etiquette text-texte">{mention}</span>
               {simule ? (
                 <span className="hidden max-w-[40ch] truncate text-[13px] text-secondaire 2xl:inline">
                   {simule}
