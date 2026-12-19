@@ -226,12 +226,12 @@ Bloquée par : A03 · Critère : valeur 30 · Infos manquantes : -
 - [x] Accepter en un geste : le dossier part vers la page du technicien
 - [x] Corriger une pièce : la règle est testée tout de suite sur les pannes passées
 
-### A05 · Écran Camion, sur téléphone · à faire · 14h45
+### A05 · Écran Camion, sur téléphone · fini (construit par Oscar, O22) · 17h00
 Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -
-- [ ] Un gros bouton pour écouter le brief, un pour parler
-- [ ] Lisible à bout de bras, aucun menu
+- [x] Un gros bouton pour écouter le brief, un pour parler
+- [x] Lisible à bout de bras, aucun menu
 
-### A06 · Écran « Ce que Prome a appris » · à faire · 15h30
+### A06 · Écran « Ce que Prome a appris » · fini · 15h30
 Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
 - [x] Le journal et la courbe lisent le moteur, en tableau
 - [x] Dessin de la courbe (A09)
@@ -293,17 +293,16 @@ Bloquée par : A15 · Critère : démo 35 · Infos manquantes : -
 - [x] Le grain a son propre calque : Safari sur iPhone le peignait en gris par-dessus la photo (vu par Amdy sur son iPhone)
 - [x] Le rond de PROME reste rond sur `/appel`
 
-### A17 · Le menu et le README ouvrent la journée du technicien · fini · 17h15
-Bloquée par : O22, O23 · Critère : démo 35, schéma 10 · Infos manquantes : -
+### A17 · Le menu ouvre la journée du technicien et l'équipe · fini · 17h15
+Bloquée par : O22, O23 · Critère : démo 35 · Infos manquantes : -
 - [x] « Technician » ouvre `/tournee?tech=E084`, et « Team » ouvre `/equipe`, depuis l'accueil et le menu (demande d'Oscar, 17h03)
-- [x] `README.md` : l'étape 2 et le tableau « Real or simulated » disent ce qui est calculé en direct et ce qui reste sur le téléphone
 - [x] `/technicien` sans machine ouvre la journée de Lucas : l'app iPhone y arrive sans nouvel envoi
 
-### X01 · Script, prix et contrat · à faire · 15h00
+### X01 · Script, prix et contrat · fini · 15h55
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
-- [ ] Carte à donner au juré qui appelle
+- [x] Le juré joue l'appel lui-même : le QR code du deck ouvre `/appel` (X10), à la place d'une carte
 - [x] Contrat d'une page avec un prix et sa justification (`docs/CONTRAT.md`)
-- [ ] Cases « à mesurer » de `PROJET.md`
+- Non fait : le coût par appel reste « à mesurer » dans `PROJET.md`
 
 ### X04 · Devis d'une page en anglais, essai à 1 000 € · fini · 15h55
 Bloquée par : O19 · Critère : valeur 30 · Infos manquantes : validité, paiement, ordinateur de l'IA après l'essai

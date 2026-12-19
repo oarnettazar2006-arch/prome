@@ -2,8 +2,6 @@
 
 **Prome listens to every service call, prepares the technician, and learns from every repair.** No going back.
 
-[![The call screen of Prome, on a laptop and on an iPhone](docs/captures/1-call.jpg)](docs/captures/README.md)
-
 | | |
 |---|---|
 | **Team** | Prome |
@@ -15,7 +13,7 @@
 **No login, no setup.** Try it in three clicks, no microphone needed:
 
 1. Open [/appel](https://prome-plum.vercel.app/appel) and play the first sample call, Crêpes & Co. The call is in French. The job sheet, the severity and the comparison of three technicians are computed on the spot, from Brévane's files. The three likely parts are under "Edit or see details".
-2. Click "Send Charlotte", then follow the link to [her day, on the phone](https://prome-plum.vercel.app/tournee?tech=E073&machine=EQ-242112&date=2026-12-01): the visit you just sent, the drain pump already changed three times, the likely parts, what is in her van, and the report she dictates or types. It is computed when the page opens.
+2. Click "Send Charlotte", then follow the link to [the technician's phone](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01): the drain pump already changed three times, the likely parts and where they are, and the photo Prome asks for. This screen shows a saved example, labelled as simulated.
 3. Open [/journal](https://prome-plum.vercel.app/journal): what Prome learned by itself, what it rejected, and the exam behind each verdict.
 
 Built at the Kaoly Hackathon, Paris, 19 December 2026. Brévane is a fictional company.
@@ -172,7 +170,7 @@ Start with [docs/CODE.md](docs/CODE.md) to find where each decision is taken, an
 | Brévane's data | The official event dataset | The company is fictional |
 | The call | Played live, transcribed live | The dataset has no audio |
 | Job sheet, severity, parts and technicians | Computed every time | |
-| The technician's phone | The engine reads the day, the brief, the likely parts and the van when the page opens (`/api/techniciens/E084`), then the report (`/api/comptes-rendus`) | The report, the photos and the van corrections stay on the phone: the planning does not see them yet, and the screen says so. An [earlier example](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01) is a saved copy, labelled as simulated |
+| The technician's phone | The engine computes the brief and the report, live on `/api/machines/EQ-242112/brief` and `/api/comptes-rendus` | The screen shows a saved copy of those answers, for one machine, with an AI-made photo and a played dictation. It is labelled as simulated |
 | Who reads the call | The call screen always says it: our Mac, Claude, or plain rules. With the Mac off and no key, plain rules do the work | |
 | Management's screen | Losses and learning are computed live. The engine computes the decision on `/api/decisions/direction` | The decision on screen is a saved copy of that answer, labelled as such. Its effect is a simulation on the past |
 | Improvement over time | Measured on 24 months of Paris visits | |
