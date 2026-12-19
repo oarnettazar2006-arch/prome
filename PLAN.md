@@ -139,7 +139,7 @@ Bloquée par : O03 · Critère : démo 35, code 10 · Infos manquantes : -
 - [x] 40 phrases écrites avant le code, et tout le fichier clients, passés dans les tests
 - [ ] Essai avec de vraies voix dans l'amphi (Amdy)
 
-### O16 · Le harness : ce qui entoure le modèle · à faire · 14h30
+### O16 · Le harness : ce qui entoure le modèle · fini · 14h30
 Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
 - [x] Les outils : une liste, les lignes comptées, les outils prévus jamais présentés comme branchés
 - [x] Les droits : chaque route demande avant d'agir, un test échoue si une route sort de la liste
@@ -147,7 +147,7 @@ Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Inf
 - [x] L'examen permanent : 60 cas écrits à la main, dans la CI et dans `GET /api/harness`, échecs compris
 - [x] Les refus visibles dans l'appel (`refus[]`) : ce que le modèle proposait, et pourquoi le code l'a écarté
 - [x] Les trois défauts trouvés par l'examen, corrigés sans changer une réponse attendue : durées soustraites, machine qui lâche, pièce manquante à commander
-- [ ] Les refus visibles dans le compte rendu, après O06
+- [x] Les refus visibles dans le compte rendu, et chaque ligne sur Claude, le Mac et les dossiers reliée à son test
 
 ### O17 · Du micro à la fiche, prêt à afficher · fini · 14h20
 Bloquée par : O03, O04, O05, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -

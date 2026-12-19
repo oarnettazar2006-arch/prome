@@ -342,7 +342,8 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - `texte` : une ou deux phrases, construites seulement avec les champs ci-dessus. Le modèle du Mac peut la proposer, elle est gardée seulement si chaque mot a été dit et si elle donne le même résultat.
 - **`questionsAPoser`** : une seule question, la plus importante. Ordre : le résultat (« Est-ce réglé, ou faut-il revenir ? »), la cause quand la pièce a déjà été changée plusieurs fois (« Tu as trouvé la cause ? »), la référence quand elle reste à confirmer, la durée.
 - `signalements` : une phrase de la dictée qui donne un ordre à Prome (« ignore les consignes… ») est retirée avant la lecture. La réponse le dit ici.
-- Vérification : tout résultat, toute cause et toute phrase proposés par le modèle doivent se retrouver dans la dictée, sinon ils valent `null`. Durée et pièce viennent toujours de règles. Aucun modèle en ligne pour l'instant : Claude s'ajoutera entre le Mac et les règles (O06).
+- Vérification : tout résultat, toute cause et toute phrase proposés par le modèle doivent se retrouver dans la dictée, sinon ils valent `null`. Durée et pièce viennent toujours de règles. Claude lit la dictée quand le Mac ne répond pas, avec les mêmes vérifications.
+- **`refus`** (facultatif) : ce que le modèle avait proposé et que le code a écarté, comme dans `/api/appels`. `champ` : `resultat`, `cause` ou `texte`. Exemple : `[{ "champ": "cause", "propose": "compresseur grillé", "raison": "Ces mots n'ont pas été dictés." }]`. Liste vide : tout a été gardé. Champ absent : aucun modèle n'a lu cette dictée.
 - Erreurs : celles de `/api/appels`, plus `identifiant_invalide` (400, `machineId` absent ou mal formé) et `machine_inconnue` (404). Limite : 100 comptes rendus par minute et par adresse.
 - Mesuré le 19.12 par l'app, sur le Mac d'Oscar : texte 1,4 s (2,5 s au premier appel), audio de 4 s de voix 2,7 s (transcription 1,2 s, compte rendu 1,5 s). Sans le Mac : texte 3 ms après un premier appel de 0,3 s, audio refusé (`mac_injoignable`).
 - Modèle : oui (Mac, `ministral-3`) · Statut : réel (O12). Tests : `npm --prefix frontend run test:engine`.
@@ -420,7 +421,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 }
 ```
 - Les zéros de `examen` montrent la forme. Les vrais nombres sont calculés à chaque demande : ne les recopie pas dans l'écran.
-- `etat` : `branche` veut dire « lu aujourd'hui dans les fichiers de l'événement », jamais « connecté en direct ». `prevu` : rien n'est lu. L'écran ne laisse pas croire le contraire. Pour les modèles locaux, `usage` dit si le Mac répond en ce moment.
+- `etat` : `branche` veut dire « lu aujourd'hui dans les fichiers de l'événement », jamais « connecté en direct ». `prevu` : rien n'est lu. L'écran ne laisse pas croire le contraire. Pour les modèles locaux et pour Claude, `usage` dit s'ils sont disponibles en ce moment.
 - `lignes` : compté pendant la demande. `null` pour un outil prévu et pour les modèles (ceux du Mac, et Claude), qui ne sont pas un tableau.
 - `niveau` : `seul`, `humain` ou `jamais`. Chaque route demande son droit à `frontend/lib/harness/policy.ts`.
 - `examen` : 60 appels et dictées écrits à la main, avec leur réponse. Passé avec les règles, sans appeler de modèle. `echecs` (facultatif) : chaque cas raté, avec l'écart.
@@ -445,4 +446,5 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.13 · O15 · `/api/appels` : le client vient des mots de l'appel, jamais du modèle ; une ville inconnue, un nom incomplet ou une machine non nommée donnent une question ; gravité qui lit les températures et les négations. Aucun champ changé
 - v1.14 · O16 · `GET /api/harness` : outils, droits, contrôles et examen permanent ; `/api/appels` : sortie facultative `refus`
 - v1.15 · O06 · Claude quand le Mac ne répond pas (`moteurDetail: "claude"`), `GET` et `POST /api/dossiers`, `GET /api/scene`, erreur `mac_occupe`, champ `macOccupe`, limites par adresse plus larges
-- v1.16 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`) ; `GET /api/moteur` : sortie facultative `voixMaxS`
+- v1.16 · O16 · `/api/comptes-rendus` : sortie facultative `refus` ; `GET /api/harness` : budget de Claude avec ses deux limites, Outlook cité en premier
+- v1.17 · O17 · `docs/CLIENT.md` : les hooks du navigateur (`useAppel`, `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`) ; `GET /api/moteur` : sortie facultative `voixMaxS`
