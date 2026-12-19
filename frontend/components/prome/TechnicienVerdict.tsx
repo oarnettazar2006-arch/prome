@@ -106,7 +106,7 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
                     role="status"
                     className="etiquette absolute bottom-4 left-5 inline-flex min-h-14 items-center text-white"
                   >
-                    Taken at {prise}
+                    Example photo · {prise}
                   </p>
                   <button
                     type="button"
@@ -118,13 +118,7 @@ export function TechnicienVerdict({ onSuivant, fige = false }: Props) {
                 </>
               ) : (
                 <>
-                  <p className="etiquette absolute top-4 left-5 inline-flex items-center gap-2 text-white">
-                    <span
-                      aria-hidden
-                      className={`size-2 rounded-full bg-vermilion ${fige ? "" : styles.direct}`}
-                    />
-                    Live
-                  </p>
+                  <p className="etiquette absolute top-4 left-5 text-white">Example</p>
                   <button
                     type="button"
                     onClick={declencher}

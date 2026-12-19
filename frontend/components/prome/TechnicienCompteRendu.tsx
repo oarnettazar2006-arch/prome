@@ -324,7 +324,7 @@ export function TechnicienCompteRendu({ onValider, fige = false }: Props) {
               {phase === "ecoute" ? (
                 <p className="fondu inline-flex min-h-7 items-center gap-3 text-[15px] text-secondaire">
                   <Ondes actif niveau={0.8} className="text-[26px] text-vermilion" />
-                  PROME is listening
+                  Example dictation, played
                 </p>
               ) : null}
 

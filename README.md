@@ -12,8 +12,8 @@
 
 **No login, no setup.** Try it in three clicks, no microphone needed:
 
-1. Open [/appel](https://prome-plum.vercel.app/appel) and play the first sample call, Crêpes & Co. The call is in French. The job sheet, the severity with its reasons, three likely parts and three technicians are computed on the spot, from Brévane's files.
-2. Accept a technician, then follow the link to [the technician's phone](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01): the drain pump already changed three times, the likely parts and where they are, and the photo Prome asks for. This screen shows a saved example, labelled as simulated.
+1. Open [/appel](https://prome-plum.vercel.app/appel) and play the first sample call, Crêpes & Co. The call is in French. The job sheet, the severity and the comparison of three technicians are computed on the spot, from Brévane's files. The three likely parts are under "Edit or see details".
+2. Click "Send Charlotte", then follow the link to [the technician's phone](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01): the drain pump already changed three times, the likely parts and where they are, and the photo Prome asks for. This screen shows a saved example, labelled as simulated.
 3. Open [/journal](https://prome-plum.vercel.app/journal): what Prome learned by itself, what it rejected, and the exam behind each verdict.
 
 Built at the Kaoly Hackathon, Paris, 19 December 2026. Brévane is a fictional company.

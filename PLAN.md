@@ -298,6 +298,12 @@ Bloquée par : A11, X02 · Critère : code 10, démo 35 · Infos manquantes : -
 - [x] Le README décrit ce que le téléphone montre vraiment
 - [x] Journal et capot : « live calculations », car le moteur calcule à chaque ouverture
 
+### X09 · Photo et dictée d'exemple dites comme telles · fini · 16h45
+Bloquée par : A11 · Critère : démo 35 · Infos manquantes : -
+- [x] Téléphone : « Example » remplace « Live » sur la photo générée par IA
+- [x] Dictée : « Example dictation, played » remplace « PROME is listening »
+- [x] README : les noms des boutons du nouvel écran d'appel
+
 ### X03 · Vidéo et soumission · à faire · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
 - [ ] Vidéo de 60 à 120 s, aussi utile en secours
