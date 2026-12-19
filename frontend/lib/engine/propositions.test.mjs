@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { casesFromData, rankParts, symptomWords } from "./parts.ts";
+import { learnedSettings } from "./learning/journal.ts";
 import { chooseTechnician, isRecurrent, recurrenceOf } from "./technician.ts";
 import { checkRequest, proposer, RequestError } from "./propositions.ts";
 import * as data from "../data/index.ts";
@@ -32,6 +33,13 @@ test("quality: right part in the top 3, learned before 01.06.2026, tested after 
   const pct = (100 * ok) / tested.length;
   console.log(`MESURE : ${learned.length} cas appris, ${tested.length} cas testés, bonne pièce dans les 3 : ${pct.toFixed(1)} %`);
   assert.ok(Math.abs(pct - 60) <= 2, `écart de plus de 2 points avec 60 % : ${pct.toFixed(1)} %`);
+  // The same questions with what Prome has kept in its memory.
+  const settings = learnedSettings();
+  const better = tested.filter((c) =>
+    rankParts({ type: c.type, marque: c.marque, symptome: c.symptome, before: SPLIT, cases, settings }).ranked.some((r) => r.ref === c.ref),
+  ).length;
+  console.log(`MESURE : avec les leçons gardées, ${((100 * better) / tested.length).toFixed(1)} %`);
+  assert.ok(better >= ok);
 });
 
 test("date wall: a case of the day itself or later is never read", () => {
@@ -184,14 +192,14 @@ test("technician: the van with the most probable parts wins over a van with more
   }
 });
 
-test("availability: a part only in a van of the other site is autre_site, not camion (ELECV-FRI-114)", () => {
+test("availability: a part only in a van of the other site is autre_site, not camion (ELECV-FRI-107)", () => {
   const res = proposer(checkRequest({ fiche: FICHE }));
-  const p = res.pieces.find((x) => x.ref === "ELECV-FRI-114");
-  assert.ok(p, "ELECV-FRI-114 is proposed");
+  const p = res.pieces.find((x) => x.ref === "ELECV-FRI-107");
+  assert.ok(p, "ELECV-FRI-107 is proposed");
   assert.equal(p.magasin.quantite, 0);
   assert.equal(p.autreSite.quantite, 0);
   assert.equal(p.disponibilite.statut, "autre_site");
-  assert.match(p.disponibilite.texte, /Romain.*Vénissieux/);
+  assert.match(p.disponibilite.texte, /Hélène.*Vénissieux/);
 });
 
 test("recurrence: EQ-242112 pump replaced 3 times, with the reason; a quiet machine gives null", () => {

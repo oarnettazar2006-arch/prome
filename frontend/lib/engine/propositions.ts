@@ -1,6 +1,14 @@
 // POST /api/propositions, without HTTP: validates the request, ranks 3 parts, finds where they are,
 // proposes a technician. Pure calculation on the dataset, no AI model.
-import { getClient, getMachine, getPart, getPartLocations, isWorking, getTechnicians } from "../data/index.ts";
+import {
+  getClient,
+  getMachine,
+  getPart,
+  getPartLocations,
+  getTechnicians,
+  getVisitsOfMachine,
+  isWorking,
+} from "../data/index.ts";
 import type { Site } from "../data/index.ts";
 import type {
   Fiche,
@@ -8,23 +16,21 @@ import type {
   PieceDisponibilite,
   PieceProposee,
   PropositionsResponse,
+  RegleLecon,
 } from "../api/types.ts";
+import { RequestError } from "./errors.ts";
+import { checkRule } from "./learning/correction.ts";
+import { YEAR2_START } from "./learning/exam.ts";
+import { infosAt } from "./learning/history.ts";
+import { learnedSettings, lessonsFor } from "./learning/journal.ts";
+import { BASE } from "./learning/model.ts";
 import { rankParts } from "./parts.ts";
 import type { SimilarCase } from "./parts.ts";
 import { chooseTechnician, recurrenceOf } from "./technician.ts";
 
+export { RequestError };
 export const DEFAULT_DATE = "2026-12-01";
 export const MAX_BODY_BYTES = 16_000;
-
-export class RequestError extends Error {
-  code: string;
-  status: number;
-  constructor(code: string, message: string, status = 400) {
-    super(message);
-    this.code = code;
-    this.status = status;
-  }
-}
 
 const DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
 const SLOT_RX = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
@@ -41,14 +47,12 @@ export interface CheckedRequest {
   date: string;
   creneau: string | null;
   similar?: SimilarCase[];
+  /** Rules drawn from corrections. Their verdict is computed again before use. */
+  rules?: RegleLecon[];
 }
 
-/** Checks the body of the request. Throws a RequestError with a simple French message. */
-export function checkRequest(body: unknown): CheckedRequest {
-  if (typeof body !== "object" || body === null || Array.isArray(body))
-    throw new RequestError("entree_invalide", "Envoie un objet JSON avec une fiche.");
-  const b = body as Record<string, unknown>;
-  const f = b.fiche;
+/** Checks the call sheet. Shared with `POST /api/decisions`. */
+export function checkFiche(f: unknown): Fiche {
   if (typeof f !== "object" || f === null || Array.isArray(f))
     throw new RequestError("entree_invalide", "Il manque la fiche de l'appel.");
   const fr = f as Record<string, unknown>;
@@ -69,7 +73,15 @@ export function checkRequest(body: unknown): CheckedRequest {
     if (!id) throw new RequestError("entree_invalide", "La machine de la fiche n'a pas d'identifiant.");
     machine = { id, type: str(m.type, "machine.type", 100), marque: str(m.marque, "machine.marque", 100) };
   }
-  const symptome = str(fr.symptome, "symptome", 500);
+  return { client, machine, symptome: str(fr.symptome, "symptome", 500) };
+}
+
+/** Checks the body of the request. Throws a RequestError with a simple French message. */
+export function checkRequest(body: unknown): CheckedRequest {
+  if (typeof body !== "object" || body === null || Array.isArray(body))
+    throw new RequestError("entree_invalide", "Envoie un objet JSON avec une fiche.");
+  const b = body as Record<string, unknown>;
+  const fiche = checkFiche(b.fiche);
 
   const date = str(b.date, "date", 10) ?? DEFAULT_DATE;
   if (!DATE_RX.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z")))
@@ -80,6 +92,11 @@ export function checkRequest(body: unknown): CheckedRequest {
 
   if (b.lecons !== undefined && (!Array.isArray(b.lecons) || b.lecons.length > 50))
     throw new RequestError("entree_invalide", "Les leçons doivent être une liste de 50 au plus.");
+  // Only the rule of a lesson is read. A line of the journal without a rule is skipped.
+  const rules = ((b.lecons as unknown[] | undefined) ?? [])
+    .map((l) => (l as Record<string, unknown> | null)?.regle)
+    .filter((r) => r !== undefined && r !== null)
+    .map(checkRule);
 
   let similar: SimilarCase[] | undefined;
   if (b.similaires !== undefined) {
@@ -92,7 +109,7 @@ export function checkRequest(body: unknown): CheckedRequest {
       return { ref: o.ref.slice(0, 40), distance: o.distance };
     });
   }
-  return { fiche: { client, machine, symptome }, date, creneau, similar };
+  return { fiche, date, creneau, similar, rules };
 }
 
 function availability(
@@ -114,7 +131,16 @@ function availability(
 }
 
 function empty(date: string, raison: string): PropositionsResponse {
-  return { moteur: "cloud", date, pieces: [], technicien: null, casSemblables: 0, recurrence: null, raison };
+  return {
+    moteur: "cloud",
+    date,
+    pieces: [],
+    technicien: null,
+    casSemblables: 0,
+    recurrence: null,
+    leconsAppliquees: [],
+    raison,
+  };
 }
 
 /** The proposal for a checked request. */
@@ -125,12 +151,24 @@ export function proposer(req: CheckedRequest): PropositionsResponse {
   if (!machine.type || !machine.marque)
     return empty(date, "Type ou marque de la machine inconnu : aucune pièce proposée.");
 
+  // What Prome learned on year 1 is not used for a proposal dated in year 1.
+  const settings = date >= YEAR2_START ? learnedSettings() : BASE;
+  const lessons = lessonsFor(machine, fiche.symptome, req.rules ?? [], settings);
   const { ranked, nbCas } = rankParts({
     type: machine.type,
     marque: machine.marque,
     symptome: fiche.symptome,
     before: date,
     similar: req.similar,
+    settings,
+    infos:
+      settings.infos.length > 0
+        ? infosAt(machine, getClient(machine.clientId), getVisitsOfMachine(machine.id), date, {
+            priorite: null,
+            contrat: getClient(machine.clientId)?.sousContrat ?? false,
+          })
+        : undefined,
+    first: lessons.first,
   });
   if (ranked.length === 0)
     return { ...empty(date, `Aucun cas passé pour ${machine.type} ${machine.marque} avant le ${date}.`), casSemblables: nbCas };
@@ -153,6 +191,7 @@ export function proposer(req: CheckedRequest): PropositionsResponse {
       ref: r.ref,
       libelle: getPart(r.ref)?.libelle ?? r.ref,
       casSemblables: r.casSemblables,
+      casAutresMarques: r.casAutresMarques,
       magasin,
       autreSite,
       camions,
@@ -168,5 +207,14 @@ export function proposer(req: CheckedRequest): PropositionsResponse {
     parts: pieces.map((p, i) => ({ ref: p.ref, libelle: p.libelle, score: ranked[i].score })),
     recurrent: recurrence !== null,
   });
-  return { moteur: "cloud", date, pieces, technicien: choice, casSemblables: nbCas, recurrence, raison };
+  return {
+    moteur: "cloud",
+    date,
+    pieces,
+    technicien: choice,
+    casSemblables: nbCas,
+    recurrence,
+    leconsAppliquees: lessons.applied,
+    raison,
+  };
 }

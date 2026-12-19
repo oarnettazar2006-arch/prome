@@ -61,6 +61,7 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
+  /** Lessons drawn from corrections. Only `regle` is read: the verdict is computed again. */
   lecons?: Lecon[];
   /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */
   date?: string;
@@ -88,6 +89,8 @@ export interface PieceProposee {
   libelle: string;
   /** Past cases of this machine type and brand where this part was the one used. */
   casSemblables: number;
+  /** Past cases of this machine type, other brands, with a part of the same family. 0 when Prome has not kept that lesson. */
+  casAutresMarques: number;
   /** Store of the client's site. */
   magasin: PieceMagasin;
   /** The other site's store. */
@@ -120,8 +123,19 @@ export interface PropositionsResponse {
   casSemblables: number;
   /** The fault comes back on this machine, with the reason, or `null`. */
   recurrence: Recurrence | null;
+  /** Lessons that changed, or could change, this proposal. */
+  leconsAppliquees: LeconAppliquee[];
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
+}
+export interface LeconAppliquee {
+  id: string;
+  texte: string;
+  statut: StatutLecon;
+  /** False when the exam did not keep the rule: it is shown, not applied. */
+  appliquee: boolean;
+  /** Severity asked by a person on calls like this one, or `null`. */
+  gravite: Gravite | null;
 }
 
 // ---------- GET /api/machines/{id}/brief ----------
@@ -218,17 +232,68 @@ export interface DecisionRequest {
   raison: string;
   fiche: Fiche;
 }
-export type StatutLecon = "gardee" | "rejetee" | "regle_humaine";
+export type StatutLecon = "gardee" | "rejetee" | "pas_assez_de_cas" | "regle_humaine";
+
+/** Corrected part: on this machine type and brand, when the client says this word, show this part first. */
+export interface RegleMotPiece {
+  type: "piece";
+  typeMachine: string;
+  marque: string;
+  mot: string;
+  ref: string;
+}
+/** Corrected severity: on this machine type, when the client says this word. Applied, never scored. */
+export interface RegleGravite {
+  type: "gravite";
+  typeMachine: string | null;
+  mot: string;
+  niveau: Gravite;
+}
+export type RegleLecon = RegleMotPiece | RegleGravite;
+
 export interface Lecon {
+  id?: string;
   texte: string;
   statut: StatutLecon;
-  /** Measured top-3 rate before and after, or `null` (human rule). */
+  /** Measured rate without and with the rule, 0 to 1, or `null` (human rule, or no case). */
   avant: number | null;
   apres: number | null;
   nbCasTestes: number | null;
+  /** To send back in `lecons` of `POST /api/propositions`. Only lessons drawn from a correction have one. */
+  regle?: RegleLecon | null;
+}
+
+/** `regle_connue`: a belief of the trade. `trouvee_seule`: found by Prome. `correction`: from a human decision. */
+export type SourceLecon = "regle_connue" | "trouvee_seule" | "correction";
+
+/** One line of the journal. */
+export interface LeconJournal extends Lecon {
+  id: string;
+  source: SourceLecon;
+  /** What is compared, written before the test. */
+  mesure: string;
+  /** Gap declared before the test, 0 to 1. `null`: human rule, no score. */
+  ecartAttendu: number | null;
+  /** One standard error of the gap, 0 to 1. A rule is kept above twice this value. */
+  incertitude: number | null;
+  /** Why this verdict, ready to display. */
+  motif: string;
+  /** Second test of a kept rule, on the last three months. `confirme` is `null` when there are too few cases. */
+  retest: { avant: number; apres: number; nbCas: number; confirme: boolean | null } | null;
+  regle: RegleLecon | null;
 }
 export interface DecisionResponse {
-  lecon: Lecon;
+  lecon: LeconJournal;
+  calcul: Calcul;
+}
+
+/** Proof that the result was computed now. */
+export interface Calcul {
+  /** ISO date and time of the computation. */
+  faitLe: string;
+  dureeMs: number;
+  /** Visits read in the two files of the dataset, without duplicates. */
+  visitesLues: number;
 }
 
 // ---------- GET /api/apprentissage ----------
@@ -236,12 +301,54 @@ export interface DecisionResponse {
 export interface PointCourbe {
   /** For example "2024-T4". */
   trimestre: string;
+  /** Share of breakdowns whose part was in the 3 probable parts, 0 to 1. */
   top3: number;
+  /** Same, with the lessons Prome kept. `null` before it learned them (end of year 1). */
+  top3AvecLecons: number | null;
   nbCas: number;
+}
+export interface PointCourbeMois extends Omit<PointCourbe, "trimestre"> {
+  /** For example "2024-12". */
+  mois: string;
+}
+/** One idea Prome tried on year 1. Its gap was never measured on year 2, unless `retenue`. */
+export interface IdeeEssayee {
+  id: string;
+  texte: string;
+  /** 1, then 2 when a first idea was kept and the others are tried again on top of it. */
+  tour: number;
+  ecart: number;
+  incertitude: number;
+  retenue: boolean;
+}
+export interface RechercheSeule {
+  /** Ready to display. */
+  phrase: string;
+  nbEssais: number;
+  /** How many times the uncertainty a gap must reach. Rises with the number of tries. */
+  barre: number;
+  casAppris: number;
+  casCompares: number;
+  idees: IdeeEssayee[];
 }
 export interface ApprentissageResponse {
   courbe: PointCourbe[];
-  lecons: Lecon[];
+  courbeMois: PointCourbeMois[];
+  lecons: LeconJournal[];
+  recherche: RechercheSeule;
+  calcul: Calcul;
+}
+
+// ---------- POST /api/apprentissage/examen ----------
+
+/** Either the `id` of a line of the journal, or the `regle` of a correction. */
+export interface ExamenRequest {
+  id?: string;
+  regle?: RegleLecon;
+}
+export interface ExamenResponse {
+  lecon: LeconJournal;
+  calcul: Calcul;
 }
 
 // ---------- GET /api/decisions/direction ----------

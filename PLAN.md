@@ -79,12 +79,13 @@ Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [ ] Dépense comptée et plafonnée
 - [ ] Essai sans Internet, par un réseau local
 
-### O07 · Boucle d'apprentissage et journal · à faire · 14h45
+### O07 · Boucle d'apprentissage et journal · fini · 14h45
 Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : -
-- [ ] Une leçon apprend sur l'année 1 et passe l'examen sur l'année 2
-- [ ] Verdicts : gardée, rejetée, pas assez de cas. Les six garde-fous d'Amdy
-- [ ] Règles déjà testées, recalculées par l'app, y compris les rejetées
-- [ ] Courbe sur 24 mois
+- [x] Une leçon apprend sur l'année 1 et passe l'examen sur l'année 2
+- [x] Verdicts : gardée, rejetée, pas assez de cas. Les six garde-fous d'Amdy
+- [x] Règles déjà testées, recalculées par l'app, y compris les rejetées
+- [x] Courbe sur 24 mois
+- [x] Prome cherche seul sur l'année 1, une leçon gardée sert aux propositions
 
 ### O08 · Relecture et sécurité · à faire · 16h00
 Bloquée par : O03, O06, O07 · Critère : code 10 · Infos manquantes : -
