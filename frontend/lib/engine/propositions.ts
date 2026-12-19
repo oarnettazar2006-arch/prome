@@ -55,6 +55,8 @@ export interface CheckedRequest {
   fiche: Fiche;
   date: string;
   creneau: string | null;
+  /** The words of the whole call. Only read to find similar breakdowns, when the symptom is empty. */
+  transcription?: string | null;
   similar?: SimilarCase[];
   /** Rules drawn from corrections. Their verdict is computed again before use. */
   rules?: RegleLecon[];
@@ -112,7 +114,7 @@ export function checkRequest(body: unknown): CheckedRequest {
       return { ref: o.ref.slice(0, 40), distance: o.distance };
     });
   }
-  return { fiche, date, creneau, similar, rules };
+  return { fiche, date, creneau, transcription: str(b.transcription, "transcription", 2000), similar, rules };
 }
 
 function availability(
@@ -157,7 +159,8 @@ export type AskMac = (q: SimilarQuestion) => Promise<MacCase[] | null>;
 export async function answerProposal(req: CheckedRequest, askMac: AskMac): Promise<PropositionsResponse> {
   const etapes: Etape[] = [];
   const machine = req.fiche.machine ? getMachine(req.fiche.machine.id) : null;
-  const symptom = req.fiche.symptome?.trim();
+  // A call said in unusual words often leaves the symptom empty: the whole call then speaks for itself.
+  const symptom = req.fiche.symptome?.trim() || req.transcription?.trim();
   // The same rule as every route: "mac" when the model used ran there, or when this site runs there.
   const engine = async (byMac: boolean): Promise<Pick<PropositionsResponse, "moteur" | "moteurDetail">> => ({
     moteur: byMac || (await runsOnMac()) ? "mac" : "cloud",

@@ -94,6 +94,8 @@ export interface AppelsResponse {
 
 export interface PropositionsRequest {
   fiche: Fiche;
+  /** `transcription` of `POST /api/appels`, 2 000 characters at most. Only read to find similar breakdowns when `fiche.symptome` is empty. */
+  transcription?: string;
   /** Lessons drawn from corrections. Only `regle` is read: the verdict is computed again. */
   lecons?: Lecon[];
   /** "YYYY-MM-DD". Optional, default 2026-12-01 (export day). Visits of that day or later are never read. */

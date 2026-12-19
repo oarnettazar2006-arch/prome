@@ -250,9 +250,19 @@ test("steps: real sources, rows and times, in order", async () => {
   // Unknown machine or no symptom: the fields are there, and empty.
   const unknown = await answerProposal(request({ fiche: { client: null, machine: null, symptome: "x" } }), noMac);
   assert.deepEqual([unknown.pannesSemblables, unknown.etapes], [[], []]);
-  const silent = await answerProposal(request({ fiche: { ...FICHE, symptome: null } }), noMac);
+  const quiet = { ...FICHE, symptome: null };
+  const silent = await answerProposal(request({ fiche: quiet }), noMac);
   assert.deepEqual(silent.pannesSemblables, []);
   assert.equal(silent.pieces.length, 3);
+  // The call had no symptom we know, but its words are there. The parts do not read them.
+  const transcription = "Bonjour, c'est la crêperie, mon bac reste désespérément vide ce matin.";
+  const heard = await answerProposal(request({ fiche: quiet, transcription }), noMac);
+  assert.equal(heard.pannesSemblables.length, SHOWN);
+  assert.deepEqual(heard.pieces, silent.pieces);
+  // With a symptom, the transcription is not read.
+  const both = await answerProposal(request({ transcription: "ça fuit partout" }), noMac);
+  assert.deepEqual(both.pannesSemblables, byWords(Q));
+  assert.throws(() => request({ transcription: "a".repeat(2001) }), (e) => e.code === "entree_trop_longue");
 });
 
 test("rate limit: each route counts on its own, each address too", async () => {
