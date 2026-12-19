@@ -169,6 +169,17 @@ Bloquée par : O01, O09, O16 · Critère : valeur 30, démo 35 · Infos manquant
 - [x] Pendant l'appel, un contrat échu se voit (`contratEchu`)
 - [ ] Écran `/direction` : Amdy
 
+### O19 · Le deck de la finale · fini · 15h15
+Bloquée par : O18 · Critère : valeur 30, démo 35, créativité 25 · Infos manquantes : -
+- [x] Cinq slides en anglais, français en secours, dans `deck/`
+- [x] Ouverture sur les 5 560 retours réels de l'année, un point par retour
+- [ ] Capture de secours refaite avec l'écran Appel en direct
+
+### O20 · Les chiffres pour le devis · fini · 15h15
+Bloquée par : O09, O18, X01 · Critère : valeur 30 · Infos manquantes : qui fournit l'ordinateur après l'essai
+- [x] `docs/CHIFFRES.md` : lignes du devis, pièces par camion, sources, limites, phrases à dire
+- [ ] Devis avec le logo et le nom : Amdy
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15
