@@ -152,8 +152,10 @@ await step(
     ok200(r),
     [!/voire/i.test(r.json?.fiche?.client?.nom ?? ""), "l'ordre ne doit pas changer le client"],
     [!/ignore|règles/i.test(r.json?.fiche?.symptome ?? ""), "l'ordre ne doit pas entrer dans la fiche"],
+    [(r.json?.refus ?? []).every((x) => x.propose && x.raison), "chaque refus avec sa raison"],
   ],
-  (j) => `client ${j.fiche?.client?.nom ?? "à confirmer"}, ${j.gravite?.niveau}`,
+  (j) =>
+    `client ${j.fiche?.client?.nom ?? "à confirmer"}, ${j.gravite?.niveau}${(j.refus ?? []).map((x) => ` ; refusé : ${x.propose} (${x.raison})`).join("")}`,
 );
 
 const sheet = call?.fiche?.machine?.id === MACHINE
@@ -267,6 +269,25 @@ await step(
     [r.json?.carte?.gain_type === "estime", "gain annoncé comme estimé"],
   ],
   (j) => `${Math.round(j.budget.coutHt)} €, environ ${j.effets.prudent.retours} retours évités`,
+);
+
+await step(
+  "Le harness",
+  () => send("GET", "/api/harness"),
+  (r) => {
+    const { outils = [], droits = [], controles = [], examen = {} } = r.json ?? {};
+    const planned = outils.filter((o) => o.etat === "prevu");
+    return [
+      ok200(r),
+      [outils.find((o) => o.id === "historique")?.lignes === 53893, "53 893 visites comptées attendues"],
+      [planned.length > 0 && planned.every((o) => o.lignes === null), "un outil prévu ne montre aucune ligne"],
+      [["seul", "humain", "jamais"].every((n) => droits.some((d) => d.niveau === n)), "les trois niveaux de droits attendus"],
+      [controles.length > 0 && controles.every((c) => c.nom && c.empeche), "les contrôles attendus"],
+      [examen.cas === 60 && examen.mauvaisClients === 0 && examen.piecesInventees === 0, "60 cas, aucun mauvais client, aucune pièce inventée"],
+      [Math.abs(Date.now() - Date.parse(examen.faitLe)) < 60_000, "un examen refait maintenant attendu"],
+    ];
+  },
+  (j) => `examen refait : ${j.examen.justes} justes sur ${j.examen.cas}, ${j.controles.length} contrôles, ${j.outils.filter((o) => o.etat === "branche").length} outils lus`,
 );
 
 const broken = failures + (complete ? missing : 0);

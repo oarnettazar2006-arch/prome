@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { errorResponse } from "@/lib/engine/call/errors";
 import { limitRate } from "@/lib/engine/call/guard";
 import { STAGE_COOKIE, stagePass } from "@/lib/engine/caller";
+import { allow } from "@/lib/harness/policy";
 
 const TRIES_PER_MINUTE = 10;
 const FOUR_HOURS = 4 * 60 * 60;
@@ -9,6 +10,7 @@ const FOUR_HOURS = 4 * 60 * 60;
 /** Opened once on the stage computer, before the show. The key leaves the address bar at once; the cookie never holds it. */
 export async function GET(request: Request) {
   await connection();
+  allow("reserver_mac", "humain");
   const headers = { "cache-control": "no-store", "referrer-policy": "no-referrer" };
   try {
     limitRate(request, "stage key", TRIES_PER_MINUTE);

@@ -1,7 +1,8 @@
 // The only client of the local service that runs on the Mac (mac/app.py). Every route goes through it.
 // Server side only: the shared secret must never reach the browser.
-import type { Moteur, MoteurDetail } from "../../api/types.ts";
+import type { Moteur, MoteurDetail, Refus } from "../../api/types.ts";
 import { norm } from "../../data/index.ts";
+import { refusal } from "../../harness/refusals.ts";
 import { shared } from "../../shared.ts";
 import { isOnStage } from "../caller.ts";
 import { CallError } from "./errors.ts";
@@ -220,28 +221,32 @@ export function checkForm(text: string, raw: RawForm): Heard {
   const form = { client: string(raw.client), type: string(raw.type), marque: string(raw.marque), symptome: string(raw.symptome) };
   const rules = readByRules(text);
 
-  const names = [...rules.names];
-  if (form.client && nameKind(form.client) !== "none" && wasSaid(form.client, text, 0.6)) {
-    const same = names.findIndex((n) => norm(n) === norm(form.client!));
-    if (same !== -1) names.splice(same, 1);
-    names.unshift(form.client);
-  }
+  // The model names the shop, sometimes with its town: « Maison Garnier à Nanterre ». Only the shop is repeated.
+  // This name never chooses the client: match.ts looks for it in the words of the call.
+  const model = form.client?.split(/ (?:à|a|de Paris|de Lyon) /)[0].trim() ?? "";
+  const names = rules.names.filter((n) => norm(n) !== norm(model));
+  const refused: Refus[] = [];
+  const isShop = nameKind(model) !== "none";
+  const named = isShop && wasSaid(model, text, 0.6);
+  if (named) names.unshift(model);
+  else if (model !== "")
+    refused.push(refusal("client", model, isShop ? "Personne n'a dit ce nom dans l'appel." : "Ces mots ne nomment aucun établissement."));
 
-  let types = rules.types;
-  if (form.type) {
-    const justColdRoom = rules.types.includes(COLD_POSITIVE) && rules.types.includes(COLD_NEGATIVE);
-    if (rules.types.length === 0) types = [form.type];
-    // « La chambre froide », without « positive » nor « négative »: the model cannot know either.
-    else if (rules.types.includes(form.type) && !justColdRoom) types = [form.type];
-    else if (!rules.types.includes(form.type)) types = [...rules.types, form.type];
-  }
+  // The model may choose between two machines that were said. It cannot add one: no word of a machine, no machine.
+  // « La chambre froide », without « positive » nor « négative »: the model cannot know either.
+  const justColdRoom = rules.types.length === 2 && rules.types.includes(COLD_POSITIVE) && rules.types.includes(COLD_NEGATIVE);
+  const types = form.type && rules.types.includes(form.type) && !justColdRoom ? [form.type] : rules.types;
+  if (form.type && !rules.types.includes(form.type)) refused.push(refusal("machine", form.type, "Personne n'a nommé cette machine."));
 
   const brands =
     rules.brands.length === 0 && form.marque && brandAlmostSaid(text, form.marque) ? [form.marque] : rules.brands;
+  if (form.marque && !brands.includes(form.marque)) refused.push(refusal("marque", form.marque, "Cette marque n'a pas été dite."));
 
   // The rules quote the caller. The model rewords, and adds the date: it only fills the gap when the rules find nothing.
   const reworded = form.symptome?.split(/[,.;]| depuis /)[0].trim() ?? "";
-  const symptom = rules.symptom ?? (wasSaid(reworded, text, 0.75) ? reworded : null);
+  const quoted = wasSaid(reworded, text, 0.75);
+  const symptom = rules.symptom ?? (quoted ? reworded : null);
+  if (reworded !== "" && !quoted) refused.push(refusal("symptome", reworded, "Ces mots n'ont pas été dits."));
 
-  return { names, types, brands, symptom };
+  return { names, types, brands, symptom, model: { client: named ? model : null, refused } };
 }

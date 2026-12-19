@@ -38,6 +38,28 @@ flowchart TB
   I --> Q
 ```
 
+## Schéma 3 · le harness, ce qui entoure le modèle
+
+```mermaid
+flowchart LR
+  O["Outils, en lecture<br/>visites, clients, parc,<br/>stocks, planning, équipe"] --> M(("Le modèle<br/>propose"))
+  F["Prévu, pas branché<br/>Teams, messagerie,<br/>téléphone, planning en direct"] -.-> O
+  D["Droits<br/>seul, humain, jamais"] --> R["La route demande<br/>son droit"]
+  R --> M
+  M --> C{"Contrôles<br/>mots dits, catalogue,<br/>date, ordres écartés"}
+  C -->|écarté| Q["Case vide<br/>et une question"]
+  C -->|gardé| H["Une personne<br/>accepte ou corrige"]
+  Q --> H
+  E["Examen permanent<br/>60 cas écrits à la main"] -->|chaque PR, chaque ouverture| C
+```
+
+- Outils : `frontend/lib/harness/tools.ts`. Ce sont des fichiers exportés, pas des connexions en direct. Les lignes sont comptées à chaque demande.
+- Brancher un outil : `frontend/lib/data/sources.ts` tient en une fonction, `read()`. Le planning et le stock des camions passent déjà par elle. Un test les remplace sans toucher au moteur. Les autres fichiers sont encore lus directement.
+- Droits : `policy.ts`. Un test échoue si une route oublie de demander, ou demande une action hors de la liste.
+- Contrôles : `controls.ts`. Chaque ligne est reliée à sa fonction et à son test.
+- Examen : `evals/`. Un mauvais client ou une pièce inventée bloque la PR. Les autres échecs restent affichés.
+- Limites : il n'y a pas de connexion par personne. Les droits disent qui décide, ils ne prouvent pas qui est au clavier. L'examen juge les règles et les contrôles, pas la qualité des modèles.
+
 ## Répartition du calcul
 | Étape | Modèle d'IA | Calcul simple |
 |---|---|---|

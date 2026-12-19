@@ -39,13 +39,7 @@ export async function readByClaude(text: string): Promise<Tried<Heard>> {
     },
   });
   if (!raw) return { sent, answer: null };
-  // The schema asks, this verifies: nothing outside the lists gets through.
-  const listed = (list: string[], value: unknown) => list.find((item) => item === value);
-  const answer = checkForm(text, {
-    client: raw.client,
-    type: listed(types, raw.machine_type),
-    marque: listed(brands, raw.machine_marque),
-    symptome: raw.symptome,
-  });
-  return { sent, answer };
+  // The schema asks, `checkForm` verifies, exactly as for the local model: the words of the call have the last word.
+  const form = { client: raw.client, type: raw.machine_type, marque: raw.machine_marque, symptome: raw.symptome };
+  return { sent, answer: checkForm(text, form) };
 }

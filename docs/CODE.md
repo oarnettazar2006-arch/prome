@@ -7,8 +7,8 @@ Pour trouver en une minute où se prend chaque décision. Tenue par la zone Mote
 |---|---|---|
 | 1. La voix devient du texte | `mac/engine.py` | Whisper, sur le Mac |
 | 2. Le texte devient une fiche | `frontend/lib/engine/readers.ts`, puis `call/mac.ts`, `call/claude.ts` ou `call/rules.ts` | Ministral sur le Mac, Claude si le Mac ne répond pas, sinon des règles. `checkForm` compare la réponse du modèle aux mots de l'appel |
-| 3. Le client et la machine | `call/match.ts` | Des règles. Un doute donne une question, jamais un choix au hasard |
-| 4. La gravité | `severity.ts` | Des règles visibles, chacune avec sa raison |
+| 3. Le client et la machine | `call/match.ts`, avec `shops.ts` (les noms), `towns.ts` (les villes) et `listen.ts` (les mots) | Des règles, sur les mots de l'appel. Le modèle ne choisit jamais le client. Un doute donne une question |
+| 4. La gravité | `severity.ts`, avec `speech.ts` (ce qui est nié) et `temperature.ts` | Des règles visibles, chacune avec sa raison |
 | 5. Les trois pièces probables | `parts.ts`, `learning/model.ts` | Un comptage sur les pannes passées, avec la date comme mur |
 | 5 bis. Les pannes passées qui ressemblent | `similar/` | Le Mac propose par le sens (`bge-m3`), des règles de vocabulaire vérifient et complètent. Montrées, jamais utilisées pour choisir les pièces |
 | 6. Le technicien | `technician.ts`, `options.ts` | Des règles : site, présence, créneau, pièce à bord, niveau si la panne revient |
@@ -30,11 +30,21 @@ Les chemins courts partent de `frontend/lib/engine/`.
 
 Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 
+## Ce qui entoure le modèle : `frontend/lib/harness/`
+| Fichier | Rôle |
+|---|---|
+| `tools.ts` | Tout ce que Prome lit, avec les lignes comptées, et les outils prévus, jamais présentés comme branchés |
+| `policy.ts` | Ce que Prome fait seul, ce qu'une personne décide, ce qui n'arrive jamais. Chaque route appelle `allow` avant d'agir |
+| `controls.ts` | Ce qui arrête le modèle. Chaque ligne nomme sa fonction et son test |
+| `refusals.ts` | Ce que le modèle avait proposé et que le code a écarté, en mots courts et sans balise |
+| `evals/` | L'examen permanent : 60 cas écrits à la main (`cases.ts`), corrigés par `run.ts`, lancés par `npm run eval` et par la route |
+| `harness.test.mjs` | Vérifie que chaque ligne affichée est vraie dans le code |
+
 ## Le reste
 | Dossier | Contenu |
 |---|---|
-| `frontend/app/api/` | Les routes. Elles vérifient l'entrée, appellent le moteur, formatent la réponse. Aucune décision ici |
-| `frontend/lib/data/` | `prepare.mjs` nettoie les fichiers de Paris et de Lyon, deux formats différents. `index.ts` est la seule porte de lecture |
+| `frontend/app/api/` | Les routes. Elles demandent leur droit, vérifient l'entrée, appellent le moteur, formatent la réponse. Aucune décision ici |
+| `frontend/lib/data/` | `prepare.mjs` nettoie les fichiers de Paris et de Lyon, deux formats différents. `index.ts` est la seule porte de lecture. `sources.ts` est l'endroit où un outil en direct remplacerait un fichier |
 | `frontend/lib/engine/claude.ts` | Le seul endroit qui appelle Claude : délai, refus, plafond de dépense |
 | `frontend/lib/engine/caller.ts`, `call/guard.ts` | Qui demande : la scène ou le public. Les limites de débit et de taille |
 | `frontend/lib/engine/decision.ts` | La décision de la présidente : quelles pièces ajouter aux camions, et l'effet simulé |
@@ -51,7 +61,8 @@ Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 ```text
 npm --prefix frontend run test:data      les données préparées contre les fichiers d'origine
 npm --prefix frontend run test:engine    les décisions, la boucle, l'appel, le compte rendu
+npm --prefix frontend run eval           l'examen permanent, échecs compris
 npm --prefix frontend run scene          toute la démo (ajoute -- --url <adresse> pour le site en ligne)
 mac/.venv/bin/python -m unittest discover -s mac
 ```
-Chaque PR passe par le contrôle des secrets, le lint, les tests des données et du moteur, puis le build. Sans cela, rien n'entre dans `main`.
+Chaque PR passe par le contrôle des secrets, le lint, les tests des données et du moteur, l'examen permanent, puis le build. Sans cela, rien n'entre dans `main`.

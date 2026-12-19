@@ -3,6 +3,7 @@ import { CallError, errorResponse } from "@/lib/engine/call/errors";
 import { PER_MINUTE, forCaller, limitRate, readBody } from "@/lib/engine/call/guard";
 import { NoSharedFiles, findDossiers, keepDossier } from "@/lib/engine/dossiers";
 import { RequestError } from "@/lib/engine/errors";
+import { allow } from "@/lib/harness/policy";
 
 const MAX_JSON_BYTES = 4 * 1024;
 const UNSHARED: Record<string, string> = {
@@ -13,11 +14,13 @@ const UNSHARED: Record<string, string> = {
 /** The files accepted today, newest first. Contract: docs/API.md. */
 export async function GET(request: Request) {
   await connection();
+  allow("montrer_dossier");
   return respond(request, 200, () => findDossiers(new URL(request.url).searchParams));
 }
 
 /** Keeps one accepted file on the Mac. */
 export async function POST(request: Request) {
+  allow("accepter_dossier", "humain");
   return respond(request, 201, async () => {
     const body = new TextDecoder().decode(await readBody(request, MAX_JSON_BYTES, "texte_trop_long"));
     try {

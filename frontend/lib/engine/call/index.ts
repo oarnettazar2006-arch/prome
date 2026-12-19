@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
 import type { AppelsResponse, Etape, Moteur, MoteurDetail, RegleLecon } from "../../api/types.ts";
+import { refusedInCall } from "../../harness/refusals.ts";
 import { withHumanSeverity } from "../learning/correction.ts";
 import { askModels } from "../readers.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
@@ -12,7 +13,9 @@ import { readByClaude } from "./claude.ts";
 import { CallError } from "./errors.ts";
 import { placeOf, readByMac, transcribeOnMac } from "./mac.ts";
 import { matchClient, matchMachine } from "./match.ts";
+import { listen } from "./listen.ts";
 import { readByRules, type Heard } from "./rules.ts";
+import { isNamed } from "./shops.ts";
 import { editDistance, plain } from "./vocabulary.ts";
 
 export const MAX_TEXT = 2000;
@@ -78,17 +81,19 @@ export function buildAnswer(
     if (m?.question && (m.isChoice || !live)) questions.push(m.question);
   };
 
-  let client: Client | null = null;
-  if (heard.names.length > 0) {
-    const match = measured(etapes, "Clients", () => matchClient(heard.names, text), (m) => ({
-      detail: `${plural(m.near, "fiche proche", "fiches proches")} sur ${thousands(countClients())}`,
-      lignes: countClients(),
-    }));
-    client = match.found;
-    if (!client && !before?.clientId) ask(match);
-  } else if (!live) ask(matchClient([], text));
-  // A cell on screen changes only when another client is clearly named.
-  client ??= before?.clientId ? getClient(before.clientId) : null;
+  // A cell on screen changes only when another client is clearly named. The sender gives an id:
+  // it counts only if a word of that client's name is in the call, so an id alone reveals nothing.
+  const onScreen = before?.clientId ? getClient(before.clientId) : null;
+  const kept = onScreen && isNamed(onScreen, listen(text)) ? onScreen : null;
+
+  const search: Etape[] = [];
+  const match = measured(search, "Clients", () => matchClient(heard, text, live), (m) => ({
+    detail: `${plural(m.near, "fiche proche", "fiches proches")} sur ${thousands(countClients())}`,
+    lignes: countClients(),
+  }));
+  if (heard.names.length > 0 || match.near > 0) etapes.push(...search);
+  const client: Client | null = match.found ?? kept;
+  if (!client) ask(match);
 
   let machine: Machine | null = null;
   if (client) {
@@ -99,9 +104,10 @@ export function buildAnswer(
       lignes: getMachinesOfClient(id).length,
     }));
     const shown = before?.machineId ? getMachine(before.machineId) : null;
+    // Two machines said: which one is a question, now and at the end of the call.
     const stillFits =
       shown?.clientId === id &&
-      (heard.types.length === 0 || heard.types.includes(shown.type ?? "")) &&
+      (heard.types.length === 0 || (heard.types.length === 1 && heard.types[0] === shown.type)) &&
       (heard.brands.length === 0 || heard.brands.includes(shown.marque ?? ""));
     machine = match.found ?? (stillFits ? shown : null);
     if (!machine) ask(match);
@@ -124,7 +130,7 @@ export function buildAnswer(
     "Gravité",
     () => {
       const underContract = client?.sousContrat ?? false;
-      const proposed = proposeSeverity({ text, symptom, type, visitsIn12Months: visits, underContract });
+      const proposed = proposeSeverity({ text, symptom, type, typesSaid: heard.types, visitsIn12Months: visits, underContract });
       return withHumanSeverity(proposed, { type, symptom }, rules);
     },
     (g) => ({ detail: `${g.niveau}, ${plural(g.raisons.length, "raison")}` }),
@@ -142,6 +148,7 @@ export function buildAnswer(
     },
     gravite,
     questionsAPoser: questions,
+    ...(heard.model && { refus: refusedInCall(heard.model, client, match.near) }),
     etapes,
   };
 }

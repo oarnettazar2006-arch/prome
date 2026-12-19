@@ -132,12 +132,12 @@ class StartScriptTest(unittest.TestCase):
         self.assertIn("Les modèles se sont arrêtés", self.left_on_screen())
 
     def test_secrets_are_made_once_and_the_file_is_private(self):
-        self.secrets.write_text("ANTHROPIC_API_KEY=fake\nOTHER=1", encoding="utf8")
+        self.secrets.write_text("FIRST=fake\nOTHER=1", encoding="utf8")
         self.secrets.chmod(0o644)
         script = self.launch()
         self.assertTrue(self.ready())
         lines = dict(line.split("=", 1) for line in self.secrets.read_text(encoding="utf8").splitlines())
-        self.assertEqual((lines["ANTHROPIC_API_KEY"], lines["OTHER"]), ("fake", "1"))
+        self.assertEqual((lines["FIRST"], lines["OTHER"]), ("fake", "1"))
         self.assertEqual((len(lines["PROME_MAC_SECRET"]), len(lines["PROME_SCENE_KEY"])), (64, 64))
         self.assertNotEqual(lines["PROME_MAC_SECRET"], lines["PROME_SCENE_KEY"])
         self.assertEqual(stat.S_IMODE(self.secrets.stat().st_mode), 0o600)
@@ -153,7 +153,7 @@ class StartScriptTest(unittest.TestCase):
         self.assertEqual(after, lines)
 
     def test_a_full_disk_never_empties_the_secrets(self):
-        before = "ANTHROPIC_API_KEY=fake\nOTHER=1\n"
+        before = "FIRST=fake\nOTHER=1\n"
         self.secrets.write_text(before, encoding="utf8")
         self.program(self.fakes / "mktemp", "#!/bin/bash\nexit 1\n")
         script = self.launch()

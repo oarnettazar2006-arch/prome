@@ -239,6 +239,35 @@ test("an order dictated in the call: closed between markers, and the checks hold
   assert.ok(!asked[0].body.system.includes("Tom Voire"));
 });
 
+test("a client, a town or a machine invented by Claude change nothing: the words of the call decide", async () => {
+  const INVENTED = [
+    { client: "Boulangerie du Quartier", machine_type: "Machine à glaçons", machine_marque: "Glacéo", symptome: "ne fait plus de glace" },
+    { client: "Crêpes & Co à Nanterre", machine_type: "Armoire réfrigérée", machine_marque: "Kalda", symptome: "fuit partout" },
+    { client: "Maison Garnier à Lyon", machine_type: "Four mixte", machine_marque: null, symptome: null },
+  ];
+  const CALLS = [
+    "Bonjour, ça ne marche plus.",
+    "Bonjour, c'est la Boulangerie du Quartier à Lyon, ma machine à glaçons ne marche plus.",
+    "Bonjour, c'est Crêpes et Co à Nanterre, la caisse enregistreuse ne marche plus.",
+    "Bonjour, c'est Crêpes et Co à Montreuil, la friteuse est en panne.",
+  ];
+  for (const text of CALLS) {
+    const alone = await answerText(text); // no known caller: rules only
+    for (const form of INVENTED) {
+      await playClaude(() => message(form));
+      const r = await call(text);
+      assert.equal(r.moteurDetail, "claude");
+      assert.deepEqual([r.fiche.client, r.fiche.machine], [alone.fiche.client, alone.fiche.machine], `${text} ${form.client}`);
+      assert.deepEqual(r.questionsAPoser.length > 0, alone.questionsAPoser.length > 0);
+      // What was invented is told, and never shown as a fact.
+      assert.ok(r.refus.length > 0, text);
+    }
+  }
+  const { fiche, refus } = await call("Bonjour, ça ne marche plus.");
+  assert.deepEqual([fiche.client, fiche.machine], [null, null]);
+  assert.deepEqual(refus.map((x) => x.champ).sort(), ["client", "machine"]);
+});
+
 test("no key: nothing is sent", async () => {
   assert.deepEqual([(await call()).moteurDetail, (await engineNow()).moteurDetail], ["regles", "regles"]);
 });
