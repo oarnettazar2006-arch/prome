@@ -2,6 +2,7 @@
 
 One JSON file on this Mac. It holds ids, codes and the caller's words for the breakdown.
 Names and places are not stored: the app reads them again from the dataset.
+The stage and the public never see each other's files: nobody can write on the phone shown on stage.
 """
 
 import json
@@ -10,7 +11,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 FILE = Path(os.environ.get("PROME_DOSSIERS") or Path(__file__).resolve().parent / "dossiers.json")
@@ -48,21 +49,24 @@ router = APIRouter()
 
 # No `await` between reading and writing: two requests can never overwrite each other.
 @router.post("/dossiers", status_code=201)
-async def keep(job: JobFile):
+async def keep(request: Request, job: JobFile):
     """One file per machine and day. Accepting again replaces it: the phone always shows the last decision."""
-    kept = {**job.model_dump(mode="json"), "accepteLe": datetime.now(UTC).isoformat(timespec="seconds")}
-    others = [f for f in read_all() if (f["machineId"], f["date"]) != (kept["machineId"], kept["date"])]
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    kept = {**job.model_dump(mode="json"), "accepteLe": now, "scene": request.state.on_stage}
+    same = ("machineId", "date", "scene")
+    others = [f for f in read_all() if any(f[k] != kept[k] for k in same)]
     write_all([kept, *others][:MAX_KEPT])
     return kept
 
 
 @router.get("/dossiers")
-async def find(machine: str | None = None, technicien: str | None = None, date: date | None = None):
+async def find(request: Request, machine: str | None = None, technicien: str | None = None, date: date | None = None):
     return {
         "dossiers": [
             f
             for f in read_all()
-            if machine in (None, f["machineId"])
+            if f["scene"] == request.state.on_stage
+            and machine in (None, f["machineId"])
             and technicien in (None, f["technicien"])
             and (date is None or date.isoformat() == f["date"])
         ][:50]

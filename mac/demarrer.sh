@@ -186,8 +186,11 @@ start_site() {
       stop_with "Le certificat n'a pas pu être créé."
   fi
   # No Anthropic key here: in this mode, no call ever leaves the room.
-  (cd "$ROOT/frontend" && PROME_MAC_URL="$LOCAL" ANTHROPIC_API_KEY="" exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$SITE_PORT") \
-    > "$LOGS/site.log" 2>&1 &
+  (
+    cd "$ROOT/frontend" || exit 1
+    export PROME_MAC_URL="$LOCAL" ANTHROPIC_API_KEY=
+    exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$SITE_PORT"
+  ) > "$LOGS/site.log" 2>&1 &
   SITE=$!
   node "$ROOT/mac/reseau_local.mjs" "$CERT/cle.pem" "$CERT/certificat.pem" "$LAN_PORT" "$SITE_PORT" > "$LOGS/reseau.log" 2>&1 &
   DOOR=$!

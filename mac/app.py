@@ -146,7 +146,8 @@ async def check_secret(request: Request, call_next):
         "transfer-encoding" in request.headers or not size.isdigit() or int(size) > MAX_JSON_BYTES
     ):
         return Refusal(413, "entree_trop_longue", "Demande trop longue.").response()
-    if who(request) == "stage":
+    request.state.on_stage = who(request) == "stage"
+    if request.state.on_stage:
         line.stage_until = time.monotonic() + STAGE_SECONDS
     return await call_next(request)
 

@@ -8,7 +8,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
 - **Le voyant, une seule règle pour toutes les routes.** `"moteur": "mac"` : tous les modèles d'IA de cette réponse ont tourné sur le Mac, ou le site entier tourne sur le Mac. `"moteur": "cloud"` : tout le reste. Un calcul fait en ligne ne dit jamais `mac`. Aucune réponse n'est enregistrée à l'avance.
-- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne, O06) ou `regles` (aucun modèle).
+- `moteurDetail` précise qui a lu le texte : `modele_local` (un modèle du Mac), `claude` (en ligne) ou `regles` (aucun modèle). Une réponse où Claude a lu le texte dit toujours `cloud`, même si le Mac a transcrit la voix.
 - **L'écran affiche « règles simples » dès que `moteurDetail` vaut `regles`**, même si `moteur` vaut `mac`. Il ne laisse jamais croire que l'IA locale a travaillé.
 - Le site prouve qu'il tourne sur le Mac par la réponse du service local sur `127.0.0.1` : aucun réglage ne peut le prétendre.
 - Une case inconnue vaut `null`. Jamais de valeur inventée.
@@ -20,11 +20,28 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie : `{ "ok": true, "commit": "<sha ou local>" }` · Statut : réel
 
 ### `GET /api/moteur`
-- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "verifieIlYaMs": 1200 }`
+- Sortie : `{ "moteur": "mac", "moteurDetail": "modele_local", "macJoignable": true, "macOccupe": false, "verifieIlYaMs": 1200 }`
+- `macOccupe` : le Mac marche, mais il travaille pour l'ordinateur de scène seulement (voir `GET /api/scene`). Le public reçoit alors `cloud` et `regles`.
 - Qui remplirait la fiche d'un appel maintenant. Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret.
 - La réponse est gardée 5 s à travers le tunnel, 1 s sur le Mac. `verifieIlYaMs` donne son âge. Un appel qui échoue sur le Mac change le voyant tout de suite, et laisse le Mac de côté 15 s.
 - L'interface met le voyant à jour avec le `moteur` de chaque réponse : lui est toujours exact. Interroge cette route toutes les 10 s au plus souvent, et seulement quand l'onglet est visible.
-- Modèle : non · Statut : réel (O03)
+- Modèle : non · Statut : réel (O03, O06)
+
+### `GET /api/scene?cle=...`
+- Ouverte une fois sur l'ordinateur de scène. Bonne clé : cookie de 4 h, puis retour immédiat à l'accueil, pour que la clé quitte la barre d'adresse. Mauvaise clé : 403 `cle_refusee`. 10 essais par minute.
+- Tant que cet ordinateur envoie au moins une demande par minute, le Mac travaille pour lui seul, et les limites de débit ne le concernent pas. L'interface n'a rien à faire.
+- Modèle : non · Statut : réel (O06)
+
+### `GET /api/dossiers` et `POST /api/dossiers`
+- Ce qu'on accepte sur l'ordinateur apparaît sur le téléphone du technicien. Le Mac garde les dossiers, donc il doit être allumé.
+- `POST` : `{ "machineId": "EQ-242112", "date": "2026-12-01", "creneau": "10:00-12:00", "symptome": "ne fait plus de glace", "gravite": "P1", "technicien": "E073", "pieces": ["POMPE-FRI-100"] }`. Seuls `machineId` et `date` sont obligatoires. Réponse 201.
+- `GET` : filtres facultatifs `machine`, `technicien`, `date`. Le plus récent en premier, 50 au plus.
+- Sortie des deux : `{ "moteur": "mac", "dossiers": [{ "machine", "client", "date", "creneau", "symptome", "gravite", "technicien": { "matricule", "prenom" }, "pieces": [{ "ref", "libelle" }], "accepteLe", "lien" }] }`. Types : `Dossier` et `DossiersResponse`.
+- La scène et le public ont chacun leurs dossiers : personne ne peut écrire sur le téléphone montré sur scène. Le téléphone ouvre donc lui aussi `/api/scene?cle=...`.
+- Un dossier par machine et par jour : accepter de nouveau remplace le précédent. Les noms sont relus dans nos fichiers, jamais pris dans la demande.
+- **Mac éteint** : 503 `{ "error": { "code": "mac_injoignable", ... }, "lien": "/technicien?machine=EQ-242112&date=2026-12-01" }`. Le téléphone ouvre ce lien : le brief se recalcule sans le Mac.
+- Erreurs : `entree_invalide` (400), `requete_invalide` (400), `trop_de_demandes` (429).
+- Modèle : non · Statut : réel (O06)
 
 ### `POST /api/appels`
 - Entrée, au choix :
@@ -74,13 +91,19 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 | Code | Statut | Que faire |
 |---|---|---|
 | `mac_injoignable` | 503 | Envoyer le texte du micro du navigateur |
+| `mac_occupe` | 503 | Pareil. Le Mac travaille pour un autre appel, ou pour la scène |
 | `voix_absente` | 422 | Demander de parler plus près du micro |
 | `audio_illisible` | 415 | Changer de format : WebM, MP4, Ogg, WAV, MP3 |
 | `audio_trop_long`, `texte_trop_long` | 413 | Couper |
 | `requete_invalide`, `texte_vide` | 400 | Corriger l'envoi |
-| `trop_de_demandes` | 429 | Attendre une minute : 80 requêtes par minute et par adresse, dont 20 appels finis |
+| `trop_de_demandes` | 429 | Attendre une minute : 600 requêtes par minute et par adresse, dont 100 appels finis. Une salle entière partage souvent une adresse |
 
-- Modèles, sur le Mac seulement : Whisper large-v3-turbo et `ministral-3` 3b (`mac/README.md`). Sans le Mac : des règles, aucun modèle. Claude s'y ajoutera entre les deux (O06).
+- **Qui lit l'appel final, dans l'ordre** :
+  1. Le Mac : Whisper large-v3-turbo et `ministral-3` 3b (`mac/README.md`). Au plus 12 s pour la voix et 8 s pour la fiche, puis on passe au suivant.
+  2. Claude (`claude-opus-5-5`, effort bas, 8 s au plus), seulement si le Mac est éteint ou injoignable. Mesuré sur un vrai appel le 19.12 : 2,9 s, 982 jetons lus, 56 écrits, 0,005 $.
+  3. Des règles : Mac occupé, Claude en erreur, refus, ou plafond atteint.
+- Les trois remplissent la même fiche, et `checkForm` vérifie les deux modèles de la même façon : un mot que personne n'a dit n'entre pas.
+- Plafond de Claude : 8 $ par jour, et 300 réponses par jour et par adresse. Le compteur vit dans la mémoire d'un serveur. En ligne, plusieurs serveurs peuvent tourner et comptent chacun pour soi : la limite qui vaut pour tous est celle posée sur la clé, dans la console.
 - Mesuré sur le Mac d'Oscar le 19.12 à 12h32, par l'app : 3,2 à 3,6 s pour 18 s de voix. En cours : 1,2 ms avec du texte, 1,8 s avec de l'audio.
 - Statut : réel (O03). Tests : `npm --prefix frontend run test:engine`.
 
@@ -355,3 +378,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.9 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `lecons` compte dans `/api/propositions` (sorties `leconsAppliquees` et `casAutresMarques`) et dans `/api/appels` (gravité corrigée)
 - v1.10 · O12 · `POST /api/comptes-rendus` réel : `statut`, `compteRendu` (`piece` avec `candidats`, `autresPieces`, `cause`, `questionsAPoser`), `signalements`, `etapes` ; erreurs `identifiant_invalide`, `machine_inconnue`
 - v1.11 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
+- v1.12 · O06 · Claude quand le Mac ne répond pas (`moteurDetail: "claude"`), `GET` et `POST /api/dossiers`, `GET /api/scene`, erreur `mac_occupe`, champ `macOccupe`, limites par adresse plus larges

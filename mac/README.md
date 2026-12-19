@@ -37,7 +37,7 @@ mac/demarrer.sh
 
 ## Avant de monter sur scène
 1. Sur le Mac, branché et capot ouvert : `mac/demarrer.sh`, et attends « PRET ».
-2. `mac/demarrer.sh --copier lien`, puis ouvre ce lien sur l'ordinateur de scène, écran non projeté. Il mène à l'accueil. Il vaut 4 h : ouvre-le dans l'heure qui précède.
+2. `mac/demarrer.sh --copier lien`, puis ouvre ce lien sur l'ordinateur de scène et sur le téléphone du technicien, écran non projeté. Il mène à l'accueil. Il vaut 4 h : ouvre-le dans l'heure qui précède.
 3. Sur cet ordinateur, passe un appel d'essai : le voyant dit « Mac ». L'écran du Mac affiche « Réservé à l'ordinateur de scène ».
 4. Garde la page de Prome ouverte. Une minute sans aucune demande de cet ordinateur, et le Mac revient au public.
 
@@ -69,7 +69,7 @@ Chaque demande porte le secret dans l'en-tête `x-prome-secret`. Sans lui : 401,
 | `POST /fiche` | `{ "texte" }`, 2 000 caractères au plus | `{ "client", "type", "marque", "symptome" }` |
 | `POST /compte-rendu` | `{ "texte" }`, 2 000 caractères au plus | `{ "resultat", "cause", "texte" }` (`mac/report.py`) |
 | `POST /cas-semblables` | `{ "symptome", "avant", "type", "marque", "limite" }` | `{ "cas": [{ "id", "date", "machineId", "symptome", "ref", "distance" }] }` |
-| `GET /dossiers`, `POST /dossiers` | les filtres, ou un dossier accepté | les dossiers partagés (`mac/dossiers.py`) |
+| `GET /dossiers`, `POST /dossiers` | les filtres, ou un dossier accepté | les dossiers partagés. La scène et le public ont chacun les leurs (`mac/dossiers.py`) |
 
 - `ok` veut dire que les modèles répondraient maintenant : Ollama tient le modèle, et aucun calcul n'est bloqué.
 - `avant` est une date. Aucune visite de ce jour ou d'après n'est lue.

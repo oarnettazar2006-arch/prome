@@ -31,6 +31,8 @@ class JobFilesTest(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        # A stage request keeps the Mac for a minute: the next test must not find it taken.
+        self.addCleanup(lambda: setattr(service, "line", service.Line()))
         dossiers.FILE = Path(folder.name) / "dossiers.json"
         self.web = TestClient(service.app, headers={"x-prome-secret": SECRET})
 
@@ -58,6 +60,14 @@ class JobFilesTest(unittest.TestCase):
         self.web.post("/dossiers", json={**JOB, "technicien": "E084"})
         kept = self.web.get("/dossiers").json()["dossiers"]
         self.assertEqual([f["technicien"] for f in kept], ["E084"])
+
+    def test_the_public_never_writes_on_the_phone_of_the_stage(self):
+        stage = TestClient(service.app, headers={"x-prome-secret": SECRET, "x-prome-scene": "1"})
+        stage.post("/dossiers", json=JOB)
+        self.web.post("/dossiers", json={**JOB, "symptome": "a joke"})
+        words = lambda web: [f["symptome"] for f in web.get("/dossiers").json()["dossiers"]]  # noqa: E731
+        self.assertEqual(words(stage), ["ne fait plus de glace"])
+        self.assertEqual(words(self.web), ["a joke"])
 
     def test_refused(self):
         for change in (
