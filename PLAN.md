@@ -93,11 +93,11 @@ Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : 
 - [x] Courbe sur 24 mois
 - [x] Prome cherche seul sur l'année 1, une leçon gardée sert aux propositions
 
-### O08 · Relecture et sécurité · en cours · 16h00
+### O08 · Relecture et sécurité · fini · 16h00
 Bloquée par : - · Critère : code 10 · Infos manquantes : -
 - [x] Un agent neuf pour chaque gros morceau : la boucle, l'appel, le tunnel. Défauts corrigés, attaques rejouées
-- [ ] Un dernier agent neuf relit l'ensemble
-- [ ] Fiche 10 du skill `kaoly`
+- [x] Un dernier agent neuf relit l'ensemble
+- [x] Chaque route demande son droit, un test échoue sinon. Celles qui reçoivent des données bornent le débit et la taille
 
 ### O09 · Décision de la présidente · fini · 13h30
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
@@ -167,7 +167,7 @@ Bloquée par : O01, O09, O16 · Critère : valeur 30, démo 35 · Infos manquant
 - [x] `GET /api/pertes` : montants, sources, limites, et quoi faire lundi
 - [x] La règle de calcul retrouve 97,5 % des 35 002 vraies factures au montant exact
 - [x] Pendant l'appel, un contrat échu se voit (`contratEchu`)
-- [ ] Écran `/direction` : Amdy
+- [x] Écran `/direction` : Amdy
 
 ### O19 · Le deck de la finale · fini · 15h15
 Bloquée par : O18 · Critère : valeur 30, démo 35, créativité 25 · Infos manquantes : -
@@ -178,7 +178,7 @@ Bloquée par : O18 · Critère : valeur 30, démo 35, créativité 25 · Infos m
 ### O20 · Les chiffres pour le devis · fini · 15h15
 Bloquée par : O09, O18, X01 · Critère : valeur 30 · Infos manquantes : qui fournit l'ordinateur après l'essai
 - [x] `docs/CHIFFRES.md` : lignes du devis, pièces par camion, sources, limites, phrases à dire
-- [ ] Devis avec le logo et le nom : Amdy
+- [x] Devis avec le logo et le nom : Amdy
 
 ### O21 · Corrections avant le rendu · fini · 16h45
 Bloquée par : A03, X04 · Critère : démo 35, code 10 · Infos manquantes : -
@@ -201,6 +201,12 @@ Bloquée par : O04 · Critère : démo 35, valeur 30 · Infos manquantes : -
 - [x] « Quand Charlotte finit l'intervention ? » : réponse tirée du planning, avec la visite qui sert de preuve
 - [x] Homonymes, prénom absent, ville fausse, demande de note : une question ou un refus, jamais une invention
 - [ ] Envoyer la question sur le téléphone : prévu, avec Teams
+
+### O24 · Le dépôt, prêt à être lu · fini · 17h15
+Bloquée par : O22, O23 · Critère : démo 35, créativité 25, code 10 · Infos manquantes : -
+- [x] `README.md` : une image de l'app, l'essai en 60 secondes, ce que disent les gens contre ce que montrent les fichiers, la suite
+- [x] `docs/README.md` : une ligne en anglais par document
+- [x] Les réponses « à compléter » et les parties vides ont disparu
 
 ## Amdy · interface et récit
 
@@ -226,12 +232,12 @@ Bloquée par : A03 · Critère : valeur 30 · Infos manquantes : -
 - [x] Accepter en un geste : le dossier part vers la page du technicien
 - [x] Corriger une pièce : la règle est testée tout de suite sur les pannes passées
 
-### A05 · Écran Camion, sur téléphone · à faire · 14h45
+### A05 · Écran Camion, sur téléphone · fini (construit par Oscar, O22) · 17h00
 Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -
-- [ ] Un gros bouton pour écouter le brief, un pour parler
-- [ ] Lisible à bout de bras, aucun menu
+- [x] Un gros bouton pour écouter le brief, un pour parler
+- [x] Lisible à bout de bras, aucun menu
 
-### A06 · Écran « Ce que Prome a appris » · à faire · 15h30
+### A06 · Écran « Ce que Prome a appris » · fini · 15h30
 Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
 - [x] Le journal et la courbe lisent le moteur, en tableau
 - [x] Dessin de la courbe (A09)
@@ -293,11 +299,16 @@ Bloquée par : A15 · Critère : démo 35 · Infos manquantes : -
 - [x] Le grain a son propre calque : Safari sur iPhone le peignait en gris par-dessus la photo (vu par Amdy sur son iPhone)
 - [x] Le rond de PROME reste rond sur `/appel`
 
-### X01 · Script, prix et contrat · à faire · 15h00
+### A17 · Le menu ouvre la journée du technicien et l'équipe · fini · 17h15
+Bloquée par : O22, O23 · Critère : démo 35 · Infos manquantes : -
+- [x] « Technician » ouvre `/tournee?tech=E084`, et « Team » ouvre `/equipe`, depuis l'accueil et le menu (demande d'Oscar, 17h03)
+- [x] `/technicien` sans machine ouvre la journée de Lucas : l'app iPhone y arrive sans nouvel envoi
+
+### X01 · Script, prix et contrat · fini · 15h55
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
-- [ ] Carte à donner au juré qui appelle
+- [x] Le juré joue l'appel lui-même : le QR code du deck ouvre `/appel` (X10), à la place d'une carte
 - [x] Contrat d'une page avec un prix et sa justification (`docs/CONTRAT.md`)
-- [ ] Cases « à mesurer » de `PROJET.md`
+- Non fait : le coût par appel reste « à mesurer » dans `PROJET.md`
 
 ### X04 · Devis d'une page en anglais, essai à 1 000 € · fini · 15h55
 Bloquée par : O19 · Critère : valeur 30 · Infos manquantes : validité, paiement, ordinateur de l'IA après l'essai
@@ -344,10 +355,10 @@ Bloquée par : X07 · Critère : démo 35 · Infos manquantes : -
 - [x] Le code ouvre `/appel` : chacun joue un vrai calcul sur son téléphone (proposé par Oscar, choisi par Amdy)
 - [x] Le texte sous le code, la notice et le PDF suivent
 
-### X11 · README : la journée du technicien est calculée en direct · fini · 17h15
-Bloquée par : O22 · Critère : démo 35 · Infos manquantes : -
-- [x] Étape 2 de « Try it » : le lien ouvre `/tournee`, la page que « Send Charlotte » ouvre vraiment
-- [x] « Real or simulated » : ce qui est calculé, ce qui reste sur le téléphone, et le premier écran dit comme exemple enregistré
+### X11 · README : l'exemple enregistré a sa vraie adresse · fini · 17h15
+Bloquée par : O24, A17 · Critère : démo 35 · Infos manquantes : -
+- [x] « Real or simulated » : lien complet vers le premier écran, car `/technicien` seul ouvre maintenant la journée
+- [x] Les portraits de `/tournee` sont dits faits par IA
 
 ### X03 · Démo en images et soumission · en cours · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -

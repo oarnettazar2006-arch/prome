@@ -1,6 +1,6 @@
 # docs/ARCHITECTURE.md · schémas
 
-Tenu par la zone Moteur. Mis à jour le 19.12 à 13h05. Chaque boîte est corrigée quand son code est fusionné. Où se trouve chaque étape dans le code : [CODE.md](CODE.md). Les schémas finaux vont dans `README.md`.
+Tenu par la zone Moteur. Mis à jour le 19.12 à 17h10. Chaque boîte est corrigée quand son code est fusionné. Où se trouve chaque étape dans le code : [CODE.md](CODE.md). Les schémas finaux vont dans `README.md`.
 
 ## Schéma 1 · workflow IA du produit
 
@@ -17,7 +17,7 @@ flowchart LR
   F --> P["Propositions<br/>gravité, pièces, technicien"]
   D[("Mémoire<br/>53 893 visites, parc, stocks")] --> P
   P --> H["Le planificateur<br/>accepte ou corrige"]
-  H --> B["Brief du technicien<br/>puis compte rendu à la voix"]
+  H --> B["Journée du technicien<br/>brief, camion,<br/>compte rendu à la voix"]
   B --> T["Leçon testée<br/>sur l'historique"]
   T -->|meilleure| D
 ```
@@ -71,6 +71,9 @@ flowchart LR
 | Pièces, stock, technicien | | oui, depuis l'historique |
 | Brief du technicien | | oui, phrases écrites par des règles à partir de l'historique |
 | Compte rendu dicté | oui, Ministral sur le Mac, ou Claude si le Mac est éteint, puis chaque mot vérifié | règles, si aucun modèle ne répond |
+| Journée du technicien, contenu du camion | | oui, lus dans le planning et le stock |
+| Question d'un junior sur une réparation | | oui, comptage sur les réparations passées |
+| Question sur l'agenda de l'équipe | | oui, lue dans le planning |
 | Test d'une leçon | | oui, historique rejoué |
 
 Les décisions importantes viennent donc de calculs qu'on peut expliquer.

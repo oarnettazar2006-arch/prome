@@ -15,6 +15,9 @@ Pour trouver en une minute où se prend chaque décision. Tenue par la zone Mote
 | 7. Le brief, lu par le téléphone | `brief.ts`, `recurrence.ts` | Des règles. Chaque phrase vient d'un fait de l'historique |
 | 8. Le compte rendu dicté | `report/` | Le même ordre : Ministral, Claude ou des règles. Puis le technicien valide |
 | 9. Le dossier accepté | `dossiers.ts`, `mac/dossiers.py` | Le planificateur. Le Mac le garde, le téléphone le lit |
+| 10. La journée du technicien | `tournee.ts` | Le planning, la visite envoyée et le camion, lus dans les fichiers. Le technicien corrige |
+| 11. « Comment on répare ça ? » | `questions.ts` | Un comptage sur les réparations passées, avec les mots des collègues. Aucun modèle n'écrit la réponse |
+| 12. « Quand Charlotte finit ? » | `equipe.ts` | Le planning. Un doute sur la personne donne une question. Aucune note, même demandée |
 
 Les chemins courts partent de `frontend/lib/engine/`.
 
