@@ -266,9 +266,9 @@ Bloquée par : O19 · Critère : démo 35, valeur 30, créativité 25 · Infos m
 - [x] Essai à 1 000 €, installation comprise, comme dans le devis et le contrat
 - [x] Les fonds vont jusqu'aux bords de l'écran, quelle que soit sa forme
 
-### X02 · README et schéma des agents IA · à faire · 16h15
+### X02 · README et schéma des agents IA · fini · 16h15
 Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -
-- [ ] Fiche 09 du skill `kaoly`
+- [x] Fiche 09 du skill `kaoly`
 
 ### X03 · Vidéo et soumission · à faire · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
