@@ -10,7 +10,9 @@ import type {
   BriefResponse,
   BriefVisite,
   PieceChangee,
+  TantQueTuEsLa,
 } from "../api/types";
+import { pieceRepetee } from "./recurrence.ts";
 
 /** Jour de l'export du dataset : date par défaut du brief. */
 export const DATE_EXPORT = "2026-12-01";
@@ -21,6 +23,8 @@ export interface BriefSource {
   getMachine(id: string): Machine | null;
   /** Les plus anciennes d'abord. */
   getVisitsOfMachine(id: string): Visit[];
+  /** Les machines d'un client. */
+  getMachinesOfClient(clientId: string): Machine[];
   /** Prénom seulement, ou null si le matricule est inconnu. */
   prenomTechnicien(matricule: string): string | null;
   /** Un contrat de maintenance actif existe pour ce client. */
@@ -146,23 +150,71 @@ function changementsDe(v: Visit): string[] {
   return [...new Set(familles)];
 }
 
-/** Même famille changée au moins deux fois en moins de six mois : le plus gros groupe, le plus récent d'abord. */
-function pieceRepetee(changements: Changement[]): { famille: string; fois: number; derniere: string } | null {
-  let meilleur: { famille: string; fois: number; derniere: string } | null = null;
-  const parFamille = new Map<string, string[]>();
-  for (const c of changements) parFamille.set(c.famille, [...(parFamille.get(c.famille) ?? []), c.date]);
-  for (const [famille, dates] of parFamille) {
-    for (let i = 0; i < dates.length; i++) {
-      let j = i;
-      while (j + 1 < dates.length && jourUtc(dates[j + 1]) - jourUtc(dates[i]) < 183) j++;
-      const fois = j - i + 1;
-      if (fois < 2) continue;
-      const derniere = dates[j];
-      if (!meilleur || fois > meilleur.fois || (fois === meilleur.fois && derniere > meilleur.derniere))
-        meilleur = { famille, fois, derniere };
-    }
+// « Tant que tu es là » : la machine du même client qui a eu le plus de pannes.
+const ARTICLE_MACHINE: Record<string, string> = {
+  "Chambre froide positive": "la chambre froide positive",
+  "Chambre froide négative": "la chambre froide négative",
+  "Cellule de refroidissement": "la cellule de refroidissement",
+  "Vitrine réfrigérée": "la vitrine réfrigérée",
+  "Machine à glaçons": "la machine à glaçons",
+  "Armoire réfrigérée": "l'armoire réfrigérée",
+  "Lave-vaisselle à capot": "le lave-vaisselle à capot",
+  "Saladette / table réfrigérée": "la saladette",
+  "Groupe de condensation": "le groupe de condensation",
+  "Four mixte": "le four mixte",
+  "Hotte d'extraction": "la hotte d'extraction",
+  "Fourneau / plaque": "le fourneau",
+};
+
+const CELLE_DE: Record<string, string> = {
+  comptoir: "celle du comptoir",
+  cave: "celle de la cave",
+  laboratoire: "celle du laboratoire",
+  cour: "celle de la cour",
+  salle: "celle de la salle",
+  "arrière-boutique": "celle de l'arrière-boutique",
+  réserve: "celle de la réserve",
+  "toit (groupe)": "celle du toit",
+  cuisine: "celle de la cuisine",
+  "sous-sol": "celle du sous-sol",
+};
+
+function tantQueTuEsLa(source: BriefSource, machine: Machine, date: string): TantQueTuEsLa | null {
+  const debut = jourUtc(date) - 365;
+  const autres = source.getMachinesOfClient(machine.clientId).filter((m) => m.id !== machine.id);
+  let meilleure: { m: Machine; n: number } | null = null;
+  for (const m of autres) {
+    const n = source
+      .getVisitsOfMachine(m.id)
+      .filter(
+        (v) =>
+          v.type === "depannage" &&
+          v.statut === "terminee" &&
+          v.date !== null &&
+          v.date < date &&
+          jourUtc(v.date) >= debut,
+      ).length;
+    if (n < 2) continue;
+    // Égalité : la plus ancienne (mise en service), puis l'identifiant.
+    const plusAncienne =
+      meilleure !== null &&
+      n === meilleure.n &&
+      ((m.miseEnService ?? "9999") < (meilleure.m.miseEnService ?? "9999") ||
+        ((m.miseEnService ?? "9999") === (meilleure.m.miseEnService ?? "9999") && m.id < meilleure.m.id));
+    if (!meilleure || n > meilleure.n || plusAncienne) meilleure = { m, n };
   }
-  return meilleur;
+  if (!meilleure) return null;
+  const { m, n } = meilleure;
+  let nom = m.type ? (ARTICLE_MACHINE[m.type] ?? "une autre machine") : "une autre machine";
+  const memeType =
+    m.type !== null && source.getMachinesOfClient(machine.clientId).some((x) => x.id !== m.id && x.type === m.type);
+  if (memeType && m.localisation && CELLE_DE[m.localisation]) nom += `, ${CELLE_DE[m.localisation]}`;
+  return {
+    machineId: m.id,
+    type: m.type,
+    nbPannes: n,
+    phrase: `Tant que tu es là, jette un œil à ${nom} : ${enLettres(n)} pannes en un an.`,
+  };
 }
 
 /** Dernière demande de dépannage ou de revisite : vaut non réglée si elle l'est restée. */
@@ -260,7 +312,8 @@ export function construireBrief(source: BriefSource, machine: Machine, date: str
     for (const famille of changementsDe(v))
       changements.push({ famille, date: v.date as string, matricule: v.technicien });
 
-  const repetee = pieceRepetee(changements);
+  const repetee = pieceRepetee(changements, date);
+  const tantQue = tantQueTuEsLa(source, machine, date);
   const nonReglee = panneNonReglee(visites);
   const sousContrat = source.clientSousContrat(machine.clientId);
   const aDemander = demande(machine, repetee);
@@ -271,7 +324,7 @@ export function construireBrief(source: BriefSource, machine: Machine, date: str
     const piece = PIECES[repetee.famille];
     const pronom = piece.feminin ? "la" : "le";
     phrases.push({
-      texte: `${majuscule(piece.def)} a été ${piece.feminin ? "changée" : "changé"} ${enLettres(repetee.fois)} fois en moins de six mois, la dernière fois ${dateParlee(repetee.derniere, date)}. Cherche la cause plutôt que de ${pronom} changer encore.`,
+      texte: `${majuscule(piece.def)} a été ${piece.feminin ? "changée" : "changé"} ${enLettres(repetee.fois)} fois en moins ${repetee.moinsDeSixMois ? "de six mois" : "d'un an"}, la dernière fois ${dateParlee(repetee.derniere, date)}. Cherche la cause plutôt que de ${pronom} changer encore.`,
       priorite: 1,
       ordre: 1,
     });
@@ -319,7 +372,7 @@ export function construireBrief(source: BriefSource, machine: Machine, date: str
       ordre: 4,
     });
   const avant = derniers.length >= 2 ? derniers[derniers.length - 2] : null;
-  if (dernier && avant && avant.date !== dernier.date)
+  if (dernier && avant && avant.date !== dernier.date && !(repetee && avant.famille === repetee.famille))
     phrases.push({
       texte:
         avant.famille === dernier.famille
@@ -333,6 +386,7 @@ export function construireBrief(source: BriefSource, machine: Machine, date: str
     priorite: 7,
     ordre: 6,
   });
+  if (tantQue) phrases.push({ texte: tantQue.phrase, priorite: 8, ordre: 7 });
 
   const texteALire = assembler(phrases, aDemander ? aDemander.phrase : null);
 
@@ -363,8 +417,10 @@ export function construireBrief(source: BriefSource, machine: Machine, date: str
           piece: PIECES[repetee.famille].def.replace(/^(le |la |l')/, ""),
           fois: repetee.fois,
           derniere: repetee.derniere,
+          moinsDeSixMois: repetee.moinsDeSixMois,
         }
       : null,
+    tantQueTuEsLa: tantQue,
     panneNonReglee: nonReglee,
     sousContrat,
   };

@@ -97,9 +97,9 @@ Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
 - [ ] Trois chiffres honnêtes : idéal, avec les ruptures réelles, prudent
 - [ ] Recalculée par l'app, aucun résultat écrit en dur
 
-### O10 · « Tant que tu es là » · à faire · 14h00
+### O10 · « Tant que tu es là » · fini · 14h00
 Bloquée par : O05 · Critère : créativité 25 · Infos manquantes : -
-- [ ] La machine la plus fragile du même client, citée dans le brief
+- [x] La machine la plus fragile du même client, citée dans le brief
 
 ## Amdy · interface et récit
 

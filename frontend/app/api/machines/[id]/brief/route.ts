@@ -1,12 +1,13 @@
 import { connection } from "next/server";
 import { briefDeLaMachine, type BriefSource } from "@/lib/engine/brief";
-import { getClient, getMachine, getTechnicians, getVisitsOfMachine } from "@/lib/data";
+import { getClient, getMachine, getMachinesOfClient, getTechnicians, getVisitsOfMachine } from "@/lib/data";
 
 let prenoms: Map<string, string> | null = null;
 
 const source: BriefSource = {
   getMachine,
   getVisitsOfMachine,
+  getMachinesOfClient,
   prenomTechnicien(matricule) {
     if (!prenoms) prenoms = new Map(getTechnicians().map((t) => [t.matricule, t.prenom]));
     return prenoms.get(matricule) ?? null;

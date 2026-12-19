@@ -143,18 +143,28 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       { "piece": "électrovanne d'arrivée d'eau", "date": "2026-05-15", "technicien": "Sandrine" },
       { "piece": "électrovanne d'arrivée d'eau", "date": "2026-11-26", "technicien": "Océane" }
     ],
-    "pieceRepetee": null,
+    "pieceRepetee": {
+      "piece": "électrovanne d'arrivée d'eau",
+      "fois": 2,
+      "derniere": "2026-11-26",
+      "moinsDeSixMois": false
+    },
+    "tantQueTuEsLa": null,
     "panneNonReglee": null,
     "sousContrat": false
   },
-  "aDemander": null,
-  "texteALire": "Dix visites en un an sur cette machine, huit techniciens différents. Le 26 novembre, Océane a changé l'électrovanne d'arrivée d'eau. Avant, on avait changé la même pièce le 15 mai. Le client n'a pas de contrat de maintenance."
+  "aDemander": {
+    "champ": "cause_panne",
+    "phrase": "Prends en photo l'électrovanne d'arrivée d'eau en place, avec ce qui l'entoure.",
+    "raison": "Cette pièce a déjà été changée deux fois : une photo aide à trouver la cause."
+  },
+  "texteALire": "L'électrovanne d'arrivée d'eau a été changée deux fois en moins d'un an, la dernière fois le 26 novembre. Cherche la cause plutôt que de la changer encore. Dix visites en un an sur cette machine, huit techniciens différents. Prends en photo l'électrovanne d'arrivée d'eau en place, avec ce qui l'entoure."
 }
 ```
 - Paramètre facultatif `?date=AAAA-MM-JJ` (défaut `2026-12-01`, jour de l'export). Le brief d'un jour ne lit jamais une visite de ce jour ou d'après.
 - `nbVisites`, `nbTechniciens` : toutes les visites avant la date (le dataset commence le 01.12.2024). `faits.nbVisites12Mois` et `faits.nbTechniciens12Mois` : les 12 derniers mois, ceux que le texte dit.
 - `visites` : les 3 dernières, la plus récente en dernier, chacune avec sa source. Technicien = prénom.
-- `faits` : `piecesChangees` (nom courant, jamais la référence), `pieceRepetee` (même pièce changée au moins 2 fois en moins de 6 mois, ou `null`), `panneNonReglee` (date, ou `null`), `sousContrat`.
+- `faits` : `piecesChangees` (nom courant, jamais la référence), `pieceRepetee` (même famille de pièce changée au moins 2 fois sur 12 mois, le dernier changement ayant moins de 12 mois ; `moinsDeSixMois` vaut `true` seulement si les changements tiennent en moins de 183 jours, et le texte dit « six mois » ou « un an » en conséquence ; règle commune dans `lib/engine/recurrence.ts`), `tantQueTuEsLa` (autre machine du même client avec le plus de dépannages terminés sur les 12 mois avant la date, 2 au moins, la plus ancienne à égalité : `{ machineId, type, nbPannes, phrase }`, ou `null` ; toujours rempli, même si la phrase ne rentre pas dans les 60 mots), `panneNonReglee` (date, ou `null`), `sousContrat`.
 - `aDemander` : `null`, ou une seule demande `{ "champ", "phrase", "raison" }`. Ordre : charge de gaz absente sur une machine qui a un fluide (`charge_kg`), date de mise en service absente (`mise_en_service`), pièce répétée sans cause connue (`cause_panne`). `machine_id` sert quand la machine n'est pas retrouvée (`briefMachineInconnue`).
 - `texteALire` : français parlé, 60 mots au plus, se termine par la phrase de `aDemander`. Pas de prénom hors collègues, pas de reproche, pas de score.
 - Erreurs : `identifiant_invalide` (400), `date_invalide` (400), `machine_inconnue` (404).
@@ -181,3 +191,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1 · 11h40 · création
 - v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
 - v1.2 · O05 · brief : ajout de `faits`, de `raison` dans `aDemander`, du paramètre `date` et des erreurs ; `texteALire` sans modèle d'IA
+- v1.3 · O10 · brief : `pieceRepetee` sur 12 mois (+ `moinsDeSixMois`), nouveau `faits.tantQueTuEsLa`
