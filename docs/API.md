@@ -88,14 +88,21 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
     ]
   },
   "casSemblables": 293,
+  "recurrence": {
+    "regle": "piece_repetee",
+    "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026",
+    "nombre": 3
+  },
   "raison": null
 }
 ```
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
 - `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
-- `disponibilite.statut` : `magasin`, `camion`, `autre_site` ou `indisponible` (introuvable partout : à commander).
+- `disponibilite.statut` : `magasin` (magasin du site du client), `camion` (camion d'un technicien présent, du site du client), `autre_site` (magasin ou camion de l'autre site, le texte le dit) ou `indisponible` (introuvable partout : à commander).
 - Machine inconnue ou sans cas passé : `pieces` vide, `technicien` `null`, `raison` explique. Rien n'est inventé.
-- `technicien` ne contient jamais de score ni de taux de réussite. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièce probable à bord, niveau senior ou confirmé si la panne revient (dépannage terminé sur la machine dans les 90 jours).
+- `technicien` ne contient jamais de score ni de taux de réussite. Il vient toujours du site du client. Règles, dans l'ordre : même site, présent, libre sur le créneau, pièces probables à bord (somme de leurs probabilités), niveau senior ou confirmé si la panne revient.
+- Personne de libre sur le site : `technicien` `null` et `raison` le dit, par exemple « Personne de libre à Gennevilliers sur ce créneau. Créneaux libres ce jour-là : 10:00-12:00. »
+- `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours`), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
 - Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
 - Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
 
@@ -171,6 +178,17 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Pas de `moteur` dans la réponse : aucun modèle d'IA. Le texte est construit à partir des faits, donc il ne peut rien inventer et marche aussi sans le Mac.
 - Modèle : non · Statut : fait (O05)
 
+### `GET /api/decisions/direction`
+- Sortie : `{ "moteur", "carte", "effets", "pieces", "budget", "mesures", "limites" }`. Types : `DecisionDirectionResponse` dans `frontend/lib/api/types.ts`.
+- `carte` : la carte de décision de `DESIGN.md` (partie 4) : `contexte`, `detection`, `preuves`, `recommandation`, `gain`, `gain_type: "estime"`, `suivi`, `statut: "en_attente"`. L'écran montre la recommandation : « Acheter environ 10 000 € de pièces pour les camions de Paris, et éviter environ 300 retours par an. »
+- `effets` : trois nombres de retours évités par an, chacun avec sa phrase d'explication. `ideal` : chaque pièce remplacée aussitôt (398). `avecRuptures` : multiplié par le taux de présence réel mesuré, 1 004 sur 1 184, soit 85 % (337). `prudent` : bas de la marge statistique à 95 %, arrondi vers le bas à la cinquantaine (300). C'est lui qui est affiché.
+- `pieces` : une ligne par métier et par pièce, meilleur rapport fréquence sur prix d'abord : `ref`, `libelle`, `metier`, `prixAchatHt`, `nbCamions`, `coutHt`, `demandesAn1`, `retoursEvites`. 484 pièces à poser (couples camion et pièce), 15 références, 9 931 € HT.
+- `mesures` : années d'apprentissage et de mesure, présence en camion (`kitPresent` 1 004 sur 1 184, `demandePresente` 1 004 sur 3 996), achat des remplacements dans l'année (10 662 € HT). `limites` : phrases à montrer.
+- Méthode : Paris, dépannages terminés, techniciens actifs, pièce citée dans le compte rendu. Liste choisie sur l'année 1 (01.12.2024 au 30.11.2025), effet mesuré sur l'année 2 (01.12.2025 au 30.11.2026). Rien de l'année 2 ne sert au choix. Budget sous 10 000 € HT. Cible d'un couple camion et pièce : la plus grande de ses lignes dans `stock_vehicules.csv`.
+- Même liste pour tous les techniciens d'un métier. On ne dit pas « la bonne pièce pour chaque technicien ».
+- Aucune entrée. Calculée à chaque démarrage depuis les fichiers, aucun résultat écrit en dur. Test : `npm --prefix frontend run test:engine`.
+- Modèle : non · Statut : réel (O09). `moteur` vaut `cloud` jusqu'à O06.
+
 ### `POST /api/comptes-rendus`
 - Entrée : `audio` ou `{ "texte": "..." }`, avec `machineId`
 - Sortie : `{ "moteur": "cloud", "compteRendu": { "resultat": "resolu", "piece": null, "dureeMin": 70, "texte": "..." } }`
@@ -191,4 +209,6 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1 · 11h40 · création
 - v1.1 · O04 · `/api/propositions` : entrées `date`, `creneau`, `similaires` ; sorties `moteur`, `date`, `raison`, et par pièce `autreSite` et `disponibilite`
 - v1.2 · O05 · brief : ajout de `faits`, de `raison` dans `aDemander`, du paramètre `date` et des erreurs ; `texteALire` sans modèle d'IA
-- v1.3 · O10 · brief : `pieceRepetee` sur 12 mois (+ `moinsDeSixMois`), nouveau `faits.tantQueTuEsLa`
+- v1.3 · O04 · `/api/propositions` : sortie `recurrence` ; technicien toujours du site du client ; camion de l'autre site = `autre_site`
+- v1.4 · O09 · `GET /api/decisions/direction`
+- v1.5 · O10 · brief : `pieceRepetee` sur 12 mois (+ `moinsDeSixMois`), nouveau `faits.tantQueTuEsLa`

@@ -101,6 +101,15 @@ export interface TechnicienPropose {
   prenom: string;
   raisons: string[];
 }
+/** Why the fault is said to come back on this machine. */
+export interface Recurrence {
+  /** `90_jours`: a finished breakdown in the 90 days before. `piece_repetee`: same part family replaced twice or more within 12 months. */
+  regle: "90_jours" | "piece_repetee";
+  /** One French sentence, ready to display, for example "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026". */
+  motif: string;
+  /** Number of replacements of the part family (0 for `90_jours`). */
+  nombre: number;
+}
 export interface PropositionsResponse {
   moteur: Moteur;
   /** Day the proposal is computed for. Only visits before it were read. */
@@ -109,6 +118,8 @@ export interface PropositionsResponse {
   technicien: TechnicienPropose | null;
   /** Past cases of this machine type and brand. */
   casSemblables: number;
+  /** The fault comes back on this machine, with the reason, or `null`. */
+  recurrence: Recurrence | null;
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
 }
@@ -231,4 +242,65 @@ export interface PointCourbe {
 export interface ApprentissageResponse {
   courbe: PointCourbe[];
   lecons: Lecon[];
+}
+
+// ---------- GET /api/decisions/direction ----------
+
+/** The decision card of DESIGN.md, part 4. */
+export interface CarteDecision {
+  salle: string;
+  espace: "service_client" | "technicien" | "logistique" | "direction";
+  contexte: { label: string; docId: string }[];
+  detection: string;
+  preuves: { texte: string; valeur?: string }[];
+  recommandation: string;
+  gain?: string;
+  gain_type?: "mesure" | "estime";
+  suivi: string;
+  statut: "en_attente" | "acceptee" | "modifiee" | "refusee";
+  raison_du_refus?: string;
+  regle_source?: string;
+  effet_mesure?: string;
+}
+
+/** One effect: a number of returns avoided in a year, and the sentence that explains it. */
+export interface EffetDecision {
+  retours: number;
+  phrase: string;
+}
+
+export interface PieceDecision {
+  ref: string;
+  libelle: string;
+  /** "frigoriste" or "cuisine": the list is the same for every technician of a trade. */
+  metier: "frigoriste" | "cuisine";
+  prixAchatHt: number;
+  /** Vans that receive the part. */
+  nbCamions: number;
+  /** Cost of the part in those vans (price times vans). */
+  coutHt: number;
+  /** Demands for this part by this trade in year 1 (the reason it was chosen). */
+  demandesAn1: number;
+  /** Returns avoided in year 2, with immediate replacement. */
+  retoursEvites: number;
+}
+
+export interface DecisionDirectionResponse {
+  moteur: Moteur;
+  carte: CarteDecision;
+  effets: { ideal: EffetDecision; avecRuptures: EffetDecision; prudent: EffetDecision };
+  /** Parts bought, best ratio first. */
+  pieces: PieceDecision[];
+  budget: { plafondHt: number; coutHt: number; nbCouples: number; nbPieces: number; nbCamions: number };
+  /** Everything measured on year 2, never used to choose the list. */
+  mesures: {
+    anneeApprentissage: { debut: string; fin: string };
+    anneeMesure: { debut: string; fin: string };
+    /** Parts of the kit target actually on board when asked: served / asked. */
+    kitPresent: { servies: number; demandes: number; taux: number };
+    /** Any asked part actually on board: served / asked. */
+    demandePresente: { servies: number; demandes: number; taux: number };
+    achatRemplacementsHt: number;
+  };
+  limites: string[];
 }

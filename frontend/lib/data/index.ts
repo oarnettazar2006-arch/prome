@@ -314,6 +314,21 @@ export function getPartLocations(ref: string): PartLocations {
   return { ref, magasins, camions };
 }
 
+/** Every visit of both sites, without duplicates. Read only: do not modify. */
+export function getAllVisits(): Visit[] {
+  return load().visits;
+}
+
+/**
+ * Raw lines of stock_vehicules.csv. A van and part pair can have two lines
+ * (the second with a target of 0): callers must take the largest target.
+ */
+export function getVanStockLines(): { matricule: string; ref: string; quantite: number; cible: number | null }[] {
+  const out: { matricule: string; ref: string; quantite: number; cible: number | null }[] = [];
+  for (const [ref, lines] of load().vans) for (const l of lines) out.push({ ...l, ref });
+  return out;
+}
+
 export function getTechnicians(): Technician[] {
   return load().technicians;
 }

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { casesFromData, rankParts, symptomWords } from "./parts.ts";
-import { chooseTechnician, isRecurrent } from "./technician.ts";
+import { chooseTechnician, isRecurrent, recurrenceOf } from "./technician.ts";
 import { checkRequest, proposer, RequestError } from "./propositions.ts";
 import * as data from "../data/index.ts";
 
@@ -78,7 +78,7 @@ test("technician: a part on board comes first, a recurring fault favours senior 
   const ref = "GENVA-VUL-100";
   const van = data.getPartLocations(ref).camions.filter((c) => data.isWorking(c.matricule, date));
   if (van.length > 0) {
-    const { choice } = chooseTechnician({ site: van[0].site, date, parts: [{ ref, libelle: "Pièce" }], recurrent: false });
+    const { choice } = chooseTechnician({ site: van[0].site, date, parts: [{ ref, libelle: "Pièce", score: 0.5 }], recurrent: false });
     assert.ok(choice);
   }
   const { choice } = chooseTechnician({ site: "Gennevilliers", date, parts: [], recurrent: true });
@@ -129,4 +129,84 @@ test("request checks: simple French errors", () => {
   for (const [body, code] of bad) {
     assert.throws(() => checkRequest(body), (e) => e instanceof RequestError && e.code === code && /[a-zé]/.test(e.message));
   }
+});
+
+test("technician: always from the client's site, or none with a clear reason", () => {
+  for (const date of ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]) {
+    for (const site of ["Gennevilliers", "Vénissieux"]) {
+      for (const creneau of ["08:00-10:00", "10:00-12:00", "13:30-15:30", "15:30-17:30", undefined]) {
+        const { choice, raison } = chooseTechnician({ site, date, creneau, parts: [], recurrent: false });
+        if (choice) assert.equal(data.getTechnicians().find((t) => t.matricule === choice.matricule).site, site);
+        else assert.match(raison, new RegExp(`Personne de (libre|présent) à ${site}`));
+      }
+    }
+  }
+  assert.match(chooseTechnician({ site: "Gennevilliers", date: "2026-12-06", parts: [], recurrent: false }).raison, /Gennevilliers/);
+});
+
+test("technician: when everyone on site is booked on the slot, say which slots are free", () => {
+  const date = "2026-12-01";
+  const planned = data.getPlannedVisits(); // the reader's own list: pushing here changes what it sees
+  const present = data.getTechnicians().filter(
+    (t) => t.actif && t.site === "Gennevilliers" && /Technicien/.test(t.poste) && data.isWorking(t.matricule, date),
+  );
+  // Book every present technician on one slot, by temporarily listing them in the planning.
+  const slot = "08:00-10:00";
+  const added = present
+    .filter((t) => !planned.some((p) => p.date === date && p.creneau === slot && p.technicien === t.matricule))
+    .map((t) => ({ id: "TEST", date, creneau: slot, site: "Gennevilliers", clientId: "x", clientNom: "x", machineId: null, type: "depannage", priorite: null, technicien: t.matricule, statut: "planifiee", pieceAttendue: null, origine: null, notes: null }));
+  planned.push(...added);
+  try {
+    const { choice, raison } = chooseTechnician({ site: "Gennevilliers", date, creneau: slot, parts: [], recurrent: false });
+    assert.equal(choice, null);
+    assert.match(raison, /Personne de libre à Gennevilliers sur ce créneau/);
+    assert.match(raison, /Créneaux libres/);
+  } finally {
+    for (const a of added) planned.splice(planned.indexOf(a), 1);
+  }
+});
+
+test("technician: the van with the most probable parts wins over a van with more but less probable parts", () => {
+  const date = "2026-12-01";
+  const vans = (ref) => data.getPartLocations(ref).camions.filter((c) => c.site === "Gennevilliers" && data.isWorking(c.matricule, date));
+  const refs = ["ELECV-FRI-100", "POMPE-FRI-100", "ELECV-FRI-114"];
+  const owner = (r) => new Set(vans(r).map((c) => c.matricule));
+  const a = [...owner(refs[0])].filter((m) => !owner(refs[1]).has(m) && !owner(refs[2]).has(m));
+  const b = [...owner(refs[1])].filter((m) => owner(refs[2]).has(m) && !owner(refs[0]).has(m));
+  if (a.length && b.length) {
+    const parts = [
+      { ref: refs[0], libelle: "A", score: 0.7 },
+      { ref: refs[1], libelle: "B", score: 0.15 },
+      { ref: refs[2], libelle: "C", score: 0.1 },
+    ];
+    const { choice } = chooseTechnician({ site: "Gennevilliers", date, parts, recurrent: false });
+    assert.ok(a.includes(choice.matricule), "the most probable part is on board");
+  }
+});
+
+test("availability: a part only in a van of the other site is autre_site, not camion (ELECV-FRI-114)", () => {
+  const res = proposer(checkRequest({ fiche: FICHE }));
+  const p = res.pieces.find((x) => x.ref === "ELECV-FRI-114");
+  assert.ok(p, "ELECV-FRI-114 is proposed");
+  assert.equal(p.magasin.quantite, 0);
+  assert.equal(p.autreSite.quantite, 0);
+  assert.equal(p.disponibilite.statut, "autre_site");
+  assert.match(p.disponibilite.texte, /Romain.*Vénissieux/);
+});
+
+test("recurrence: EQ-242112 pump replaced 3 times, with the reason; a quiet machine gives null", () => {
+  const r = recurrenceOf("EQ-242112", "2026-12-01");
+  assert.equal(r.regle, "piece_repetee");
+  assert.equal(r.nombre, 3);
+  assert.equal(r.motif, "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026");
+  assert.deepEqual(proposer(checkRequest({ fiche: FICHE })).recurrence, r);
+  // Parts only ordered do not count: before the two first replacements, the pump alone is not enough.
+  assert.notEqual(recurrenceOf("EQ-242112", "2025-11-01")?.regle, "piece_repetee");
+  const quiet = data
+    .getMachinesOfClient("CLI-11076")
+    .map((m) => m.id)
+    .filter((id) => recurrenceOf(id, "2026-12-01") === null);
+  assert.ok(quiet.length > 0, "at least one machine without repetition");
+  assert.equal(recurrenceOf("EQ-000000", "2026-12-01"), null);
+  assert.equal(proposer(checkRequest({ fiche: { ...FICHE, machine: { id: "EQ-0", type: null, marque: null } } })).recurrence, null);
 });

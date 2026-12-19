@@ -91,11 +91,11 @@ Bloquée par : O03, O06, O07 · Critère : code 10 · Infos manquantes : -
 - [ ] Un agent neuf relit l'appel et la boucle et cherche les erreurs
 - [ ] Fiche 10 du skill `kaoly`
 
-### O09 · Décision de la présidente · à faire · 13h30
+### O09 · Décision de la présidente · fini · 13h30
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
-- [ ] Liste de pièces choisie sur l'année 1, effet mesuré sur l'année 2
-- [ ] Trois chiffres honnêtes : idéal, avec les ruptures réelles, prudent
-- [ ] Recalculée par l'app, aucun résultat écrit en dur
+- [x] Liste de pièces choisie sur l'année 1, effet mesuré sur l'année 2
+- [x] Trois chiffres honnêtes : idéal, avec les ruptures réelles, prudent
+- [x] Recalculée par l'app, aucun résultat écrit en dur
 
 ### O10 · « Tant que tu es là » · fini · 14h00
 Bloquée par : O05 · Critère : créativité 25 · Infos manquantes : -
