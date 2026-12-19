@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { errorResponse } from "@/lib/engine/call/errors";
-import { limitRate } from "@/lib/engine/call/guard";
+import { forCaller, limitRate } from "@/lib/engine/call/guard";
 import { harness } from "@/lib/harness/index";
 import { allow } from "@/lib/harness/policy";
 
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   try {
     limitRate(request, "harness", PER_MINUTE);
     allow("dire_son_etat");
-    return Response.json(await harness());
+    return Response.json(await forCaller(request, harness));
   } catch (error) {
     return errorResponse(error);
   }

@@ -6,14 +6,15 @@ Pour trouver en une minute où se prend chaque décision. Tenue par la zone Mote
 | Étape | Fichier | Ce qui décide |
 |---|---|---|
 | 1. La voix devient du texte | `mac/engine.py` | Whisper, sur le Mac |
-| 2. Le texte devient une fiche | `frontend/lib/engine/call/mac.ts`, sinon `call/rules.ts` | Ministral sur le Mac, sinon des règles. `checkForm` compare la réponse du modèle aux mots de l'appel |
+| 2. Le texte devient une fiche | `frontend/lib/engine/readers.ts`, puis `call/mac.ts`, `call/claude.ts` ou `call/rules.ts` | Ministral sur le Mac, Claude si le Mac ne répond pas, sinon des règles. `checkForm` compare la réponse du modèle aux mots de l'appel |
 | 3. Le client et la machine | `call/match.ts`, avec `shops.ts` (les noms), `towns.ts` (les villes) et `listen.ts` (les mots) | Des règles, sur les mots de l'appel. Le modèle ne choisit jamais le client. Un doute donne une question |
 | 4. La gravité | `severity.ts`, avec `speech.ts` (ce qui est nié) et `temperature.ts` | Des règles visibles, chacune avec sa raison |
 | 5. Les trois pièces probables | `parts.ts`, `learning/model.ts` | Un comptage sur les pannes passées, avec la date comme mur |
 | 5 bis. Les pannes passées qui ressemblent | `similar/` | Le Mac propose par le sens (`bge-m3`), des règles de vocabulaire vérifient et complètent. Montrées, jamais utilisées pour choisir les pièces |
 | 6. Le technicien | `technician.ts`, `options.ts` | Des règles : site, présence, créneau, pièce à bord, niveau si la panne revient |
 | 7. Le brief, lu par le téléphone | `brief.ts`, `recurrence.ts` | Des règles. Chaque phrase vient d'un fait de l'historique |
-| 8. Le compte rendu dicté | `report/` | Ministral ou des règles, puis le technicien valide |
+| 8. Le compte rendu dicté | `report/` | Le même ordre : Ministral, Claude ou des règles. Puis le technicien valide |
+| 9. Le dossier accepté | `dossiers.ts`, `mac/dossiers.py` | Le planificateur. Le Mac le garde, le téléphone le lit |
 
 Les chemins courts partent de `frontend/lib/engine/`.
 
@@ -45,6 +46,8 @@ Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 | `frontend/app/api/` | Les routes. Elles demandent leur droit, vérifient l'entrée, appellent le moteur, formatent la réponse. Aucune décision ici |
 | `frontend/lib/client/` | Le code du navigateur : micro, secours, envoi. `machine.ts` décide, `devices.ts` parle au navigateur, `use*.ts` branchent React. Exemples : [CLIENT.md](CLIENT.md) |
 | `frontend/lib/data/` | `prepare.mjs` nettoie les fichiers de Paris et de Lyon, deux formats différents. `index.ts` est la seule porte de lecture. `sources.ts` est l'endroit où un outil en direct remplacerait un fichier |
+| `frontend/lib/engine/claude.ts` | Le seul endroit qui appelle Claude : délai, refus, plafond de dépense |
+| `frontend/lib/engine/caller.ts`, `call/guard.ts` | Qui demande : la scène ou le public. Les limites de débit et de taille |
 | `frontend/lib/engine/decision.ts` | La décision de la présidente : quelles pièces ajouter aux camions, et l'effet simulé |
 | `frontend/lib/api/types.ts` | Le contrat, partagé par les routes et les écrans |
 | `frontend/scripts/scene.mjs` | Joue toute la démo contre une app, en local ou en ligne, et vérifie chaque réponse |

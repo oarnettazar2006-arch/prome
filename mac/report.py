@@ -46,7 +46,7 @@ def read_report(self, text: str) -> dict:
                 {"role": "user", "content": f"Dictée du technicien :\n<<<\n{spoken}\n>>>"},
             ],
         },
-        timeout=25,
+        timeout=10,
     )
     return checked(json.loads(answer["message"]["content"]))
 

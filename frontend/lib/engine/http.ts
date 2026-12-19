@@ -1,5 +1,5 @@
 // One way to answer a JSON POST: bounded rate, bounded body, simple French errors, never a stack trace.
-import { limitRate } from "./call/guard.ts";
+import { forCaller, limitRate } from "./call/guard.ts";
 import { RequestError } from "./errors.ts";
 
 export const MAX_BODY_BYTES = 16_000;
@@ -35,7 +35,8 @@ export async function answer(
     return fail("entree_invalide", "Le corps de la demande n'est pas du JSON valide.", 400);
   }
   try {
-    return Response.json(await work(body));
+    // The Mac must know whether the stage computer is asking: its own line, and never « busy » because of the public.
+    return Response.json(await forCaller(request, () => work(body)));
   } catch (e) {
     if (e instanceof RequestError) return fail(e.code, e.message, e.status);
     return fail("erreur_interne", "Le calcul a échoué. Réessaie.", 500);

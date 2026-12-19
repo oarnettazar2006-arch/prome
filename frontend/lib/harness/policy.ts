@@ -40,8 +40,23 @@ const RIGHTS = {
     niveau: "seul",
     raison: "Prome montre le prix et l'effet simulé. Il n'achète rien.",
   },
+  montrer_dossier: {
+    action: "Montrer au technicien les dossiers acceptés",
+    niveau: "seul",
+    raison: "Il montre seulement ce qu'une personne a accepté.",
+  },
 
   // ---------- a person decides ----------
+  accepter_dossier: {
+    action: "Accepter un dossier et le partager avec le technicien",
+    niveau: "humain",
+    raison: "Le planificateur accepte ou corrige. Prome n'accepte rien lui-même.",
+  },
+  reserver_mac: {
+    action: "Réserver le Mac à l'ordinateur de scène",
+    niveau: "humain",
+    raison: "Il faut la clé de l'équipe. Pendant ce temps, le public est lu par des règles simples.",
+  },
   choisir_technicien: {
     action: "Choisir le technicien",
     niveau: "humain",

@@ -74,13 +74,15 @@ Bloquée par : O01 · Critère : créativité 25 · Infos manquantes : -
 - [x] Qui est venu, pour quoi, ce qui a été changé
 - [x] Une seule demande : l'information qui manque le plus
 
-### O06 · Tunnel, secours Claude et voyant · à faire · 14h15
-Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : clé Anthropic posée par Oscar
-- [ ] Le site passe par le Mac s'il répond, sinon par Claude, sinon par des règles simples
-- [ ] Tunnel à adresse fixe, secret partagé, une seule porte exposée
-- [ ] Voyant toujours vrai : « Mac » ou « Cloud »
-- [ ] Dépense comptée et plafonnée
-- [ ] Essai sans Internet, par un réseau local
+### O06 · Tunnel, secours Claude et voyant · fini · 14h15
+Bloquée par : O03 · Critère : démo 35, créativité 25 · Infos manquantes : quatre variables à poser sur Vercel (`mac/README.md`)
+- [x] Le site passe par le Mac s'il répond, sinon par Claude, sinon par des règles simples
+- [x] Tunnel à adresse fixe, secret partagé, une seule porte exposée
+- [x] Voyant toujours vrai : « Mac » ou « Cloud », et qui a lu le texte
+- [x] Dépense comptée et plafonnée
+- [x] Dossiers acceptés partagés avec le téléphone, et Mac réservé à la scène
+- [x] Essai sans Internet sur une seule machine, par l'adresse du réseau local
+- [ ] Le même essai avec l'ordinateur d'Amdy
 
 ### O07 · Boucle d'apprentissage et journal · fini · 14h45
 Bloquée par : O04 · Critère : créativité 25, code 10 · Infos manquantes : -
@@ -144,6 +146,7 @@ Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Inf
 - [x] Les contrôles : chacun relié à sa fonction et à son test
 - [x] L'examen permanent : 60 cas écrits à la main, dans la CI et dans `GET /api/harness`, échecs compris
 - [x] Les refus visibles dans l'appel (`refus[]`) : ce que le modèle proposait, et pourquoi le code l'a écarté
+- [x] Les trois défauts trouvés par l'examen, corrigés sans changer une réponse attendue : durées soustraites, machine qui lâche, pièce manquante à commander
 - [ ] Les refus visibles dans le compte rendu, après O06
 
 ### O17 · Du micro à la fiche, prêt à afficher · fini · 14h20

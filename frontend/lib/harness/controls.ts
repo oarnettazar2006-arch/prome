@@ -5,6 +5,7 @@ import { limitRate, readBody } from "../engine/call/guard.ts";
 import { answerText } from "../engine/call/index.ts";
 import { checkForm } from "../engine/call/mac.ts";
 import { matchClient } from "../engine/call/match.ts";
+import { askClaude } from "../engine/claude.ts";
 import { examen } from "../engine/learning/journal.ts";
 import { buildOptions } from "../engine/options.ts";
 import { rankParts } from "../engine/parts.ts";
@@ -97,6 +98,13 @@ export const CONTROLS: Control[] = [
     empeche: "Un script qui enverrait des centaines de demandes par minute.",
     by: limitRate,
     test: { file: "engine/similar/similar.test.mjs", name: "rate limit: each route counts on its own, each address too" },
+  },
+  {
+    id: "depense",
+    nom: "Dépense bornée",
+    empeche: "Un script qui viderait le budget de Claude. Au plafond, des règles simples répondent.",
+    by: askClaude,
+    test: { file: "engine/claude.test.mjs", name: "spending: the tokens told by the API, then a full stop at the cap" },
   },
   {
     id: "secours",
