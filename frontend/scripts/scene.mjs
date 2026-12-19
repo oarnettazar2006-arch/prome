@@ -191,7 +191,7 @@ await step(
     `${j.options.map((o) => `${o.techniciens.map((t) => t.prenom).join(" et ")}${o.conseille ? " (conseil)" : ""}`).join(", ")} ; ${j.etapes.at(-1).detail}`,
 );
 
-const LINK = `/technicien?machine=${MACHINE}&date=${DATE}`;
+const LINK = `/tournee?tech=E073&machine=${MACHINE}&date=${DATE}`;
 const accepted = await step(
   "Le dossier accepté",
   () => send("POST", "/api/dossiers", { machineId: MACHINE, date: DATE, creneau: SLOT, symptome: sheet.symptome, gravite: "P1", technicien: "E073", pieces: ["POMPE-FRI-100"] }),

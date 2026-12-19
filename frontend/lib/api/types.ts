@@ -758,3 +758,74 @@ export interface ComptesRendusResponse {
   refus?: Refus[];
   etapes: Etape[];
 }
+
+// ---------- GET /api/techniciens/{matricule} ----------
+
+export interface VisiteDuJour {
+  /** Planning number, or `appel-EQ-...` for a visit the planner has just sent. */
+  id: string;
+  /** "08:00-10:00". `null`: not in the planning file yet. */
+  creneau: string | null;
+  client: { id: string; nom: string; ville: string | null };
+  machine: FicheMachine | null;
+  /** "depannage", "revisite", "preventive"... as in the planning file. */
+  type: string;
+  priorite: string | null;
+  statut: string;
+  /** The part this return visit was waiting for. */
+  pieceAttendue: { ref: string; libelle: string } | null;
+  /** The note of the planner, in French. */
+  note: string | null;
+}
+export interface PieceDuCamion {
+  ref: string;
+  libelle: string;
+  quantite: number;
+  /** Target of the van kit of 2019. 0: not in the kit. */
+  cible: number;
+}
+export interface JourneeResponse {
+  technicien: { matricule: string; prenom: string; site: string; metier: "froid" | "cuisine" };
+  date: string;
+  /** The roster says that this person works that day. */
+  present: boolean;
+  /** Planned visits, in order. */
+  visites: VisiteDuJour[];
+  /** Only with `?machine=`: the visit the planner has just sent. */
+  visiteEnvoyee: VisiteDuJour | null;
+  /** What the files say is in the van. The technician corrects it on the phone. */
+  camion: PieceDuCamion[];
+  /** Every part that can be added to the van. */
+  catalogue: { ref: string; libelle: string }[];
+  /** Colleagues of the same site on duty that day. */
+  collegues: { matricule: string; prenom: string }[];
+}
+
+// ---------- POST /api/questions ----------
+
+export interface QuestionRequest {
+  /** 500 letters at most. */
+  texte: string;
+  /** The machine in front of the technician: « comment je répare ça ? ». */
+  machineId?: string;
+}
+export interface PieceVue {
+  /** `null` when no brand was said: the count covers several references. */
+  ref: string | null;
+  libelle: string;
+  cas: number;
+}
+export interface QuestionResponse {
+  /** What Prome understood. Empty cells were not said. */
+  compris: { type: string | null; marque: string | null; symptome: string | null };
+  /** Past repairs counted. */
+  nbCas: number;
+  /** True: only repairs of the same breakdown. False: every repair of this machine type. */
+  memePanne: boolean;
+  /** The parts that settled them, most frequent first, 3 at most. */
+  pieces: PieceVue[];
+  /** Past visits that sound like the question, with the words of the colleague. */
+  exemples: (PanneSemblable & { compteRendu: string | null })[];
+  /** What is missing to answer better, or `null`. */
+  question: string | null;
+}
