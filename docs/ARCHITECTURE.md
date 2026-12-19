@@ -7,10 +7,11 @@ Tenu par la zone Moteur. v1 du 19.12 à 11h35 : **c'est la cible**. Chaque boît
 ```mermaid
 flowchart LR
   C["Appel<br/>voix du client"] --> R{"Le Mac<br/>répond ?"}
-  R -->|oui| M["Moteur Mac<br/>Whisper, Ministral, bge-m3, ChromaDB"]
-  R -->|non| K["Secours en ligne<br/>Claude, puis règles simples"]
-  M --> F["Fiche<br/>client, machine, panne"]
-  K --> F
+  R -->|oui| M["Moteur Mac<br/>Whisper, Ministral"]
+  R -->|non| K["Secours en ligne<br/>Claude (O06), puis règles simples"]
+  M --> V["Vérification<br/>seuls les mots dits comptent"]
+  K --> V
+  V --> F["Fiche<br/>client, machine, panne,<br/>ou une question si doute"]
   F --> P["Propositions<br/>gravité, pièces, technicien"]
   D[("Mémoire<br/>53 893 visites, parc, stocks")] --> P
   P --> H["Le planificateur<br/>accepte ou corrige"]
@@ -38,8 +39,9 @@ flowchart TB
 ## Répartition du calcul
 | Étape | Modèle d'IA | Calcul simple |
 |---|---|---|
-| Transcrire la voix | oui | |
-| Remplir la fiche | oui, sortie vérifiée par un schéma | |
+| Transcrire la voix | oui, Whisper sur le Mac. Sans le Mac : le micro du navigateur | |
+| Remplir la fiche à la fin de l'appel | oui, Ministral sur le Mac. Listes fermées, puis chaque mot vérifié dans l'appel | |
+| Remplir la fiche pendant l'appel, ou sans le Mac | | oui, règles de lecture |
 | Reconnaître le client et la machine | | oui |
 | Gravité et raisons | | oui, règles visibles |
 | Pièces, stock, technicien | | oui, depuis l'historique |
@@ -51,7 +53,8 @@ Les décisions importantes viennent donc de calculs qu'on peut expliquer.
 ## Choix techniques
 | Choix | Pourquoi | Alternative écartée |
 |---|---|---|
-| Une seule app Next.js, sur Vercel et sur le Mac | Même code des deux côtés | Un serveur Python séparé, à maintenir en plus |
+| L'app Next.js décide, un petit service Python sur le Mac fait tourner les modèles (`mac/`) | Whisper et ChromaDB vivent en Python. Le service ne connaît ni les clients ni les règles | Deux copies de l'app à garder identiques |
+| Modèles locaux, aucune API payante pour l'appel | 0 € par appel, 3 s pour 18 s de voix | Transcription et fiche en ligne, payées à chaque appel |
 | Un moteur local et un secours, derrière la même fonction | Le jury peut tester même si le Mac est éteint | Un tunnel seul : l'app tombe avec le Mac |
 | ChromaDB et bge-m3 sur le Mac | 62 % de bonne pièce dans les 3, contre 60 % sans | Une base de vecteurs en ligne, à payer et à surveiller |
 | `ministral-3` 3b | 10 machines sur 10 en 3 s | Le 8b : plus lent et moins juste sur nos 10 appels |
@@ -60,6 +63,6 @@ Les décisions importantes viennent donc de calculs qu'on peut expliquer.
 | Voix du brief lue par le téléphone | Gratuit et rapide | Une voix payante |
 
 ## Points à trancher par un essai
-- Modèles locaux : assez rapides sur le Mac ? (O02, réponse à 12h45)
+- Modèles locaux : oui, 3,2 à 3,6 s pour 18 s de voix, par l'app (O03, 12h32).
 - Mode sans Internet : un navigateur n'ouvre le micro que sur une adresse sécurisée ou sur la machine elle-même. (O06)
 - Boucle : les leçons améliorent-elles vraiment les propositions ? (O07)

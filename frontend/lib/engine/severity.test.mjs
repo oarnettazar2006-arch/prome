@@ -56,6 +56,7 @@ test("a deadline raises a total failure, « depuis samedi » does not", () => {
   assert.equal(deadlineSaid("Il me le faut avant demain soir"), "demain soir");
   assert.equal(deadlineSaid("plus de glaçons !! on a un événement ce soir"), "ce soir");
   assert.equal(deadlineSaid("J'ai un groupe de quarante personnes samedi."), "samedi");
+  assert.equal(deadlineSaid("On a du monde ce soir."), "ce soir");
   assert.equal(deadlineSaid("En panne depuis samedi."), null);
   assert.equal(deadlineSaid("Votre commande est arrivée, la panne date de samedi dernier."), null);
   const r = say("Le four est en panne, on a un mariage demain.", { type: "Four mixte" });

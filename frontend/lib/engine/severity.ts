@@ -56,7 +56,7 @@ const COMES_BACK =
 const WHEN =
   "ce soir|ce midi|cet apres midi|aujourd hui|apres demain|demain matin|demain soir|demain|ce week end|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|noel|le reveillon|la fin de semaine";
 const EVENT =
-  /\b(commandes?|evenements?|mariages?|banquets?|receptions?|anniversaires?|buffets?|cocktails?|soirees?|seminaires?|fetes?|inauguration|baptemes?|reveillon|personnes|couverts|invites)\b/;
+  /\b(commandes?|evenements?|mariages?|banquets?|receptions?|anniversaires?|buffets?|cocktails?|soirees?|seminaires?|fetes?|inauguration|baptemes?|reveillon|personnes|couverts|invites|(du|de|plein de) monde)\b/;
 const ACCENTS: Record<string, string> = {
   "cet apres midi": "cet après-midi",
   "aujourd hui": "aujourd'hui",

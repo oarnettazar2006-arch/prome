@@ -233,6 +233,8 @@ class Engine:
     # ----- text to form -----
 
     def form(self, text: str) -> dict:
+        # Nobody can close the markers of the prompt by saying or typing them.
+        spoken = text.replace("<", " ").replace(">", " ")
         nullable = {"type": ["string", "null"]}
         schema = {
             "type": "object",
@@ -262,7 +264,7 @@ Marques : {", ".join(self.brands)}."""
                 "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 200},
                 "messages": [
                     {"role": "system", "content": rules},
-                    {"role": "user", "content": f"Transcription de l'appel :\n<<<\n{text}\n>>>"},
+                    {"role": "user", "content": f"Transcription de l'appel :\n<<<\n{spoken}\n>>>"},
                 ],
             },
             timeout=25,
