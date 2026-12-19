@@ -1,7 +1,14 @@
 // Types of every input and output of docs/API.md (v1). Keep in step with that file.
 // An unknown field is `null`, never an invented value.
 
+/**
+ * Who computed, the same rule for every route.
+ * "mac": every AI model used for this answer ran on the Mac, or the whole site runs on the Mac.
+ * "cloud": anything else. A computation made online never says "mac".
+ */
 export type Moteur = "mac" | "cloud";
+/** "modele_local": a model on the Mac. "claude": a model online. "regles": no model read the text. */
+export type MoteurDetail = "modele_local" | "claude" | "regles";
 export type Gravite = "P1" | "P2" | "P3";
 
 export interface ApiError {
@@ -18,7 +25,10 @@ export interface HealthResponse {
 /** GET /api/moteur */
 export interface MoteurResponse {
   moteur: Moteur;
+  moteurDetail?: MoteurDetail;
   macJoignable: boolean;
+  /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
+  verifieIlYaMs?: number;
 }
 
 // ---------- POST /api/appels ----------
@@ -66,8 +76,9 @@ export interface GraviteProposee {
   raisons: string[];
 }
 export interface AppelsResponse {
-  /** "mac" when the Mac computed at least one step. `etapes` says which ones. */
   moteur: Moteur;
+  /** Who filled the form. With a voice, the Mac has also written the text: see `etapes`. */
+  moteurDetail?: MoteurDetail;
   /** Same value as in the request. */
   enCours: boolean;
   transcription: string;
@@ -260,23 +271,6 @@ export interface BriefResponse {
   aDemander: BriefADemander | null;
   /** At most 60 words, built from the facts without any AI model. */
   texteALire: string;
-}
-
-// ---------- POST /api/comptes-rendus ----------
-
-export interface CompteRenduRequestTexte {
-  texte: string;
-  machineId: string;
-}
-export interface CompteRendu {
-  resultat: ResultatVisite;
-  piece: string | null;
-  dureeMin: number | null;
-  texte: string;
-}
-export interface ComptesRendusResponse {
-  moteur: Moteur;
-  compteRendu: CompteRendu;
 }
 
 // ---------- POST /api/decisions ----------
@@ -475,4 +469,60 @@ export interface DecisionDirectionResponse {
     achatRemplacementsHt: number;
   };
   limites: string[];
+}
+
+// ---------- POST /api/comptes-rendus ----------
+
+export type ResultatCompteRendu = "resolu" | "piece_a_commander" | "non_resolu" | "devis_a_faire";
+
+/** One reference the technician may mean. */
+export interface PieceCandidate {
+  ref: string;
+  libelle: string;
+  /** Why this one: « Déjà posée sur cette machine le 10 avril ». */
+  raison: string;
+}
+
+/** A part said by its name. `ref` is `null` while several references are possible: the technician picks. */
+export interface CompteRenduPiece {
+  ref: string | null;
+  /** The name of the part as the technician says it: « Pompe de vidange ». */
+  libelle: string;
+  certitude: "sure" | "a_confirmer";
+  /** 3 at most. One only when `certitude` is `sure`. */
+  candidats: PieceCandidate[];
+}
+
+export interface CompteRendu {
+  resultat: ResultatCompteRendu | null;
+  piece: CompteRenduPiece | null;
+  /** A second part, a third... when several were changed. */
+  autresPieces: CompteRenduPiece[];
+  dureeMin: number | null;
+  /** The origin of the fault, in the words of the technician. */
+  cause: string | null;
+  /** One or two clean sentences. Nothing that was not said. */
+  texte: string;
+  /** At most one: the most important missing answer. */
+  questionsAPoser: string[];
+}
+
+/** `{ "texte": "...", "machineId": "EQ-..." }`, or `multipart/form-data` with `audio` and `machineId`. */
+export interface ComptesRendusRequestTexte {
+  texte: string;
+  machineId: string;
+}
+
+export interface ComptesRendusResponse {
+  moteur: Moteur;
+  /** Who read the dictation. */
+  moteurDetail?: MoteurDetail;
+  /** Never saved before the technician validates it. */
+  statut: "a_valider";
+  machineId: string;
+  transcription: string;
+  compteRendu: CompteRendu;
+  /** Orders hidden in the dictation, ignored. Empty most of the time. */
+  signalements: string[];
+  etapes: Etape[];
 }
