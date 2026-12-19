@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Embleme } from "./Embleme";
 
+/** A state is a few lines behind a coloured tab. No box. */
 function Cadre({
   children,
   className,
@@ -14,7 +16,7 @@ function Cadre({
     <div
       role={role}
       className={cn(
-        "flex flex-col items-start gap-2 rounded-xl border border-dashed border-trait p-5 text-texte",
+        "flex flex-col items-start gap-2 border-l-[3px] border-trait py-1 pl-4 text-texte",
         className,
       )}
     >
@@ -28,21 +30,21 @@ export function Vide({ titre, detail }: { titre: string; detail?: string }) {
   return (
     <Cadre>
       <p className="texte font-semibold">{titre}</p>
-      {detail ? <p className="texte text-secondaire">{detail}</p> : null}
+      {detail ? <p className="texte max-w-[56ch] text-secondaire">{detail}</p> : null}
     </Cadre>
   );
 }
 
-/** PROME is reading or listening: the only place the vermilion dot pulses. */
+/** PROME is reading or listening: the only place the emblem turns. */
 export function Attente({ titre = "PROME travaille", detail }: { titre?: string; detail?: string }) {
   return (
-    <Cadre role="status">
-      <p className="texte flex items-center gap-3 font-semibold">
-        <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-vermilion" />
-        {titre}
-      </p>
-      {detail ? <p className="texte text-secondaire">{detail}</p> : null}
-    </Cadre>
+    <div role="status" className="flex items-center gap-4 text-texte">
+      <Embleme mouvement="vivant" className="text-[44px]" />
+      <div className="flex flex-col gap-0.5">
+        <p className="etiquette text-vermilion-texte">{titre}</p>
+        {detail ? <p className="texte text-secondaire">{detail}</p> : null}
+      </div>
+    </div>
   );
 }
 
@@ -57,14 +59,14 @@ export function Erreur({
   onReessayer?: () => void;
 }) {
   return (
-    <Cadre role="alert" className="border-solid border-reject-texte">
+    <Cadre role="alert" className="border-reject">
       <p className="texte font-semibold text-reject-texte">{titre}</p>
-      <p className="texte">{detail}</p>
+      <p className="texte max-w-[56ch]">{detail}</p>
       {onReessayer ? (
         <button
           type="button"
           onClick={onReessayer}
-          className="inline-flex min-h-11 items-center rounded-lg border border-texte px-4 text-[16px] font-semibold"
+          className="inline-flex min-h-11 items-center rounded-xl border-[1.5px] border-texte px-4 text-[16px] font-semibold transition-transform duration-150 active:scale-[0.97]"
         >
           Réessayer
         </button>
@@ -76,7 +78,7 @@ export function Erreur({
 /** PROME does not know: the field stays empty and PROME gives the question to ask. Never a guess. */
 export function PromeNeSaitPas({ champ, question }: { champ: string; question: string }) {
   return (
-    <Cadre role="status" className="border-solid">
+    <Cadre role="status" className="border-edit">
       <p className="texte font-semibold">PROME ne sait pas</p>
       <p className="texte">
         <span className="text-secondaire">Case laissée vide : </span>

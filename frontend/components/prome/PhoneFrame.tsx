@@ -1,16 +1,54 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
- * The technician space is a phone screen. On a computer it sits in a centred
- * phone frame, 430 px wide at most. The transform makes the frame the anchor of
- * anything `fixed` inside it (the big bottom button, the mic), so they stay in the frame.
+ * Scale of the phone on a computer, as a plain number: the height left in the
+ * window (780 px at most) over the real height of the phone (864 px).
+ * `tan(atan2(a, b))` is the way to divide one length by another in CSS.
+ */
+const ECHELLE = "tan(atan2(min(780px, calc(100dvh - 128px)), 864px))";
+
+/** A button on the edge of the phone. */
+const TRANCHE = "absolute hidden w-[3px] bg-[#1c1d20] md:block";
+
+/**
+ * The technician space is a phone app. On a real phone it fills the screen and
+ * this frame adds nothing. On a computer it sits in a phone drawn at its real
+ * size (390 by 844 points), then scaled to fit the window: the app inside keeps
+ * the width it has in the hand.
+ * The screen carries a transform: it is the anchor of anything `fixed` inside
+ * (the big bottom button, the mic), so they stay in the phone.
  */
 export function PhoneFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-1 justify-center md:items-center md:py-6">
-      <div className="relative w-full md:h-[860px] md:max-h-[calc(100dvh-48px)] md:max-w-[430px] md:[transform:translateZ(0)] md:overflow-hidden md:rounded-[36px] md:border md:border-trait">
-        <div className="flex min-h-dvh flex-col md:h-full md:min-h-0 md:overflow-y-auto">
-          {children}
+    <div
+      className="relative w-full md:h-[calc(864px*var(--s))] md:w-[calc(410px*var(--s))] md:shrink-0"
+      style={{ "--s": ECHELLE } as CSSProperties}
+    >
+      {/* The shadow on the table. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-[7%] -bottom-4 hidden h-9 rounded-[50%] bg-ink/40 blur-xl md:block"
+      />
+      <div className="md:absolute md:top-0 md:left-0 md:h-[864px] md:w-[410px] md:origin-top-left md:[transform:scale(var(--s))] md:rounded-[58px] md:bg-[#0b0b0c] md:p-[10px] md:shadow-[inset_0_0_0_1.5px_#55565c,inset_0_0_0_4px_#16171a,0_34px_60px_-30px_rgba(17,18,20,0.55)]">
+        <span aria-hidden className={`${TRANCHE} top-[128px] -left-[3px] h-[26px] rounded-l-[2px]`} />
+        <span aria-hidden className={`${TRANCHE} top-[186px] -left-[3px] h-[52px] rounded-l-[2px]`} />
+        <span aria-hidden className={`${TRANCHE} top-[250px] -left-[3px] h-[52px] rounded-l-[2px]`} />
+        <span aria-hidden className={`${TRANCHE} top-[214px] -right-[3px] h-[84px] rounded-r-[2px]`} />
+
+        <div className="relative bg-fond md:h-full md:overflow-hidden md:rounded-[48px] md:[transform:translateZ(0)]">
+          {/* The island, on the band of material of the app. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-[11px] left-1/2 z-50 hidden h-[32px] w-[112px] -translate-x-1/2 rounded-full bg-black md:block"
+          />
+          <div className="flex min-h-dvh flex-col md:h-full md:min-h-0 md:overflow-y-auto md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
+            {children}
+          </div>
+          {/* The home bar. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-[6px] left-1/2 z-50 hidden h-[4px] w-[128px] -translate-x-1/2 rounded-full bg-ink/85 md:block"
+          />
         </div>
       </div>
     </div>

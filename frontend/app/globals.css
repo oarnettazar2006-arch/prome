@@ -9,8 +9,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains-mono);
-  --font-heading: var(--font-inter);
+  /* Digits come from Inter (no dotted zero), letters from JetBrains Mono. */
+  --font-mono: var(--font-chiffres), var(--font-jetbrains-mono);
+  --font-heading: var(--font-barlow-condensed);
+  /* Barlow Condensed stops at 600: bold never asks the browser for a fake 700. */
+  --font-weight-bold: 600;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,10 +55,12 @@
   --color-obsidian: var(--bg-obsidian);
   --color-charcoal: var(--surface-charcoal);
   --color-offwhite: var(--bg-offwhite);
+  --color-papier: var(--papier);
   --color-ink: var(--text-ink);
   --color-frost: var(--text-frost);
   --color-steel: var(--surface-steel);
   --color-vermilion: var(--accent-vermilion);
+  --color-vermilion-texte: var(--vermilion-text);
   --color-keep: var(--status-keep);
   --color-keep-fort: var(--status-keep-fort);
   --color-edit: var(--status-edit);
@@ -95,21 +100,35 @@
   --radius: 0.75rem; /* 12 px, card radius */
   --taille-texte: 16px;
   --taille-chiffre: 32px;
+
+  /* White screens (choice of 19.12): paper is the one tint, for the active row. */
+  --papier: #f7f5f0;
+  /* The material: the fluted glass of the logo. Edges, bands and banners only. */
+  --matiere: url("/brand/fond-origine.webp");
+  /* The same picture, mirrored: dark on the left, for the rail and the banners. */
+  --bande: url("/brand/fond-origine-bande.webp");
+  --rail: 72px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Three speeds. Hover and press: fast. Tabs and panels: medium. Large surfaces: slow. */
+  --rapide: 90ms;
+  --moyen: 180ms;
+  --lent: 280ms;
 }
 
 /* Office theme. Also the default when no theme is set. */
 :root,
 [data-theme="clair"] {
-  --bg: var(--bg-offwhite);
+  --bg: var(--surface-white);
   --surface: var(--surface-white);
   --line: var(--border-light);
   --text: var(--text-ink);
-  --text-muted: #55595f; /* 6.3:1 on off-white */
+  --text-muted: #55595f; /* 7.0:1 on white */
+  --vermilion-text: #c4381a; /* vermilion as small text, 5.1:1 on white */
   --keep-text: #17794b;
   --edit-text: #9a5200;
   --reject-text: #c81e1e;
 
-  --background: var(--bg-offwhite);
+  --background: var(--surface-white);
   --foreground: var(--text-ink);
   --card: var(--surface-white);
   --card-foreground: var(--text-ink);
@@ -149,6 +168,7 @@
   --line: var(--border-dark);
   --text: var(--text-frost);
   --text-muted: #9ba3aa; /* 7.6:1 on obsidian */
+  --vermilion-text: #f0603f; /* 5.6:1 on obsidian */
   --keep-text: #2fb574;
   --edit-text: #d97706;
   --reject-text: #f0605a;
@@ -226,30 +246,461 @@
     line-height: 1.5;
   }
   .chiffre-cle {
+    font-family: var(--font-heading);
     font-size: var(--taille-chiffre);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
+    font-variant-numeric: proportional-nums;
   }
 
-  /* Signature material: fluted glass and grain. Home, role banners and
-     "PROME reads live" only. Never inside a decision card. */
-  .verre-cannele {
-    background-color: var(--surface-charcoal);
-    background-image:
-      repeating-linear-gradient(
-        90deg,
-        rgba(245, 242, 235, 0.07) 0 1px,
-        rgba(245, 242, 235, 0) 1px 14px,
-        rgba(11, 11, 12, 0.18) 14px 28px
-      ),
-      linear-gradient(
-        100deg,
-        rgba(155, 163, 170, 0.35) 0%,
-        rgba(232, 69, 36, 0.55) 62%,
-        rgba(11, 11, 12, 0.9) 100%
-      );
+  /* Titles: Barlow Condensed, capitals, tight. The voice of a workshop plate. */
+  .titre {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.004em;
+    line-height: 0.98;
+    text-wrap: balance;
+    font-variant-numeric: proportional-nums;
+  }
+  /* Small label: quiet, in the text face. Capitals belong to the titles only. */
+  .etiquette {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  /* Rail and banners: one picture laid over the whole window, so that the rail
+     and the banner next to it are two cuts of the same sheet. No seam. */
+  .bande {
+    position: relative;
+    isolation: isolate;
+    /* On a phone: the dark and red half only, so that white reads everywhere on it. */
+    background: #160b0a var(--bande) left 30% / 250% auto no-repeat;
     color: var(--text-frost);
+  }
+  @media (min-width: 48rem) {
+    .bande {
+      background-size: max(100vw, 178dvh) auto;
+      background-position: calc(var(--bande-x, 0px) * -1) calc(var(--bande-y, 0px) * -1);
+    }
+  }
+
+  /* Signature material: the fluted glass of the logo, as a picture.
+     Screens are white: the material stays on the rail, the phone band and
+     the banners. Never inside a decision. */
+  .matiere,
+  .verre-cannele {
+    position: relative;
+    isolation: isolate;
+    background: #2a1411 var(--matiere) center / cover no-repeat;
+    color: var(--text-frost);
+  }
+  /* Dark veil under text set on the material, so that it reads everywhere. */
+  .matiere-voile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgba(11, 11, 12, 0.55), rgba(11, 11, 12, 0) 68%);
+  }
+
+  /* The emblem, drawn from /brand/prome-sprite.svg. One em square. */
+  .emb {
+    display: block;
+    width: 1em;
+    height: 1em;
+    flex: none;
+    fill: currentColor;
+  }
+  /* Entrance: each strand is revealed along an arc while the knot untwists. */
+  .emb-enroule .emb-arc {
+    stroke-dashoffset: 100;
+    animation: emb-arc 1700ms cubic-bezier(0.55, 0, 0.1, 1) both;
+  }
+  .emb-enroule .emb-arc-2 {
+    animation-delay: 300ms;
+  }
+  .emb-enroule .emb-rot {
+    transform-origin: 50px 50px;
+    animation: emb-vrille 2400ms var(--ease) both;
+  }
+  /* Loop, while PROME works: a light travels round the knot like a snake,
+     the second strand follows late. The emblem itself stays upright. */
+  .emb-serpent {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1em;
+    flex: none;
+  }
+  .emb-serpent > * {
+    position: absolute;
+    inset: 0;
+  }
+  .emb-serpent > .emb {
+    opacity: 0.16;
+  }
+  .emb-voile {
+    mask-image: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      rgba(0, 0, 0, 0.12) 70deg,
+      #000 255deg,
+      #000 300deg,
+      transparent 303deg
+    );
+    animation: emb-tourne 2.6s cubic-bezier(0.45, 0.08, 0.5, 0.95) infinite;
+  }
+  .emb-voile > .emb {
+    animation: emb-detourne 2.6s cubic-bezier(0.45, 0.08, 0.5, 0.95) infinite;
+  }
+  .emb-voile-2,
+  .emb-voile-2 > .emb {
+    animation-delay: -2.236s;
+  }
+  /* Watermark: the emblem very large, cut by the edge, turning slowly. */
+  .emb-filigrane {
+    position: absolute;
+    z-index: -1;
+    opacity: 0.5;
+    mix-blend-mode: overlay;
+    animation: emb-tourne 160s linear infinite;
+    pointer-events: none;
+  }
+
+  /* The word PROME of the logo: it slides out from behind the emblem. */
+  .mot-prome {
+    font-family: var(--font-inter), var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    animation: mot-prome 1100ms var(--ease) 1250ms both;
+  }
+
+  /* The living knot: the snake, and each strand lifts as the light passes. */
+  .emb-vivant .emb-voile,
+  .emb-vivant .emb-voile > .emb {
+    animation-duration: 2.8s;
+    animation-timing-function: linear;
+  }
+  .emb-vivant .emb-voile-2,
+  .emb-vivant .emb-voile-2 > .emb {
+    animation-delay: -2.408s;
+  }
+  .emb-pc {
+    transform-origin: 50px 50px;
+    animation: emb-onde 2.8s ease-in-out infinite;
+    animation-delay: calc(var(--ph) * -2.8s);
+  }
+
+  /* The orb: PROME listening, then thinking. One em wide.
+     `--niveau` (0 to 1) is the loudness of the voice, set from the script. */
+  .orbe {
+    --niveau: 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1em;
+    height: 1em;
+    flex: none;
+  }
+  /* Two thin arcs orbit the orb, only while something is live. The voice pushes
+     them outwards. */
+  .orbe::before,
+  .orbe::after {
+    content: "";
+    position: absolute;
+    inset: calc(-11% - var(--niveau) * 7%);
+    border-radius: 50%;
+    border: max(1px, 0.012em) solid transparent;
+    border-top-color: var(--accent-vermilion);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      inset 220ms ease-out,
+      opacity 320ms ease-out;
+    animation: emb-tourne 3.4s linear infinite;
+  }
+  .orbe::after {
+    inset: calc(-23% - var(--niveau) * 14%);
+    border-top-color: transparent;
+    border-left-color: color-mix(in oklab, var(--accent-vermilion) 70%, transparent);
+    animation: emb-detourne 5.6s linear infinite;
+  }
+  .orbe[data-etat="ecoute"]::before {
+    opacity: calc(0.3 + var(--niveau) * 0.7);
+  }
+  .orbe[data-etat="ecoute"]::after {
+    opacity: calc(0.15 + var(--niveau) * 0.6);
+  }
+  .orbe[data-etat="analyse"]::before,
+  .orbe[data-etat="analyse"]::after {
+    opacity: 0.85;
+    animation-duration: 1.5s;
+  }
+  .orbe[data-etat="analyse"]::after {
+    animation-duration: 2.3s;
+  }
+  /* The shell: white frosted glass with fine flutes. Its outline breathes like
+     a bubble, and swells with the voice. */
+  .orbe-corps {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 46%, #ffffff 0%, #f6f3ee 62%, #e4dfd7 100%);
+    box-shadow:
+      inset 0 0 0 max(1px, 0.01em) color-mix(in oklab, var(--accent-vermilion) 50%, transparent),
+      inset 0 -0.05em 0.1em rgba(17, 18, 20, 0.12),
+      0 0.1em 0.26em -0.12em rgba(17, 18, 20, 0.45);
+    transform: scale(calc(1 + var(--niveau) * 0.06));
+    transition: transform 140ms ease-out;
+    animation: orbe-ondule 4.6s ease-in-out infinite;
+  }
+  /* The liquid: ember, oxblood and black turning inside the glass. */
+  .orbe-liquide {
+    position: absolute;
+    inset: 13%;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        circle at 40% 66%,
+        #0b0b0c 0%,
+        rgba(11, 11, 12, 0.92) 16%,
+        rgba(11, 11, 12, 0) 44%
+      ),
+      conic-gradient(
+        from 0deg,
+        #ff7a4f 0deg,
+        #e84524 95deg,
+        #7c1b0c 165deg,
+        #2a0f0b 255deg,
+        #c4381a 320deg,
+        #ff7a4f 360deg
+      );
+    filter: blur(0.04em);
+    transition: filter 500ms ease-out;
+    animation: emb-tourne 7s linear infinite;
+  }
+  /* Flutes and gloss, laid over the glass and the liquid alike. */
+  .orbe-corps::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 38%),
+      radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.5) 70%),
+      repeating-linear-gradient(
+        98deg,
+        rgba(255, 255, 255, 0.26) 0,
+        rgba(255, 255, 255, 0.26) 0.012em,
+        rgba(17, 18, 20, 0.07) 0.012em,
+        rgba(17, 18, 20, 0.07) 0.04em
+      );
+  }
+  .orbe[data-etat="analyse"] .orbe-liquide {
+    animation-duration: 1.9s;
+  }
+  .orbe[data-etat="repos"] .orbe-corps,
+  .orbe[data-etat="repos"] .orbe-liquide {
+    animation-play-state: paused;
+  }
+  .orbe[data-etat="repos"] .orbe-liquide {
+    filter: blur(0.04em) grayscale(1) brightness(1.5);
+  }
+  /* The knot is inside the glass: it floats on the liquid and drifts with it,
+     and the flutes and the gloss of the shell pass over it. */
+  .orbe-coeur {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    font-size: 0.52em;
+    color: #fff;
+    opacity: 0.93;
+    filter: blur(0.004em) drop-shadow(0 0.014em 0.03em rgba(11, 11, 12, 0.55));
+    animation: emb-detourne 26s linear infinite;
+  }
+  .orbe[data-etat="analyse"] .orbe-coeur {
+    animation-duration: 9s;
+  }
+  .orbe[data-etat="repos"] .orbe-coeur {
+    animation-play-state: paused;
+    opacity: 0.85;
+  }
+
+  /* A share drawn as flutes (component `Cannelures`): pale ticks all along,
+     the gain colour up to `--part`, ink up to `--avant`. Same pitch everywhere. */
+  .cannelures {
+    --pas: 5px;
+    --part: 0;
+    --avant: 0;
+    position: relative;
+    display: block;
+    height: 26px;
+    width: 100%;
+    background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px var(--pas));
+  }
+  .cannelures::before,
+  .cannelures::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    animation: cannelures-entre 900ms var(--ease) both;
+  }
+  .cannelures::before {
+    width: calc(var(--part) * 100%);
+    background: repeating-linear-gradient(
+      90deg,
+      var(--cannelures-gain, var(--status-keep)) 0 2px,
+      transparent 2px var(--pas)
+    );
+    animation-delay: 240ms;
+  }
+  .cannelures::after {
+    width: calc(var(--avant) * 100%);
+    background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px var(--pas));
+  }
+
+  /* Sound waves: a few round bars that follow the voice. */
+  .ondes {
+    --niveau: 0.6;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.16em;
+    height: 1em;
+    flex: none;
+  }
+  .ondes > i {
+    display: block;
+    width: 0.15em;
+    height: 1em;
+    border-radius: 1em;
+    background: currentColor;
+    transform: scaleY(0.16);
+    transition: transform var(--moyen) ease-out;
+  }
+  .ondes[data-actif="true"] > i {
+    animation: onde-barre 820ms ease-in-out infinite;
+    animation-delay: calc(var(--k) * -173ms);
+  }
+
+  /* The live island: a black pill that says what PROME is doing right now. */
+  .ile {
+    display: inline-flex;
+    height: 38px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 999px;
+    background: var(--bg-obsidian);
+    padding: 0 16px 0 6px;
+    color: var(--text-frost);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 12px 30px -14px rgba(11, 11, 12, 0.7);
+    animation: ile-entre 520ms var(--ease) both;
+  }
+
+  /* Fluid hover: one highlight that glides from row to row under the pointer. */
+  .survol {
+    position: relative;
+  }
+  .survol-fond {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: 12px;
+    background: var(--survol-couleur, color-mix(in oklab, var(--text) 6%, transparent));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--moyen) var(--ease),
+      width var(--moyen) var(--ease),
+      height var(--moyen) var(--ease),
+      opacity var(--rapide) linear;
+  }
+  .survol-fond[data-frais="true"] {
+    transition: opacity var(--rapide) linear;
+  }
+
+  /* The thread of a line of reasoning: a dot per step, one line through them. */
+  .fil > li {
+    position: relative;
+    padding-bottom: 14px;
+    padding-left: 22px;
+  }
+  .fil > li::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--fil-point, var(--text));
+  }
+  .fil > li::after {
+    content: "";
+    position: absolute;
+    top: 19px;
+    bottom: -3px;
+    left: 4px;
+    width: 1px;
+    background: var(--line);
+  }
+  .fil > li:last-child {
+    padding-bottom: 0;
+  }
+  .fil > li:last-child::after {
+    display: none;
+  }
+
+  /* A panel that opens by growing, never by jumping. */
+  .pliant {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--lent) var(--ease);
+  }
+  .pliant[data-ouvert="true"] {
+    grid-template-rows: 1fr;
+  }
+  .pliant > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* A block that comes in: rises 12 px and fades in. `--i` staggers a group. */
+  .entre {
+    animation: entre 460ms var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  /* A page that opens: a plain fade, nothing moves. No fill mode: once done,
+     the page is an ordinary block again and its fixed parts stack normally. */
+  .fondu {
+    animation: fondu 260ms ease-out;
+  }
+  /* A word that has just been heard: vermilion, then ink. */
+  .mot {
+    animation: mot 1100ms ease-out both;
+  }
+  /* A key figure that comes up from under its line. */
+  .monte {
+    display: inline-block;
+    animation: monte 640ms var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  /* A phone screen that slides in from the right. */
+  .ecran-entre {
+    animation: ecran-entre 380ms var(--ease) both;
+  }
+  /* A notification that drops in under the top bar. */
+  .toast {
+    animation: toast-entre var(--lent) var(--ease) both;
   }
 
   /* A source PROME is reading right now: pulsing vermilion halo. */
@@ -269,7 +720,169 @@
   }
 }
 
+@keyframes emb-arc {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes emb-vrille {
+  from {
+    transform: rotate(-216deg) scale(0.84);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes emb-tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes emb-detourne {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes mot-prome {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-0.35em);
+  }
+  to {
+    clip-path: inset(0 -6% 0 0);
+    transform: none;
+  }
+}
+@keyframes entre {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mot {
+  from {
+    opacity: 0;
+    color: var(--accent-vermilion);
+  }
+  25% {
+    opacity: 1;
+    color: var(--accent-vermilion);
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ecran-entre {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes toast-entre {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ile-entre {
+  from {
+    opacity: 0;
+    transform: scaleX(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes emb-onde {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translate(calc(var(--ux) * 2.4px), calc(var(--uy) * 2.4px)) rotate(5deg);
+  }
+}
+@keyframes cannelures-entre {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes orbe-ondule {
+  0%,
+  100% {
+    border-radius: 50%;
+  }
+  25% {
+    border-radius: 47% 53% 51% 49% / 52% 48% 52% 48%;
+  }
+  50% {
+    border-radius: 52% 48% 47% 53% / 48% 53% 47% 52%;
+  }
+  75% {
+    border-radius: 49% 51% 53% 47% / 53% 47% 51% 49%;
+  }
+}
+@keyframes onde-barre {
+  0%,
+  100% {
+    transform: scaleY(calc(0.16 + var(--niveau) * 0.14));
+  }
+  35% {
+    transform: scaleY(calc(0.22 + var(--niveau) * var(--h) * 0.78));
+  }
+  70% {
+    transform: scaleY(calc(0.18 + var(--niveau) * 0.3));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .emb-serpent > .emb {
+    opacity: 1;
+  }
+  .emb-voile {
+    display: none;
+  }
+  .ondes[data-actif="true"] > i {
+    animation: none;
+    transform: scaleY(0.55);
+  }
   *,
   *::before,
   *::after {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Mic } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Picto } from "./Embleme";
+import { Ondes, Orbe } from "./Orbe";
 
 type Props = {
   /** Floating in the corner of the space (default), or in the flow of the page. */
@@ -13,13 +14,93 @@ type Props = {
   compact?: boolean;
 };
 
-/** "Dis ce que tu veux faire": always within reach. PROME answers with a decision, never a chat. */
+type Micro = "ferme" | "demande" | "ouvert" | "refuse";
+
+const MESSAGE: Record<Exclude<Micro, "ferme">, { titre: string; texte: string }> = {
+  demande: { titre: "Micro demandé", texte: "Autorise le micro dans le navigateur." },
+  ouvert: {
+    titre: "Micro ouvert",
+    texte:
+      "L'orbe suit ta voix. Rien n'est enregistré ni envoyé : le moteur n'est pas encore branché au micro.",
+  },
+  refuse: {
+    titre: "Micro fermé",
+    texte: "Le navigateur n'a pas donné le micro. Autorise-le, puis réessaie.",
+  },
+};
+
+/**
+ * "Dis ce que tu veux faire": always within reach. The orb follows the real voice,
+ * measured in the browser. PROME will answer with a decision, never a chat.
+ */
 export function MicButton({
   flottant = true,
   auDessusDeLaBarre = false,
   compact = false,
 }: Props) {
-  const [ouvert, setOuvert] = useState(false);
+  const [micro, setMicro] = useState<Micro>("ferme");
+  const [niveau, setNiveau] = useState(0);
+  const couper = useRef<(() => void) | null>(null);
+  const monte = useRef(true);
+
+  useEffect(() => {
+    monte.current = true;
+    return () => {
+      monte.current = false;
+      couper.current?.();
+    };
+  }, []);
+
+  async function ouvrir() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMicro("refuse");
+      return;
+    }
+    setMicro("demande");
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const eteindre = () => flux.getTracks().forEach((piste) => piste.stop());
+      if (!monte.current) {
+        eteindre();
+        return;
+      }
+      // The loudness is measured here, in the page. The sound itself goes nowhere.
+      const contexte = new AudioContext();
+      const analyseur = contexte.createAnalyser();
+      analyseur.fftSize = 512;
+      contexte.createMediaStreamSource(flux).connect(analyseur);
+      const tampon = new Uint8Array(analyseur.fftSize);
+      let image = 0;
+      let dernier = 0;
+      const lire = (t: number) => {
+        image = requestAnimationFrame(lire);
+        if (t - dernier < 60) return;
+        dernier = t;
+        analyseur.getByteTimeDomainData(tampon);
+        let somme = 0;
+        for (const v of tampon) somme += ((v - 128) / 128) ** 2;
+        setNiveau(Math.min(1, Math.sqrt(somme / tampon.length) * 5));
+      };
+      image = requestAnimationFrame(lire);
+      couper.current = () => {
+        cancelAnimationFrame(image);
+        eteindre();
+        void contexte.close();
+      };
+      setMicro("ouvert");
+    } catch {
+      if (monte.current) setMicro("refuse");
+    }
+  }
+
+  function fermer() {
+    couper.current?.();
+    couper.current = null;
+    setNiveau(0);
+    setMicro("ferme");
+  }
+
+  const ouvert = micro !== "ferme";
   return (
     <div
       className={cn(
@@ -28,26 +109,46 @@ export function MicButton({
         flottant && (auDessusDeLaBarre ? "bottom-28" : "bottom-4 sm:bottom-6"),
       )}
     >
-      {ouvert ? (
-        <p
+      {micro !== "ferme" ? (
+        <div
           role="status"
-          className="max-w-72 rounded-lg border border-trait bg-surface p-3 text-[14px] text-texte"
+          className="toast flex w-[min(21rem,calc(100vw-2rem))] items-center gap-4 rounded-2xl border border-trait bg-surface py-4 pr-5 pl-4 text-texte shadow-[0_24px_60px_-24px_rgba(17,18,20,0.45)]"
         >
-          Le micro sera branché au moteur. PROME répondra par une décision, jamais par une
-          conversation.
-        </p>
+          <Orbe
+            etat={micro === "ouvert" ? "ecoute" : "repos"}
+            niveau={niveau}
+            className="m-3 text-[56px]"
+          />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="etiquette flex items-center gap-2.5 text-vermilion-texte">
+              {MESSAGE[micro].titre}
+              <Ondes
+                actif={micro === "ouvert"}
+                niveau={niveau}
+                className="text-[13px] text-vermilion"
+              />
+            </p>
+            <p className="text-[13px] leading-snug text-secondaire">{MESSAGE[micro].texte}</p>
+          </div>
+        </div>
       ) : null}
       <button
         type="button"
         aria-pressed={ouvert}
-        onClick={() => setOuvert((o) => !o)}
+        onClick={ouvert ? fermer : ouvrir}
         className={cn(
-          "inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-vermilion text-[16px] font-semibold text-ink shadow-[0_0_0_6px_var(--accent-vermilion-glow)]",
-          compact ? "size-14" : "px-5",
+          "inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-ink text-[16px] font-semibold text-frost shadow-[0_12px_32px_-10px_rgba(17,18,20,0.55)] transition-transform duration-150 active:scale-[0.96]",
+          compact ? "size-14" : "pr-6 pl-5",
         )}
       >
-        <Mic aria-hidden className="size-5" />
-        <span className={cn(compact && "sr-only")}>Dis ce que tu veux faire</span>
+        {micro === "ouvert" ? (
+          <Ondes actif niveau={niveau} className="text-[20px] text-vermilion" />
+        ) : (
+          <Picto id="micro" className="text-[22px] text-vermilion" />
+        )}
+        <span className={cn(compact && "sr-only")}>
+          {ouvert ? "Fermer le micro" : "Dis ce que tu veux faire"}
+        </span>
       </button>
     </div>
   );
