@@ -1,6 +1,7 @@
 import { CallError, errorResponse } from "@/lib/engine/call/errors";
 import { limitRate, readBody } from "@/lib/engine/call/guard";
 import { answerAudio, answerText, type Previous } from "@/lib/engine/call/index";
+import { checkLessons } from "@/lib/engine/learning/correction";
 
 export const maxDuration = 60;
 
@@ -20,9 +21,9 @@ export async function POST(request: Request) {
     const type = request.headers.get("content-type") ?? "";
     const isAudio = type.startsWith("multipart/form-data");
     if (!isAudio && !type.startsWith("application/json")) throw new CallError("requete_invalide");
-    const { content, live, shown } = isAudio ? await readAudio(request, type) : await readText(request);
+    const { content, live, shown, lessons } = isAudio ? await readAudio(request, type) : await readText(request);
     if (!live) limitRate(request, "call", CALLS_PER_MINUTE);
-    const options = { live, previous: readPrevious(shown) };
+    const options = { live, previous: readPrevious(shown), rules: readRules(lessons) };
     return Response.json(
       typeof content === "string" ? await answerText(content, options) : await answerAudio(content, options),
     );
@@ -35,6 +36,7 @@ interface Input {
   content: string | Uint8Array<ArrayBuffer>;
   live: boolean;
   shown: unknown;
+  lessons: unknown;
 }
 
 async function readAudio(request: Request, type: string): Promise<Input> {
@@ -44,17 +46,28 @@ async function readAudio(request: Request, type: string): Promise<Input> {
   if (!(file instanceof File)) throw new CallError("requete_invalide");
   if (file.size > MAX_AUDIO_BYTES) throw new CallError("audio_trop_long");
   const shown = form?.get("fiche");
+  const lessons = form?.get("lecons");
   return {
     content: new Uint8Array(await file.arrayBuffer()),
     live: form?.get("enCours") === "true",
     shown: typeof shown === "string" ? parse(shown) : undefined,
+    lessons: typeof lessons === "string" ? parse(lessons) : undefined,
   };
 }
 
 async function readText(request: Request): Promise<Input> {
   const data = parse(new TextDecoder().decode(await readBody(request, MAX_JSON_BYTES, "texte_trop_long")));
   if (!isRecord(data) || typeof data.texte !== "string") throw new CallError("requete_invalide");
-  return { content: data.texte, live: data.enCours === true, shown: data.fiche };
+  return { content: data.texte, live: data.enCours === true, shown: data.fiche, lessons: data.lecons };
+}
+
+/** Rules drawn from corrections. Their words, type and level are checked: no free text goes further. */
+function readRules(lessons: unknown) {
+  try {
+    return checkLessons(lessons);
+  } catch {
+    throw new CallError("requete_invalide");
+  }
 }
 
 function parse(json: string): unknown {
