@@ -158,13 +158,22 @@ export interface PieceChangee {
   /** First name only. */
   technicien: string | null;
 }
+export interface TantQueTuEsLa {
+  machineId: string;
+  type: string | null;
+  nbPannes: number;
+  /** The sentence the technician can hear. Always filled, even when it did not fit in `texteALire`. */
+  phrase: string;
+}
 export interface BriefFaits {
   nbVisites12Mois: number;
   nbTechniciens12Mois: number;
   /** Oldest first, the last 10 at most. */
   piecesChangees: PieceChangee[];
-  /** Same part changed at least twice in under 6 months, or `null`. */
-  pieceRepetee: { piece: string; fois: number; derniere: string } | null;
+  /** Same part changed at least twice within 12 months (last change under 12 months old), or `null`. */
+  pieceRepetee: { piece: string; fois: number; derniere: string; moinsDeSixMois: boolean } | null;
+  /** Another machine of the same client with at least 2 finished breakdowns in the 12 months before. */
+  tantQueTuEsLa: TantQueTuEsLa | null;
   /** Date of the last breakdown call that was never settled, or `null`. */
   panneNonReglee: string | null;
   sousContrat: boolean;
