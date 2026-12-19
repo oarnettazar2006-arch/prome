@@ -10,10 +10,10 @@ type Props = {
   enCours?: SourceId | null;
 };
 
-/** The four sources. At rest: 25 % opacity. Being read: pulsing vermilion halo. */
+/** The four sources, as a plain list. Not read yet: faded. Read: a vermilion tab. */
 export function SourcesBar({ lues = [], enCours = null }: Props) {
   return (
-    <ul aria-label="Sources lues par PROME" className="grid grid-cols-2 gap-3">
+    <ul aria-label="Sources lues par PROME" className="flex flex-col">
       {ORDRE.map((s) => {
         const active = enCours === s;
         const lue = lues.includes(s);
@@ -21,20 +21,17 @@ export function SourcesBar({ lues = [], enCours = null }: Props) {
           <li
             key={s}
             className={cn(
-              "flex min-h-14 items-center gap-2 rounded-lg border px-3 font-mono text-[14px] transition-opacity duration-300",
-              active && "source-lue border-vermilion opacity-100",
-              !active && lue && "border-vermilion opacity-100",
-              !active && !lue && "border-trait opacity-25",
+              "flex min-h-9 items-center justify-between gap-3 border-l-[3px] pl-4 transition-[opacity,border-color] duration-500",
+              active || lue ? "border-vermilion opacity-100" : "border-trait opacity-40",
             )}
           >
+            <span className="text-[16px] font-medium">{LIBELLE_SOURCE[s]}</span>
             <span
               aria-hidden
-              className={cn(
-                "size-2 shrink-0 rounded-full",
-                active || lue ? "bg-vermilion" : "bg-steel",
-              )}
-            />
-            <span>{LIBELLE_SOURCE[s]}</span>
+              className={cn("etiquette", active ? "animate-pulse text-vermilion-texte" : "text-secondaire")}
+            >
+              {active ? "lecture" : lue ? "lu" : ""}
+            </span>
             <span className="sr-only">
               {active ? ", en cours de lecture" : lue ? ", lue" : ", pas encore lue"}
             </span>
@@ -53,24 +50,15 @@ function milliers(n: number): string {
 export function Etapes({ etapes }: { etapes: Etape[] }) {
   if (etapes.length === 0) return null;
   return (
-    <ol
-      aria-label="Ce que PROME vient de faire"
-      className="flex flex-col gap-2 font-mono"
-      style={{ fontSize: "calc(var(--taille-texte) * 0.8)" }}
-    >
+    <ol aria-label="Ce que PROME vient de faire" className="flex flex-col gap-3">
       {etapes.map((e) => (
-        <li
-          key={`${e.source}-${e.detail}`}
-          className="flex flex-wrap items-baseline gap-x-3 border-l-2 border-vermilion pl-3"
-        >
-          <span className="text-secondaire">{LIBELLE_SOURCE[e.source]}</span>
-          <span>{e.detail}</span>
-          {e.lignes !== null ? (
-            <span className="text-secondaire">{milliers(e.lignes)} lignes lues</span>
-          ) : null}
-          {e.dureeMs !== null ? (
-            <span className="text-secondaire">{milliers(e.dureeMs)} ms</span>
-          ) : null}
+        <li key={`${e.source}-${e.detail}`} className="entre flex flex-col gap-0.5">
+          <span className="etiquette text-vermilion-texte">
+            {LIBELLE_SOURCE[e.source]}
+            {e.lignes !== null ? ` · ${milliers(e.lignes)} lignes lues` : ""}
+            {e.dureeMs !== null ? ` · ${milliers(e.dureeMs)} ms` : ""}
+          </span>
+          <span className="text-[15px] leading-snug">{e.detail}</span>
         </li>
       ))}
     </ol>

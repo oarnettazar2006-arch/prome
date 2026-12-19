@@ -12,7 +12,8 @@ const INTERVENTIONS = "data/interventions/interventions_idf.csv, machine EQ-2421
 const MOTEUR = `réponse du moteur au ${jourFr(propositionsExemple.date)} (POST /api/propositions)`;
 
 /** Lesson `trouvee-autresMarques`, as GET /api/apprentissage served it on 19.12.2026. The live figure is on /journal. */
-const PIECES_PROBABLES = {
+export const PIECES_PROBABLES = {
+  lecon: "trouvee-autresMarques",
   sans: "57\u00a0%",
   avec: "71\u00a0%",
   source:

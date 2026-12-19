@@ -192,6 +192,12 @@ Bloquée par : A02 · Critère : créativité 25 · Infos manquantes : -
 - [x] Le journal et la courbe lisent le moteur, en tableau
 - [ ] Dessin de la courbe
 
+### A07 · Nouveau design des écrans · fini · 14h35
+Bloquée par : A01 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] Écrans blancs, rail, logo animé, pictogrammes et orbe (`DESIGN.md`)
+- [x] Raisonnement de Prome, étape par étape, à côté de chaque décision
+- [x] Images de démonstration générées par IA, dites à l'écran
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
