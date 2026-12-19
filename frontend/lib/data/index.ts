@@ -1,0 +1,343 @@
+// Reads the prepared Brévane dataset (lib/data/generated, built by prepare.mjs).
+// Server side only: it reads files with `fs`. Never import it from a client component.
+// Everything is read once, then kept in memory.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type {
+  CamionStock,
+  Client,
+  ClientCandidat,
+  Machine,
+  MagasinStock,
+  Part,
+  PartLocations,
+  PlannedVisit,
+  Presence,
+  PresenceStatut,
+  Site,
+  Technician,
+  Visit,
+} from "./types";
+
+export type * from "./types";
+
+// ---------- loading ----------
+
+const DIR = join(process.cwd(), "lib", "data", "generated");
+
+function readJson<T>(name: string): T {
+  return JSON.parse(readFileSync(join(DIR, name), "utf8")) as T;
+}
+
+interface RawTable {
+  cols: string[];
+  dictCols: string[];
+  dayCols: string[];
+  dict: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
+const DAY0 = Date.UTC(2000, 0, 1);
+const dayIso = (n: number): string => new Date(DAY0 + n * 86400000).toISOString().slice(0, 10);
+
+/** Expands a columnar table to one plain object per row. */
+function decode(raw: RawTable): Record<string, unknown>[] {
+  const dictCols = new Set(raw.dictCols);
+  const dayCols = new Set(raw.dayCols ?? []);
+  const isoCache = new Map<number, string>();
+  return raw.rows.map((row) => {
+    const o: Record<string, unknown> = {};
+    for (let i = 0; i < raw.cols.length; i++) {
+      const c = raw.cols[i];
+      const v = row[i] ?? null;
+      if (v === null) o[c] = null;
+      else if (dictCols.has(c)) o[c] = raw.dict[v as number];
+      else if (dayCols.has(c)) {
+        let s = isoCache.get(v as number);
+        if (s === undefined) {
+          s = dayIso(v as number);
+          isoCache.set(v as number, s);
+        }
+        o[c] = s;
+      } else o[c] = v;
+    }
+    return o;
+  });
+}
+
+const words = (s: unknown): string[] => (typeof s === "string" && s !== "" ? s.split(" ") : []);
+
+interface Db {
+  clients: Client[];
+  clientById: Map<string, Client>;
+  clientIndex: { client: Client; tokens: string[]; whole: string; ville: string; cp: string }[];
+  machines: Machine[];
+  machineById: Map<string, Machine>;
+  machinesByClient: Map<string, Machine[]>;
+  visits: Visit[];
+  visitsByMachine: Map<string, Visit[]>;
+  visitsByClient: Map<string, Visit[]>;
+  parts: Map<string, Part>;
+  stores: Map<string, { gennevilliers: number; venissieux: number; seuil: number | null }>;
+  vans: Map<string, { matricule: string; quantite: number; cible: number | null }[]>;
+  technicians: Technician[];
+  technicianById: Map<string, Technician>;
+  presence: Record<string, { debut: string; codes: string }>;
+  planned: PlannedVisit[];
+}
+
+let db: Db | null = null;
+
+function push<K, V>(m: Map<K, V[]>, k: K, v: V): void {
+  const a = m.get(k);
+  if (a) a.push(v);
+  else m.set(k, [v]);
+}
+
+function load(): Db {
+  if (db) return db;
+
+  const clients = decode(readJson<RawTable>("clients.json")).map((o) => ({
+    ...o,
+    memeSiret: words(o.memeSiret),
+  })) as unknown as Client[];
+  const clientById = new Map(clients.map((c) => [c.id, c]));
+  const clientIndex = clients.map((client) => {
+    const whole = norm(client.nom);
+    return {
+      client,
+      whole,
+      tokens: meaningful(whole.split(" ")),
+      ville: norm(client.ville ?? ""),
+      cp: client.cp ?? "",
+    };
+  });
+
+  const machines = decode(readJson<RawTable>("machines.json")) as unknown as Machine[];
+  const machineById = new Map(machines.map((m) => [m.id, m]));
+  const machinesByClient = new Map<string, Machine[]>();
+  for (const m of machines) push(machinesByClient, m.clientId, m);
+
+  const visits = decode(readJson<RawTable>("visites.json")).map((o) => ({
+    ...o,
+    candidats: words(o.candidats),
+    piecesCitees: words(o.piecesCitees),
+    pieces:
+      typeof o.pieces === "string"
+        ? o.pieces.split("|").map((p) => {
+            const [ref, q, origine] = p.split(":");
+            return { ref, quantite: Number(q), origine };
+          })
+        : [],
+  })) as unknown as Visit[];
+  const visitsByMachine = new Map<string, Visit[]>();
+  const visitsByClient = new Map<string, Visit[]>();
+  for (const v of visits) {
+    if (v.machineId) push(visitsByMachine, v.machineId, v);
+    if (v.clientId) push(visitsByClient, v.clientId, v);
+  }
+
+  const parts = new Map(readJson<Part[]>("catalogue.json").map((p) => [p.ref, p]));
+  const stores = new Map(
+    readJson<{ ref: string; gennevilliers: number; venissieux: number; seuil: number | null }[]>(
+      "stock-magasins.json",
+    ).map((s) => [s.ref, s]),
+  );
+  const vans = new Map<string, { matricule: string; quantite: number; cible: number | null }[]>();
+  for (const s of readJson<{ matricule: string; ref: string; quantite: number; cible: number | null }[]>(
+    "stock-camions.json",
+  ))
+    push(vans, s.ref, s);
+
+  const technicians = readJson<Technician[]>("techniciens.json");
+
+  db = {
+    clients,
+    clientById,
+    clientIndex,
+    machines,
+    machineById,
+    machinesByClient,
+    visits,
+    visitsByMachine,
+    visitsByClient,
+    parts,
+    stores,
+    vans,
+    technicians,
+    technicianById: new Map(technicians.map((t) => [t.matricule, t])),
+    presence: readJson("presence.json"),
+    planned: readJson<PlannedVisit[]>("planning.json"),
+  };
+  return db;
+}
+
+// ---------- text matching ----------
+
+const STOP = new Set(["le", "la", "les", "l", "du", "de", "des", "d", "et", "au", "aux", "un", "une", "chez"]);
+
+/** Lower case, no accents, letters and digits only, single spaces. */
+export function norm(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function meaningful(tokens: string[]): string[] {
+  const t = tokens.filter((x) => x !== "" && !STOP.has(x));
+  return t.length > 0 ? t : tokens.filter((x) => x !== "");
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/** Similarity of two words, 0 to 1. A small typo still scores high. */
+function wordSim(a: string, b: string): number {
+  if (a === b) return 1;
+  if (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a))) return 0.9;
+  const s = 1 - levenshtein(a, b) / Math.max(a.length, b.length);
+  return s >= 0.6 ? s : 0;
+}
+
+function avgBest(from: string[], among: string[]): number {
+  if (from.length === 0) return 0;
+  let sum = 0;
+  for (const f of from) {
+    let best = 0;
+    for (const a of among) {
+      const s = wordSim(f, a);
+      if (s > best) best = s;
+      if (best === 1) break;
+    }
+    sum += best;
+  }
+  return sum / from.length;
+}
+
+/**
+ * Candidate clients for a name heard on the phone (and an optional city).
+ * Several candidates come back with a score from 0 to 1, best first.
+ * Nothing is ever chosen for the caller: below 0.45 a client is not listed.
+ */
+export function findClients(nom: string, ville?: string, limit = 5): ClientCandidat[] {
+  const { clientIndex } = load();
+  const q = norm(nom);
+  if (q === "") return [];
+  const qTokens = meaningful(q.split(" "));
+  const qVille = ville ? norm(ville) : "";
+  const out: ClientCandidat[] = [];
+  for (const e of clientIndex) {
+    const coverage = avgBest(qTokens, e.tokens);
+    if (coverage === 0) continue;
+    const precision = avgBest(e.tokens, qTokens);
+    const wholeSim = e.whole === q ? 1 : Math.max(0, 1 - levenshtein(q, e.whole) / Math.max(q.length, e.whole.length));
+    let score = Math.max(0.75 * coverage + 0.25 * precision, wholeSim);
+    if (qVille !== "") {
+      const sameCity =
+        e.ville !== "" && (e.ville.includes(qVille) || qVille.includes(e.ville) || e.cp === qVille);
+      score = sameCity ? Math.min(1, score + 0.05) : score * 0.85;
+    }
+    if (score >= 0.45) out.push({ client: e.client, score: Math.round(score * 1000) / 1000 });
+  }
+  out.sort((a, b) => b.score - a.score || a.client.id.localeCompare(b.client.id));
+  return out.slice(0, limit);
+}
+
+// ---------- lookups ----------
+
+export function getClient(id: string): Client | null {
+  return load().clientById.get(id) ?? null;
+}
+
+export function getMachinesOfClient(clientId: string): Machine[] {
+  return load().machinesByClient.get(clientId) ?? [];
+}
+
+export function getMachine(id: string): Machine | null {
+  return load().machineById.get(id) ?? null;
+}
+
+/** Oldest first, most recent last. All types, finished or not. */
+export function getVisitsOfMachine(machineId: string): Visit[] {
+  return load().visitsByMachine.get(machineId) ?? [];
+}
+
+/** Oldest first. Includes Lyon bons that only have a free-text machine. */
+export function getVisitsOfClient(clientId: string): Visit[] {
+  return load().visitsByClient.get(clientId) ?? [];
+}
+
+export function getPart(ref: string): Part | null {
+  return load().parts.get(ref) ?? null;
+}
+
+const STORE_SITES: Site[] = ["Gennevilliers", "Vénissieux"];
+
+/** Stock of one part: both stores (0 when empty) and every van holding at least one unit. */
+export function getPartLocations(ref: string): PartLocations {
+  const d = load();
+  const s = d.stores.get(ref);
+  const magasins: MagasinStock[] = STORE_SITES.map((site) => ({
+    site,
+    quantite: (site === "Gennevilliers" ? s?.gennevilliers : s?.venissieux) ?? 0,
+    seuilReappro: s?.seuil ?? null,
+  }));
+  const camions: CamionStock[] = (d.vans.get(ref) ?? [])
+    .filter((v) => v.quantite > 0)
+    .map((v) => {
+      const t = d.technicianById.get(v.matricule);
+      return {
+        matricule: v.matricule,
+        prenom: t?.prenom ?? null,
+        site: t?.site ?? null,
+        quantite: v.quantite,
+        cible: v.cible,
+      };
+    });
+  return { ref, magasins, camions };
+}
+
+export function getTechnicians(): Technician[] {
+  return load().technicians;
+}
+
+const STATUT: Record<string, PresenceStatut> = { t: "travail", c: "conge", m: "maladie", f: "formation" };
+
+/** Presence of a technician on a day ("YYYY-MM-DD"), or null when the roster has no row. */
+export function getPresence(matricule: string, date: string): Presence | null {
+  const p = load().presence[matricule];
+  if (!p) return null;
+  const idx = Math.round((Date.parse(date + "T00:00:00Z") - Date.parse(p.debut + "T00:00:00Z")) / 86400000);
+  const ch = p.codes[idx];
+  if (ch === undefined || ch === "-") return null;
+  const statut = STATUT[ch.toLowerCase()];
+  return statut ? { statut, astreinte: ch === ch.toLowerCase() } : null;
+}
+
+/** True when the roster says "travail" that day. Unknown day or person: false. */
+export function isWorking(matricule: string, date: string): boolean {
+  return getPresence(matricule, date)?.statut === "travail";
+}
+
+/** Visits planned from 2026-12-01 to 2026-12-05, optionally for one day. */
+export function getPlannedVisits(date?: string): PlannedVisit[] {
+  const all = load().planned;
+  return date ? all.filter((p) => p.date === date) : all;
+}

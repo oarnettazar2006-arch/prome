@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "data": "node lib/data/prepare.mjs",
+    "test:data": "node --test lib/data/data.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

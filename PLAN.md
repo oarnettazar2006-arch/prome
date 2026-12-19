@@ -42,11 +42,12 @@ Bloquée par : - · Critère : démo 35 · Infos manquantes : adresse en ligne
 - [ ] Chaque fusion sur `main` part en ligne par la CI
 - [ ] Adresse dans `AGENTS.md`, partie 11, puis `node scripts/prod.mjs`
 
-### O01 · Données préparées et client de l'API · à faire · 12h30
+### O01 · Données préparées et client de l'API · fini · 12h30
 Bloquée par : - · Critère : démo 35 · Infos manquantes : -
-- [ ] Script qui lit `data/`, retire les 326 doublons et réunit Paris et Lyon
-- [ ] Petits fichiers pour l'app : clients, machines, visites, pièces, stocks, techniciens
-- [ ] Une fonction par route de `docs/API.md`, avec les fausses données si `NEXT_PUBLIC_USE_MOCKS=1`
+- [x] Script qui lit `data/`, retire les 326 doublons et réunit Paris et Lyon
+- [x] Petits fichiers pour l'app : clients, machines, visites, pièces, stocks, techniciens
+- [ ] Une fonction par route de `docs/API.md`, avec les fausses données si `NEXT_PUBLIC_USE_MOCKS=1` (après A02)
+- [x] Types de l'API (`frontend/lib/api/types.ts`) et lecture typée (`frontend/lib/data/index.ts`), testées par `npm --prefix frontend run test:data`
 
 ### O02 · Essai des modèles locaux · à faire · 12h45
 Bloquée par : accord d'Oscar pour les téléchargements · Critère : démo 35 · Infos manquantes : -
