@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.mp4 binary
+
+# Official event dataset: keep every file byte-identical to the organisers repository
+data/** -text
