@@ -90,6 +90,15 @@ const CRITERES: Array<{ motif: RegExp; critere: Critere }> = [
 
 const NIVEAU_EN: Record<string, string> = { senior: "Senior", confirmé: "Experienced", junior: "Junior" };
 
+/** A fact with no figure still says itself in its cell: a word, not a bare mark. */
+const MOT_DU_FAIT: Record<string, string> = {
+  deja: "Has been on this machine",
+  libre: "Free",
+  aucune: "No other visit",
+  site: "Same site",
+  present: "On duty",
+};
+
 /** The reasons of one option, cut on commas, each one matched to a criterion. */
 function faitsDe(option: OptionTechnicien): Fait[] {
   const fragments = option.raisons.flatMap((r) => r.split(/,\s*/)).map((f) => f.trim()).filter(Boolean);
@@ -113,8 +122,11 @@ function faitsDe(option: OptionTechnicien): Fait[] {
     } else if (critere.cle === "niveau") {
       const mot = f.replace(/^Niveau\s+/, "").toLowerCase();
       detail = NIVEAU_EN[mot] ?? en(f);
+    } else {
+      // A reason the table does not know has its sentence as the row label: "Yes" is enough.
+      detail = MOT_DU_FAIT[critere.cle] ?? "Yes";
     }
-    return { critere, detail, texte: en(f) };
+    return { critere, detail: detail || "Yes", texte: en(f) };
   });
 }
 
@@ -233,7 +245,7 @@ function TableDecision({
                     ) : null}
                   </>
                 ) : (
-                  <span className="sr-only">Not stated</span>
+                  <span className="text-[12.5px] leading-snug text-secondaire md:text-[13px]">Not stated</span>
                 )}
               </span>
             );
@@ -681,6 +693,14 @@ export function AppelC() {
                         className="inline-flex min-h-11 items-center px-3 text-[14px] font-medium text-secondaire underline decoration-trait decoration-1 underline-offset-[6px]"
                       >
                         Decline
+                      </button>
+                      {/* The engine compares three people at most. Anyone else: the planner writes the name. */}
+                      <button
+                        type="button"
+                        onClick={() => setDetail("decision")}
+                        className="inline-flex min-h-11 items-center px-3 text-[14px] font-medium text-secondaire underline decoration-trait decoration-1 underline-offset-[6px]"
+                      >
+                        Send someone else
                       </button>
                       <button
                         type="button"

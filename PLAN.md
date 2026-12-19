@@ -263,6 +263,11 @@ Bloquée par : A12 · Critère : démo 35 · Infos manquantes : -
 - [x] Un bouton FR/EN sur l'accueil et sur chaque écran (demande d'Amdy, 16h20) ; l'anglais reste la langue par défaut
 - [x] En FR, l'écran reprend la phrase française du moteur et un lexique par écran (`frontend/components/prome/fr/`) ; un texte inconnu reste en anglais
 
+### A14 · Table d'appel en mots, envoyer quelqu'un d'autre · fini · 16h58
+Bloquée par : A13 · Critère : démo 35 · Infos manquantes : -
+- [x] Chaque case de la table dit le fait en mots (« Free », « Same site »), et « Not stated » quand le moteur ne dit rien (demande d'Amdy, 16h39)
+- [x] Un lien « Send someone else » ouvre la décision pour écrire un autre nom : le moteur ne compare que trois personnes
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
@@ -291,7 +296,7 @@ Bloquée par : O19 · Critère : démo 35, valeur 30, créativité 25 · Infos m
 
 ### X07 · QR code de l'application dans le deck · fini · 16h20
 Bloquée par : X06 · Critère : démo 35 · Infos manquantes : ouverture du lien TestFlight
-- [x] Dernière slide : un QR code ouvre l'écran du technicien, rien à installer
+- [x] Dernière slide : un QR code ouvre le site, rien à installer
 - [x] Celui de l'app iPhone est prêt ; la touche Q l'affiche quand TestFlight accepte les testeurs
 
 ### X02 · README et schéma des agents IA · fini · 16h15
@@ -308,6 +313,11 @@ Bloquée par : A11 · Critère : démo 35 · Infos manquantes : -
 - [x] Téléphone : « Example » remplace « Live » sur la photo générée par IA
 - [x] Dictée : « Example dictation, played » remplace « PROME is listening »
 - [x] README : les noms des boutons du nouvel écran d'appel
+
+### X10 · Le QR code du deck ouvre l'appel en direct · fini · 16h50
+Bloquée par : X07 · Critère : démo 35 · Infos manquantes : -
+- [x] Le code ouvre `/appel` : chacun joue un vrai calcul sur son téléphone (proposé par Oscar, choisi par Amdy)
+- [x] Le texte sous le code, la notice et le PDF suivent
 
 ### X03 · Démo en images et soumission · en cours · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
