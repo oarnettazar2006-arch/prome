@@ -6,8 +6,9 @@ import { getAllVisits, getMachine, getPart } from "../../data/index.ts";
 import { forgetMac, isMacReachable } from "../call/mac.ts";
 import { answer } from "../http.ts";
 import { answerProposal, checkRequest, proposer } from "../propositions.ts";
-import { rienFait } from "../recurrence.ts";
-import { SHOWN, byWords, countReadable, fromMac } from "./index.ts";
+import { refsChangees, rienFait } from "../recurrence.ts";
+import { SHOWN, byWords, countReadable, fromMac, similarBreakdowns } from "./index.ts";
+import { sensesOf } from "./senses.ts";
 import { BUDGET_MS, askSimilar } from "./mac.ts";
 
 const DAY = "2026-12-01";
@@ -21,11 +22,20 @@ const request = (o = {}) => checkRequest({ fiche: FICHE, date: DAY, creneau: "10
 const noMac = async () => null;
 const visits = new Map(getAllVisits().map((v) => [v.id, v]));
 const returns = new Map(getAllVisits().filter((v) => v.type === "revisite" && v.origine && v.resultat === "resolu").map((v) => [v.origine, v]));
-/** What the Mac could answer: real visits of this machine type and brand, with a distance for each. */
-const settled = getAllVisits().filter((v) => {
-  const m = v.machineId ? getMachine(v.machineId) : null;
-  return m?.type === Q.type && m.marque === Q.marque && v.type === "depannage" && v.statut === "terminee" && v.resultat === "resolu" && v.pieces.length > 0;
-});
+/** Day the part was fitted: on the visit, or on the return visit that names it. */
+const fittedOn = (v) => {
+  const by = v.resultat === "resolu" ? v : returns.get(v.id);
+  return by && refsChangees(by).length > 0 ? by.date : null;
+};
+/** What the Mac could answer: real visits of this machine type and brand, settled with a part, oldest first. */
+const all = getAllVisits()
+  .filter((v) => {
+    const m = v.machineId ? getMachine(v.machineId) : null;
+    return m?.type === Q.type && m.marque === Q.marque && v.type === "depannage" && v.statut === "terminee" && v.symptome && !rienFait(v) && fittedOn(v);
+  })
+  .sort((a, b) => (a.date < b.date ? -1 : 1));
+const saysTheSame = (v) => [...sensesOf(v.symptome, Q.type)].some((s) => sensesOf(Q.symptom, Q.type).has(s));
+const settled = all.filter(saysTheSame);
 
 function assertFacts(list, before) {
   assert.ok(list.length <= SHOWN);
@@ -77,7 +87,7 @@ test("by words: nothing in common gives an empty list, never a random case", () 
 
 test("from the Mac: only numbers are trusted, everything else is read again here", () => {
   const before = "2026-06-01";
-  const past = settled.filter((v) => v.date < before);
+  const past = settled.filter((v) => fittedOn(v) < before);
   const future = settled.filter((v) => v.date >= before);
   assert.ok(past.length > 5 && future.length > 0);
   // A case after the day, an unknown number and another machine type are dropped, however close they are.
@@ -94,6 +104,39 @@ test("from the Mac: only numbers are trusted, everything else is read again here
   // The same distance: the most recent first.
   const tie = fromMac({ ...Q, before }, past.slice(0, 5).map((v) => ({ id: v.id, distance: 0.2 })));
   assert.deepEqual(tie.map((p) => p.date), [...tie.map((p) => p.date)].sort().reverse());
+});
+
+test("the Mac proposes, the rules drop a case that says something else, then complete", () => {
+  const wrong = all.filter((v) => !saysTheSame(v)).slice(0, 5).map((v) => ({ id: v.id, distance: 0.01 }));
+  const right = settled.slice(0, 2).map((v) => ({ id: v.id, distance: 0.4 }));
+  assert.equal(wrong.length, 5);
+  const { list, byMac } = similarBreakdowns(Q, [...wrong, ...right]);
+  assertFacts(list, DAY);
+  assert.equal(byMac, 2);
+  assert.equal(list.length, SHOWN);
+  assert.deepEqual(new Set(list.slice(0, 2).map((p) => p.visite)), new Set(right.map((c) => c.id)));
+  assert.equal(new Set(list.map((p) => p.visite)).size, SHOWN);
+  // No meaning recognised: the Mac is the only one who may know, so it is not checked.
+  const vague = { ...Q, symptom: "c'est la catastrophe" };
+  assert.equal(sensesOf(vague.symptom, vague.type).size, 0);
+  assert.equal(similarBreakdowns(vague, wrong).byMac, SHOWN);
+  assert.deepEqual(similarBreakdowns(vague, null), { list: [], byMac: 0 });
+});
+
+test("meanings: the same words do not mean the same thing on every machine", () => {
+  const has = (text, type, sense) => assert.ok(sensesOf(text, type).has(sense), `${text} / ${type}`);
+  const not = (text, type, sense) => assert.ok(!sensesOf(text, type).has(sense), `${text} / ${type}`);
+  has("le frigo chauffe", "Armoire réfrigérée", "perte de froid");
+  not("le four ne chauffe plus", "Four mixte", "perte de froid");
+  has("le four ne chauffe plus", "Four mixte", "ne chauffe plus");
+  has("l'eau reste au fond", "Lave-vaisselle à capot", "vidange");
+  not("l'eau reste au fond", "Vitrine réfrigérée", "perte de froid");
+  not("la machine fait de l'eau au lieu de glaçons", "Machine à glaçons", "fuite");
+  assert.equal(sensesOf("", "Four mixte").size, 0);
+  // Almost every past breakdown is read: what is missing is mostly typing mistakes.
+  const symptoms = getAllVisits().filter((v) => v.type === "depannage" && v.symptome && v.machineId && getMachine(v.machineId)?.type);
+  const read = symptoms.filter((v) => sensesOf(v.symptome, getMachine(v.machineId).type).size > 0).length;
+  assert.ok(read / symptoms.length > 0.95, String(read / symptoms.length));
 });
 
 test("the route: same fields with and without the Mac, and the same three parts", async () => {

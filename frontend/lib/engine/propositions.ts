@@ -31,7 +31,7 @@ import { learnedSettings, lessonsFor } from "./learning/journal.ts";
 import { BASE } from "./learning/model.ts";
 import { rankParts } from "./parts.ts";
 import type { RankedPart, SimilarCase } from "./parts.ts";
-import { byWords, countReadable, fromMac } from "./similar/index.ts";
+import { countReadable, similarBreakdowns } from "./similar/index.ts";
 import type { MacCase, SimilarQuestion } from "./similar/index.ts";
 import { measured, measuredAsync, plural } from "./steps.ts";
 import { chooseTechnician, recurrenceOf } from "./technician.ts";
@@ -169,22 +169,16 @@ export async function answerProposal(req: CheckedRequest, askMac: AskMac): Promi
   // The Mac works while the rest is computed here.
   const asked = askMac(q).catch(() => null);
   const proposal = proposer(req, etapes);
-  let byMac = false;
-  const pannesSemblables = await measuredAsync(
+  const { list: pannesSemblables, byMac } = await measuredAsync(
     etapes,
     "Pannes semblables",
-    async () => {
-      const cases = await asked;
-      const found = cases ? fromMac(q, cases) : [];
-      byMac = found.length > 0;
-      return byMac ? found : byWords(q);
-    },
-    (found) => ({
-      detail: `${plural(found.length, "trouvée")} ${byMac ? "par le sens, sur le Mac" : "par les mots"}`,
+    async () => similarBreakdowns(q, await asked),
+    ({ list, byMac: n }) => ({
+      detail: `${plural(list.length, "trouvée")} ${n === 0 ? "par les mots" : n === list.length ? "par le sens, sur le Mac" : `dont ${n} sur le Mac`}`,
       lignes: countReadable(q),
     }),
   );
-  return { ...proposal, ...(await engine(byMac)), pannesSemblables, etapes };
+  return { ...proposal, ...(await engine(byMac > 0)), pannesSemblables, etapes };
 }
 
 /** The proposal for a checked request. `etapes` receives what was read. */

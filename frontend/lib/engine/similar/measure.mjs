@@ -9,7 +9,7 @@
 // A case is right when the words of that past client have the meaning of the sentence.
 import { readFileSync } from "node:fs";
 import { getAllVisits, getMachine } from "../../data/index.ts";
-import { byWords, countReadable, fromMac } from "./index.ts";
+import { byWords, countReadable, fromMac, similarBreakdowns } from "./index.ts";
 
 const { before, senses, phrases } = JSON.parse(
   readFileSync(new URL(`./${process.argv[3] ?? "phrases.json"}`, import.meta.url), "utf8"),
@@ -34,10 +34,12 @@ function chance({ type, sense }) {
   return all.filter((v) => means(sense, v.symptome)).length / all.length;
 }
 
-const total = { words: { found: 0, right: 0, hit: 0 }, mac: { found: 0, right: 0, hit: 0 }, chance: 0 };
+// words: what the app shows without the Mac. mac: the Mac alone. both: what the app shows with the Mac.
+const NAMES = ["words", "mac", "both"];
+const total = { ...Object.fromEntries(NAMES.map((name) => [name, { found: 0, right: 0, hit: 0 }])), chance: 0 };
 phrases.forEach((p, i) => {
   const q = { symptom: p.said, type: p.type, marque: null, before };
-  const lists = { words: byWords(q), mac: fromMac(q, mac[i].cases) };
+  const lists = { words: byWords(q), mac: fromMac(q, mac[i].cases, false), both: similarBreakdowns(q, mac[i].cases).list };
   const cells = Object.entries(lists).map(([name, list]) => {
     const right = list.filter((x) => means(p.sense, x.motsDuClient)).length;
     total[name].found += list.length;
@@ -51,7 +53,7 @@ phrases.forEach((p, i) => {
   for (const [name, list] of Object.entries(lists)) console.log(`    ${name.padEnd(5)} ${[...new Set(list.map((x) => flat(x.motsDuClient)))].join(" | ") || "rien"}`);
 });
 const n = phrases.length;
-for (const name of ["words", "mac"]) {
+for (const name of NAMES) {
   const t = total[name];
   console.log(`${name} : ${t.right} cas justes sur ${t.found} montrés, ${3 * n} possibles. Au moins un juste : ${t.hit} phrases sur ${n}.`);
 }

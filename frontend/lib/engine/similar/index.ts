@@ -64,7 +64,9 @@ function memory(): Memory {
     const machine = getMachine(visit.machineId);
     const settledBy = fitted(visit) ? visit : returnOf.get(visit.id);
     const ref = settledBy && fitted(settledBy);
-    if (!machine?.type || !ref || settledBy.machineId !== visit.machineId) continue;
+    if (!machine?.type || !ref) continue;
+    // The return names the first visit. Its machine number is often missing, but another number is a doubt.
+    if (settledBy.machineId !== null && settledBy.machineId !== visit.machineId) continue;
     const s: Settled = {
       visit,
       type: machine.type,
@@ -117,14 +119,30 @@ function show(found: Ranked[]): PanneSemblable[] {
     }));
 }
 
-/** The cases of the Mac, read again here: known visit, settled with a part, right machine type, before the day. */
-export function fromMac(q: SimilarQuestion, cases: MacCase[]): PanneSemblable[] {
+/**
+ * The cases of the Mac, read again here: known visit, settled with a part, right machine type, before the day.
+ * `checked`: when the rules recognise what the client means, a case with another meaning is dropped.
+ */
+export function fromMac(q: SimilarQuestion, cases: MacCase[], checked = true): PanneSemblable[] {
+  const meant = checked ? [...sensesOf(q.symptom, q.type)] : [];
   const found: Ranked[] = [];
   for (const c of cases) {
     const s = memory().byId.get(c.id);
-    if (s && mayShow(s, q)) found.push({ s, distance: Math.round(c.distance * 1000) });
+    if (!s || !mayShow(s, q) || (meant.length > 0 && !meant.some((m) => s.senses.has(m)))) continue;
+    found.push({ s, distance: Math.round(c.distance * 1000) });
   }
   return show(found);
+}
+
+/**
+ * The breakdowns to show. The Mac proposes, the rules drop what contradicts the client, then complete up to 3.
+ * Measured on sentences nobody here had read (phrases-blind.json): alone, the rules were right more often than the Mac.
+ */
+export function similarBreakdowns(q: SimilarQuestion, cases: MacCase[] | null): { list: PanneSemblable[]; byMac: number } {
+  const mac = cases ? fromMac(q, cases) : [];
+  const known = new Set(mac.map((p) => p.visite));
+  const more = mac.length < SHOWN ? byWords(q).filter((p) => !known.has(p.visite)) : [];
+  return { list: [...mac, ...more].slice(0, SHOWN), byMac: mac.length };
 }
 
 /** Under a third of what the caller says is found again: that is not a similar breakdown. */
