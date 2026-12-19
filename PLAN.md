@@ -187,6 +187,14 @@ Bloquée par : A03, X04 · Critère : démo 35, code 10 · Infos manquantes : -
 - [x] `docs/CHIFFRES.md` : essai à 1 000 €, installation comprise
 - [x] Contrôle officiel de rendu : zéro problème
 
+### O22 · La journée du technicien, en vrai · fini · 17h00
+Bloquée par : O05, O12, O17 · Critère : démo 35, créativité 25, valeur 30 · Infos manquantes : -
+- [x] `/tournee` : prochaine visite, « J'y vais », « J'y suis », brief à écouter ou à télécharger
+- [x] Le camion tel que Prome le lit, à corriger ; les pièces posées en sortent après le compte rendu
+- [x] Compte rendu dicté ou écrit, photos, validation par le technicien
+- [x] « Ask PROME » : un junior demande comment une panne a été réparée, réponse tirée des visites passées
+- [x] « Send Charlotte » ouvre sa journée
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · fini · 12h15
