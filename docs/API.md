@@ -393,7 +393,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Refait l'examen d'une règle, depuis les visites. Aucun résultat gardé n'est utilisé.
 - Entrée : `{ "id": "effet-domino" }` (une ligne du journal) ou `{ "regle": {...} }` (la règle d'une correction).
 - Sortie : `{ "lecon": LeconJournal, "calcul": { "faitLe", "dureeMs", "visitesLues" } }`. Affiche `dureeMs`.
-- Erreurs : `trop_de_demandes` (429, 20 par minute), `entree_invalide`, `regle_inconnue` (404).
+- Erreurs : `trop_de_demandes` (429, 6 par minute), `entree_invalide`, `regle_inconnue` (404).
 - Modèle : non · Statut : réel (O07)
 
 ### L'examen d'une règle
