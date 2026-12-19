@@ -158,7 +158,7 @@ Répartition à confirmer à 09h00 (`PLAN.md`, partie « Rôles »). Oscar met a
 ## 11. Commandes du projet (remplies par kaoly-lancement)
 
 - Dépôt : `oarnettazar2006-arch/prome`
-- En ligne : `<url Vercel de production>`
+- En ligne : `https://prome-plum.vercel.app`
 - Tableau : issue n° `1`
 - Visibilité : public (règle de l'événement ; la protection de `main` y est gratuite)
 - Protection de `main` : vérifiée le 19.12 à 11h19 (session d'Oscar) : build exigé
