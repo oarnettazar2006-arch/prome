@@ -1,25 +1,26 @@
-// Client of the local service that runs on the Mac (mac/app.py).
+// The only client of the local service that runs on the Mac (mac/app.py). Every route goes through it.
 // Server side only: the shared secret must never reach the browser.
+import type { Moteur, MoteurDetail } from "../../api/types.ts";
 import { norm } from "../../data/index.ts";
+import { shared } from "../../shared.ts";
 import { CallError } from "./errors.ts";
 import { readByRules, type Heard } from "./rules.ts";
 import { COLD_NEGATIVE, COLD_POSITIVE, brandAlmostSaid, editDistance, nameKind } from "./vocabulary.ts";
 
 /** A Mac that is off never costs more than this. */
 const HEALTH_TIMEOUT_MS = 900;
-/** The answer is kept this long, so a burst of calls asks once. */
-const HEALTH_MEMORY_MS = 5_000;
-const TRANSCRIPTION_TIMEOUT_MS = 30_000;
-const FORM_TIMEOUT_MS = 25_000;
+/**
+ * The health answer is kept this long, so a burst of calls asks once. Through the tunnel it is kept longer:
+ * the plan of the tunnel counts every request. On the Mac itself, asking again costs nothing.
+ */
+const HEALTH_MEMORY_MS = { onThisMachine: 1_000, tunnel: 5_000 };
+/** A Mac that failed or was too slow is left alone this long: the next callers do not wait for it. */
+const ASIDE_MS = 15_000;
+const TRANSCRIPTION_TIMEOUT_MS = 12_000;
+/** The form takes 1 to 3 s. Beyond this, a faster reader takes over. */
+const FORM_TIMEOUT_MS = 8_000;
 
-interface MacForm {
-  client: string | null;
-  type: string | null;
-  marque: string | null;
-  symptome: string | null;
-}
-
-function settings(): { url: string; secret: string } | null {
+function settings(): { url: string; secret: string; onThisMachine: boolean } | null {
   const secret = process.env.PROME_MAC_SECRET;
   const raw = process.env.PROME_MAC_URL;
   if (!secret || !raw || !URL.canParse(raw)) return null;
@@ -27,63 +28,129 @@ function settings(): { url: string; secret: string } | null {
   const onThisMachine = url.hostname === "127.0.0.1" || url.hostname === "localhost";
   // The secret never travels in clear text.
   if (url.protocol !== "https:" && !(url.protocol === "http:" && onThisMachine)) return null;
-  return { url: url.origin, secret };
+  return { url: url.origin, secret, onThisMachine };
 }
 
-export async function ask(path: string, timeoutMs: number, init: { body?: BodyInit; type?: string } = {}): Promise<Response> {
-  const mac = settings();
-  if (!mac) throw new Error("Mac not configured");
-  return fetch(mac.url + path, {
-    method: init.body === undefined ? "GET" : "POST",
-    headers: { "x-prome-secret": mac.secret, ...(init.type ? { "content-type": init.type } : {}) },
-    body: init.body,
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+// ---------- one request ----------
+
+export interface MacAnswer {
+  status: number;
+  data: Record<string, unknown>;
 }
 
-let health: { at: number; answer: Promise<boolean> } | null = null;
+type Content = { json: unknown } | { audio: Uint8Array<ArrayBuffer> };
 
-/** True when the Mac answers, accepts our secret and has its models loaded. */
-export function isMacReachable(): Promise<boolean> {
-  if (!settings()) return Promise.resolve(false);
-  if (health && Date.now() - health.at < HEALTH_MEMORY_MS) return health.answer;
-  const answer = ask("/sante", HEALTH_TIMEOUT_MS)
-    .then(async (r) => {
-      if (r.status === 401) console.error("The Mac refused our secret: check PROME_MAC_SECRET on both sides.");
-      return r.ok && ((await r.json()) as { ok?: unknown }).ok === true;
-    })
-    .catch(() => false);
-  health = { at: Date.now(), answer };
+/** `null`: no answer in time, or not an answer of our service (a closed tunnel sends a web page). */
+async function send(path: string, timeoutMs: number, content?: Content): Promise<MacAnswer | null> {
+  const address = settings();
+  if (!address) return null;
+  const headers: Record<string, string> = { "x-prome-secret": address.secret };
+  if (content) headers["content-type"] = "json" in content ? "application/json" : "application/octet-stream";
+  try {
+    const response = await fetch(address.url + path, {
+      method: content ? "POST" : "GET",
+      headers,
+      body: content && ("json" in content ? JSON.stringify(content.json) : content.audio),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.status === 401) console.error("The Mac refused our secret: check PROME_MAC_SECRET on both sides.");
+    // 503 is an answer: « busy », or « no index ». Any other 5xx is a Mac that does not work.
+    if (response.status === 401 || (response.status >= 500 && response.status !== 503)) return null;
+    const data: unknown = await response.json();
+    return typeof data === "object" && data !== null
+      ? { status: response.status, data: data as Record<string, unknown> }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One request to the local service. `null`: the Mac did not answer in time. It is then left alone for a while. */
+export async function askMac(path: string, timeoutMs: number, content?: Content): Promise<MacAnswer | null> {
+  const answer = await send(path, timeoutMs, content);
+  if (!answer) mac.health = { answer: Promise.resolve(false), checkedAt: Date.now(), until: Date.now() + ASIDE_MS };
   return answer;
 }
 
-/** Forgets the last health answer. Called when a request to the Mac fails. */
-export function forgetMac(): void {
-  health = null;
+// ---------- is it there ----------
+
+interface Health {
+  answer: Promise<boolean>;
+  checkedAt: number;
+  until: number;
+}
+/** One state for every route: the light and the call see the same Mac. */
+const mac = shared("mac", () => ({
+  health: null as Health | null,
+  /** Set once the service answered on the loopback: it is then on the same machine as this code, for good. */
+  sameMachine: false,
+}));
+
+/** True when the Mac answers fast, accepts our secret and has its models loaded. */
+export function isMacReachable(): Promise<boolean> {
+  const address = settings();
+  if (!address) return Promise.resolve(false);
+  if (mac.health && Date.now() < mac.health.until) return mac.health.answer;
+  const check: Health = {
+    answer: send("/sante", HEALTH_TIMEOUT_MS).then((r) => {
+      const ok = r?.status === 200 && r.data.ok === true;
+      const memory = ok && address.onThisMachine ? HEALTH_MEMORY_MS.onThisMachine : HEALTH_MEMORY_MS.tunnel;
+      check.checkedAt = Date.now();
+      check.until = check.checkedAt + memory;
+      if (ok && address.onThisMachine) mac.sameMachine = true;
+      return ok;
+    }),
+    checkedAt: Date.now(),
+    until: Infinity, // the requests that come during the check share it
+  };
+  mac.health = check;
+  return check.answer;
 }
 
+/** Age of the last health answer, in milliseconds. 0 when the Mac was never asked. */
+export const healthAge = (): number => (mac.health ? Math.max(0, Date.now() - mac.health.checkedAt) : 0);
+
+/** True when this very code runs on the Mac, and not online: the service answered on the loopback. */
+export async function runsOnMac(): Promise<boolean> {
+  if (!mac.sameMachine && settings()?.onThisMachine) await isMacReachable();
+  return mac.sameMachine;
+}
+
+/**
+ * The rule of the light, for every route. "mac": the model that read the text, or the one that wrote the voice down,
+ * ran on the Mac, or the whole site runs there. Rules run where the site runs.
+ */
+export async function placeOf(reader: MoteurDetail, transcribedOnMac = false): Promise<Moteur> {
+  return reader === "modele_local" || transcribedOnMac || (await runsOnMac()) ? "mac" : "cloud";
+}
+
+/** Forgets everything known about the Mac. */
+export function forgetMac(): void {
+  mac.health = null;
+  mac.sameMachine = false;
+}
+
+// ---------- voice ----------
+
 export async function transcribeOnMac(audio: Uint8Array<ArrayBuffer>): Promise<{ text: string; seconds: number }> {
-  let response: Response;
-  try {
-    response = await ask("/transcription", TRANSCRIPTION_TIMEOUT_MS, { body: audio, type: "application/octet-stream" });
-  } catch {
-    forgetMac();
-    throw new CallError("mac_injoignable");
-  }
-  if (response.status === 413) throw new CallError("audio_trop_long");
-  if (response.status === 415) throw new CallError("audio_illisible");
-  if (response.status === 422) throw new CallError("voix_absente");
-  const data = response.ok ? ((await response.json()) as { transcription?: unknown; secondes?: unknown }) : {};
-  if (typeof data.transcription !== "string" || typeof data.secondes !== "number") {
-    forgetMac();
-    throw new CallError("mac_injoignable");
-  }
-  return { text: data.transcription.slice(0, 2000), seconds: data.secondes };
+  const answer = await askMac("/transcription", TRANSCRIPTION_TIMEOUT_MS, { audio });
+  if (answer?.status === 413) throw new CallError("audio_trop_long");
+  if (answer?.status === 415) throw new CallError("audio_illisible");
+  if (answer?.status === 422) throw new CallError("voix_absente");
+  const { transcription, secondes } = answer?.data ?? {};
+  if (typeof transcription !== "string" || typeof secondes !== "number") throw new CallError("mac_injoignable");
+  return { text: transcription.slice(0, 2000), seconds: secondes };
 }
 
 // ---------- form ----------
+
+/** Reads a call with the local model. `null`: no form, because the Mac is gone or busy. */
+export async function readByMac(text: string): Promise<Heard | null> {
+  const answer = await askMac("/fiche", FORM_TIMEOUT_MS, { json: { texte: text } });
+  return answer?.status === 200 ? checkForm(text, answer.data) : null;
+}
 
 const string = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
 
@@ -98,20 +165,17 @@ function wasSaid(words: string, text: string, share: number): boolean {
   return heard.length / asked.length >= share;
 }
 
-/** Reads a call with the local model, then checks each answer against the words of the call. */
-export async function readByMac(text: string): Promise<Heard> {
-  const response = await ask("/fiche", FORM_TIMEOUT_MS, { body: JSON.stringify({ texte: text }), type: "application/json" });
-  if (!response.ok) throw new Error(`Mac form: ${response.status}`);
-  const raw = (await response.json()) as Partial<Record<keyof MacForm, unknown>>;
-  return checkForm(text, {
-    client: string(raw.client),
-    type: string(raw.type),
-    marque: string(raw.marque),
-    symptome: string(raw.symptome),
-  });
+/** What a model wrote, before any check. */
+export interface RawForm {
+  client?: unknown;
+  type?: unknown;
+  marque?: unknown;
+  symptome?: unknown;
 }
 
-export function checkForm(text: string, form: MacForm): Heard {
+/** Checks the form of a model against the words of the call: nothing counts unless the caller said it. */
+export function checkForm(text: string, raw: RawForm): Heard {
+  const form = { client: string(raw.client), type: string(raw.type), marque: string(raw.marque), symptome: string(raw.symptome) };
   const rules = readByRules(text);
 
   const names = [...rules.names];

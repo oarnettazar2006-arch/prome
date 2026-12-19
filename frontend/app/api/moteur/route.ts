@@ -1,10 +1,8 @@
 import { connection } from "next/server";
-import type { MoteurResponse } from "@/lib/api/types";
-import { isMacReachable } from "@/lib/engine/call/mac";
+import { engineNow } from "@/lib/engine/call/index";
 
-/** Which engine would answer right now. Asked again at each request, never guessed. */
+/** Which engine would answer a call right now. Asked again at each request, never guessed. */
 export async function GET() {
   await connection();
-  const macJoignable = await isMacReachable();
-  return Response.json({ moteur: macJoignable ? "mac" : "cloud", macJoignable } satisfies MoteurResponse);
+  return Response.json(await engineNow());
 }

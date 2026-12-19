@@ -2,9 +2,9 @@
 // The report is never saved here: the technician validates it first (`statut: "a_valider"`).
 import { getMachine, getVisitsOfMachine } from "../../data/index.ts";
 import type { Machine } from "../../data/index.ts";
-import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape } from "../../api/types.ts";
+import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape, MoteurDetail } from "../../api/types.ts";
 import { CallError } from "../call/errors.ts";
-import { forgetMac, isMacReachable, transcribeOnMac } from "../call/mac.ts";
+import { isMacReachable, placeOf, transcribeOnMac } from "../call/mac.ts";
 import { EXPORT_DAY } from "../severity.ts";
 import { familleDe, pieceRepetee, refsChangees } from "../recurrence.ts";
 import { durationSaid, durationsSaid, sayDuration } from "./duration.ts";
@@ -107,13 +107,9 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
   let model: ModelReport | null = null;
   const start = performance.now();
   if (await isMacReachable()) {
-    try {
-      model = await readByMac(withoutOrders(text).clean || text);
-      etapes.push({ source: "Compte rendu", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
-    } catch {
-      // The Mac stopped during the request: the rules take over.
-      forgetMac();
-    }
+    model = await readByMac(withoutOrders(text).clean || text);
+    if (model) etapes.push({ source: "Compte rendu", detail: "Modèle local sur le Mac", lignes: null, dureeMs: round(performance.now() - start) });
+    // Otherwise the Mac stopped during the request: the rules take over.
   }
   // O06 plugs the online model in here: after the Mac, before the rules.
   const rulesStart = performance.now();
@@ -124,7 +120,9 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
     lignes: null,
     dureeMs: round(performance.now() - rulesStart),
   });
-  return { moteur: model || transcribedOnMac ? "mac" : "cloud", statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
+  const moteurDetail: MoteurDetail = model ? "modele_local" : "regles";
+  const moteur = await placeOf(moteurDetail, transcribedOnMac);
+  return { moteur, moteurDetail, statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
 }
 
 function machineOf(machineId: unknown): Machine {
