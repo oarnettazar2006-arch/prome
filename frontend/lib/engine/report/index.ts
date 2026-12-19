@@ -11,7 +11,7 @@ import { durationSaid, durationsSaid, sayDuration } from "./duration.ts";
 import { ReportError } from "./errors.ts";
 import { readByMac, type ModelReport } from "./mac.ts";
 import { groupsSaid, refSaid, resolvePiece } from "./pieces.ts";
-import { causeSaid, clauses, isAction, resultSaid, withoutNegated, withoutOrders, writeText } from "./rules.ts";
+import { causeSaid, clauses, isAction, missingSaid, resultSaid, withoutNegated, withoutOrders, writeText } from "./rules.ts";
 
 export const MAX_TEXT = 2000;
 
@@ -40,6 +40,8 @@ function piecesOf(clean: string, machine: Machine, toOrder: boolean): CompteRend
     for (const g of groupsSaid(text)) if (!groups.some((x) => x.join() === g.join())) groups.push(g);
   };
   for (const clause of clauses(done)) if (isAction(clause)) add(clause);
+  // « Je n'avais pas le joint, il est à commander »: the missing part is the one to order.
+  if (toOrder) add(missingSaid(clean));
   // « Il me faut une électrovanne, je ne l'ai pas, je la commande » : the part and the verb are in two pieces.
   if (toOrder && groups.length === 0) add(done);
   const pieces: CompteRenduPiece[] = [];

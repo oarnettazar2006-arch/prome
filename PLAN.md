@@ -144,6 +144,7 @@ Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Inf
 - [x] Les contrôles : chacun relié à sa fonction et à son test
 - [x] L'examen permanent : 60 cas écrits à la main, dans la CI et dans `GET /api/harness`, échecs compris
 - [x] Les refus visibles dans l'appel (`refus[]`) : ce que le modèle proposait, et pourquoi le code l'a écarté
+- [x] Les trois défauts trouvés par l'examen, corrigés sans changer une réponse attendue : durées soustraites, machine qui lâche, pièce manquante à commander
 - [ ] Les refus visibles dans le compte rendu, après O06
 
 ## Amdy · interface et récit

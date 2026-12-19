@@ -31,7 +31,7 @@ const CUES: Record<Resultat, RegExp> = {
   piece_a_commander:
     /\b(a commander|fau(t|dra|drait) commander|(repasse\w*|revien\w*|revenir) avec (la|une?|l) piece|(quand|des qu|des que|une fois que) (il|elle|ils|elles|la piece|les pieces|(la|le|les|l) \w+( de \w+)?) (est |sont |a |ont )?(arrive\w*|livre\w*|recu\w*)|a recommander|(on|je|j ai|j en|j y|en|la|le|les|l) (la |le |les )?commande(r|rai|ra)?|pas dispo|pas disponible|plus en stock|pas en stock|rupture|il (me )?manque|pas la piece|pas dans le (camion|vehicule|kit)|revisite)\b/,
   non_resolu:
-    /\b(pas trouve|pas reussi|toujours en panne|pas repare|pas pu repar\w*|n ai pas pu|pas regle|non resolu|toujours pas|client absent|diag incomplet|a revoir)\b/,
+    /\b(pas (pu )?trouve\w*|pas reussi|toujours en panne|pas repare\w*|pas pu repar\w*|n ai pas pu|pas regle\w*|non resolu|toujours pas|client absent|diag incomplet|a revoir)\b/,
   resolu:
     /\b(chang\w+|remplac\w+|repar\w+|regle|resolu|fonctionne|refonctionne|remarche|redemarre|ca repart|ca (marche|tourne)\b(?! (pas|plus|toujours))|c est reparti|nettoye|nettoyee|debloque\w*|ras|essais? ok|tout est ok|c est bon|ok)\b/,
 };
@@ -72,14 +72,49 @@ export function withoutNegated(text: string): { text: string; removed: boolean }
   return { text: kept.join(" . "), removed };
 }
 
+const THE_PART = "(?:(?:pas|plus) (?:pris |recu |emporte )?(?=(?:de|d|du|le|la|l|les|un|une|ce|cette) )|aucune? )";
+/** « pas de fuite de fluide » is good news, not a missing part. */
+const NO_TROUBLE = "(?!(?:(?:de|d|du|le|la|l|les|une?) )?(?:fuites?|problemes?|soucis?|defauts?|bruits?|traces?|pertes?|pannes?|signes?|jeu)\\b)";
+/** « je n'avais pas le joint »: the part is missing. It is not a part that was left alone. */
+const NOT_WITH_ME = new RegExp(`\\b(?:ai|avais|avons|avions|on (?:n )?(?:a|avait)) ${THE_PART}${NO_TROUBLE}(.+)$`);
+/** « il n'y a plus de contacteur », « il n'y a pas de sonde au magasin ». Not « il n'y a pas de sonde en défaut ». */
+const NOT_THERE = new RegExp(`\\b(?:a|avait|reste|restait) ${THE_PART}${NO_TROUBLE}(.+)$`);
+const PLACE = /\b(?:camion|vehicule|magasin|stock|depot|atelier|kit)\b/;
+
+function missingIn(piece: string): string {
+  const own = NOT_WITH_ME.exec(piece);
+  if (own) return own[1];
+  const there = NOT_THERE.exec(piece);
+  return there && (/ plus /.test(there[0]) || PLACE.test(piece)) ? there[1] : "";
+}
+
+/** The words of the missing parts, in plain letters. Read only when something is to be ordered. */
+export function missingSaid(text: string): string {
+  const found = text.split(/[.,;:!?\n]+/).map((piece) => {
+    const words = missingIn(norm(piece)).split(" ");
+    const end = words.findIndex((w) => ENDS_NEGATION.has(w));
+    return (end === -1 ? words : words.slice(0, end)).join(" ");
+  });
+  return found.filter(Boolean).join(" . ");
+}
+
+/** « pas de joint à commander », « rien à commander », « pas besoin de commander »: no order. */
+const NO_ORDER = /\b(?:rien|aucune? \w+(?: (?:de|d) \w+)?|pas (?:de|d) \w+(?: (?:de|d) \w+)?|pas besoin) (?:a|de|d en) (?:re)?commander\b/g;
+
+/** The machine is not fixed yet: that goes with a part to order. « Pas trouvé la cause » does not: the part is then a guess. */
+const NOT_FOUND = /\b(?:pas (?:pu )?(?:trouve\w*|diagnostique\w*|identifie\w*)|pas reussi|client absent|diag incomplet)\b/;
+
 /** Categories whose words are in the text. Negations (« ne fonctionne pas », « pas réparé ») do not count as success. */
 export function resultsSupported(text: string): Resultat[] {
-  const t = ` ${norm(text)} `.replace(/\b(ne|n) (fonctionne|marche|redemarre|repart) (pas|plus|toujours pas)\b/g, " toujours pas ");
+  // Read piece by piece: « je n'ai pas de thermostat, à commander » is an order.
+  const plain = text.split(/[.,;:!?\n]+/).map((piece) => norm(piece).replace(NO_ORDER, " "));
+  const t = ` ${plain.filter(Boolean).join(" ")} `.replace(/\b(ne|n) (fonctionne|marche|redemarre|repart) (pas|plus|toujours pas)\b/g, " toujours pas ");
   // A cue of success is read only in what was not denied: « je n'ai pas changé » is not « changé ».
   const done = ` ${withoutNegated(text.replace(/\b(ne|n['’]) ?(fonctionne|marche|redémarre|repart)\w*/gi, "pas $2")).text} `;
   const found = (Object.keys(CUES) as Resultat[]).filter((r) => CUES[r].test(r === "resolu" ? done : t));
   if (COMING_BACK.test(t) && !found.includes("piece_a_commander") && !found.includes("devis_a_faire") && !found.includes("non_resolu"))
     found.push("non_resolu");
+  if (found.includes("piece_a_commander") && !NOT_FOUND.test(t)) return found.filter((r) => r !== "non_resolu");
   return found;
 }
 
