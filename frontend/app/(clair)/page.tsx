@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Embleme, Picto } from "@/components/prome/Embleme";
 import { ESPACES } from "@/components/prome/espaces";
+import { BoutonLangue } from "@/components/prome/Langue";
 
 const buildTime = new Date(
   process.env.NEXT_PUBLIC_BUILD_TIME ?? 0,
@@ -42,7 +43,10 @@ export default function Home() {
 
       <header className="flex items-start justify-between gap-6 px-5 pt-5 sm:px-10 sm:pt-7">
         <p className="etiquette max-w-[16ch] text-white/70 sm:max-w-none">Version of {buildTime}</p>
-        <p className="etiquette shrink-0 text-right text-white/90">By Amdy and Oscar</p>
+        <div className="flex shrink-0 items-center gap-4">
+          <p className="etiquette text-right text-white/90">By Amdy and Oscar</p>
+          <BoutonLangue />
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 items-center justify-center px-5">

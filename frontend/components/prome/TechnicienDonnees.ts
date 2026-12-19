@@ -2,6 +2,7 @@ import { briefExemple as brief } from "@/lib/mocks/machines-brief";
 import { propositionsExemple as propositions } from "@/lib/mocks/propositions";
 import { en } from "./anglais";
 import { jourFr } from "./depuis-api";
+import { noter } from "./langue-memoire";
 import type { PictoId } from "./Embleme";
 
 // Every piece of data the technician phone reads, in one place.
@@ -20,7 +21,8 @@ const PHRASES: Record<string, string> = {
 
 /** A sentence of the engine for this phone, in English. Unknown text stays as served. */
 export function enTech(texte: string | null | undefined): string {
-  return (texte && PHRASES[texte]) || en(texte);
+  const phrase = texte ? PHRASES[texte] : undefined;
+  return phrase ? noter(phrase, texte) : en(texte);
 }
 
 export const NOM_MACHINE =
