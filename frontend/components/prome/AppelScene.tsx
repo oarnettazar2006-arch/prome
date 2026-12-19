@@ -1,37 +1,41 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties, type FormEvent } from "react";
 import Image from "next/image";
-import { appelExemple as appel } from "@/lib/mocks/appels";
-import { PIECES_PROBABLES, decisionAppel } from "@/lib/mocks/decisions";
-import { propositionsExemple } from "@/lib/mocks/propositions";
+import Link from "next/link";
+import { ArrowRight, Phone, PhoneOff } from "lucide-react";
+import type { AppelsResponse, MoteurDetail, OptionTechnicien } from "@/lib/api/types";
+import { useAppel } from "@/lib/client";
+import { appelExemple } from "@/lib/mocks/appels";
+import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { cn } from "@/lib/utils";
+import { ChoixTechnicien } from "./ChoixTechnicien";
 import { Cheminement } from "./Cheminement";
-import { BILAN_APPEL, PAS_APPEL } from "./cheminement-donnees";
+import { bilanDeLAppel, pasDeLAppel } from "./cheminement-donnees";
 import { DecisionCard } from "./DecisionCard";
+import { decisionDeLAppel } from "./decision-appel";
 import { LIBELLE_STATUT, type StatutDecision } from "./decision";
+import { jourFr } from "./depuis-api";
 import { Vide } from "./Etats";
 import { notifier } from "./notifs";
 import { Ondes, Orbe } from "./Orbe";
-import { Portrait } from "./Portrait";
+import { PiecesProbables } from "./PiecesProbables";
+import { QuestionAPoser } from "./QuestionAPoser";
 
-const MOTS = appel.transcription.split(" ");
-const NB_ECOUTE = PAS_APPEL.filter((p) => p.moment === "ecoute").length;
-const NB_ANALYSE = PAS_APPEL.length - NB_ECOUTE;
-// A listening step shows once enough of the call has been heard. With the engine,
-// the steps will arrive from the server as they really happen.
-const SEUILS = Array.from({ length: NB_ECOUTE }, (_, i) =>
-  Math.ceil(((i + 1) * MOTS.length) / (NB_ECOUTE + 1)),
-);
-const MOT_MS = 240;
-const ANALYSE_MS = 420;
-// The line of reasoning sits next to the card: the card does not repeat it.
-const DECISION = { ...decisionAppel, etapes: undefined };
-/** The technician the engine proposes for this call, with its reasons. */
-const TECHNICIEN = propositionsExemple.technicien;
-const CLIENT = appel.fiche.client;
+/** Calls typed in advance. They go to the same engine as a voice, word for word. */
+const EXEMPLES = [
+  { nom: "Crêpes & Co, Nanterre", texte: appelExemple.transcription },
+  {
+    nom: "Un client qui oublie sa ville",
+    texte: "Bonjour, c'est Crêpes et Co, notre machine à glaçons ne fait plus de glace.",
+  },
+];
 
-type Phase = "repos" | "ecoute" | "analyse" | "fini";
+const LECTEUR: Record<MoteurDetail, string> = {
+  modele_local: "IA locale, sur le Mac",
+  claude: "Claude, en ligne",
+  regles: "règles simples",
+};
 
 /** The call row takes the colour of what the human decided. */
 const TON_STATUT: Record<StatutDecision, { onglet: string; mot: string }> = {
@@ -41,118 +45,118 @@ const TON_STATUT: Record<StatutDecision, { onglet: string; mot: string }> = {
   refusee: { onglet: "border-reject", mot: "text-reject-texte" },
 };
 
-/** A long word is a louder moment of the voice: enough to move the orb of the example. */
-function niveauDuMot(mot: string): number {
-  return Math.min(1, 0.3 + mot.replace(/[^\p{L}]/gu, "").length / 11);
-}
+const secondes = (ms: number) =>
+  ms < 100 ? "moins de 0,1\u00a0s" : `${(ms / 1000).toFixed(1).replace(".", ",")}\u00a0s`;
 
 /** 7 becomes "00:07". */
-function chrono(secondes: number): string {
-  const m = Math.floor(secondes / 60);
-  const s = secondes % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+function chrono(s: number): string {
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Seconds since the microphone opened. Mounted again at each call, so it starts from zero. */
+function Duree() {
+  const [s, setS] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setS((v) => v + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="tabular-nums">{chrono(s)}</span>;
+}
+
+/** The form filling up while the client talks. An empty cell stays empty: PROME never guesses. */
+function FicheVivante({ appel }: { appel: AppelsResponse | null }) {
+  const { client, machine, symptome } = appel?.fiche ?? { client: null, machine: null, symptome: null };
+  const lignes: Array<[string, string | null]> = [
+    ["Client", client && `${client.nom}, ${client.ville}`],
+    ["Machine", machine && `${machine.type} ${machine.marque}`],
+    ["Panne", symptome],
+    ["Gravité", appel && symptome ? `${appel.gravite.niveau} · ${appel.gravite.raisons.join(", ")}` : null],
+  ];
+  return (
+    <dl className="flex w-full max-w-[36rem] flex-col">
+      {lignes.map(([nom, valeur]) => (
+        <div key={nom} className="flex min-h-12 items-baseline gap-4 border-t border-trait py-2.5">
+          <dt className="etiquette w-20 shrink-0 text-secondaire">{nom}</dt>
+          <dd
+            key={valeur ?? "vide"}
+            className={cn("text-[17px] leading-snug", valeur ? "entre font-semibold" : "text-secondaire")}
+          >
+            {valeur ?? "en attente"}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /**
  * Customer service and planning. The live call on the left. In the middle the orb
- * while PROME listens and chooses, then the decision. On the right, its line of
- * reasoning, written step by step as it happens.
+ * and the form while PROME listens, then the question or the decision. On the
+ * right, its line of reasoning. Everything comes from the engine, nothing is replayed.
  */
 export function AppelScene() {
-  const [phase, setPhase] = useState<Phase>("repos");
-  const [nbMots, setNbMots] = useState(0);
-  const [nbAnalyse, setNbAnalyse] = useState(0);
-  const [niveau, setNiveau] = useState(0);
+  const a = useAppel();
+  const { etat, appel, propositions, texte, erreur } = a;
+  // One number per call: the card and the pieces start afresh with it.
+  const [numero, setNumero] = useState(0);
   const [statut, setStatut] = useState<StatutDecision>("en_attente");
-  const minuteur = useRef<ReturnType<typeof setInterval> | null>(null);
-  const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [choix, setChoix] = useState<OptionTechnicien | null>(null);
+  const champId = useId();
 
-  function arreter() {
-    if (minuteur.current !== null) clearInterval(minuteur.current);
-    if (attente.current !== null) clearTimeout(attente.current);
-    minuteur.current = null;
-    attente.current = null;
-  }
-
-  useEffect(() => arreter, []);
-
-  function terminer() {
-    setNbMots(MOTS.length);
-    setNbAnalyse(NB_ANALYSE);
-    setNiveau(0);
-    setPhase("fini");
-    // What an older breakdown taught PROME has just helped on this one: say it.
-    const lecon = propositionsExemple.leconsAppliquees.find((l) => l.appliquee);
-    if (lecon) {
-      notifier({
-        id: `lecon-${lecon.id ?? lecon.texte}`,
-        ton: "appris",
-        titre: "Une leçon a servi sur cet appel",
-        texte: lecon.texte,
-        detail:
-          lecon.id === PIECES_PROBABLES.lecon
-            ? `Pièce posée parmi les 3 probables : ${PIECES_PROBABLES.sans} avant, ${PIECES_PROBABLES.avec} depuis. PROME l'a trouvée seul.`
-            : undefined,
-      });
-    }
-  }
-
-  function analyser() {
-    let a = 0;
-    setNiveau(0);
-    setPhase("analyse");
-    minuteur.current = setInterval(() => {
-      a += 1;
-      setNbAnalyse(a);
-      if (a >= NB_ANALYSE) {
-        arreter();
-        attente.current = setTimeout(terminer, 650);
-      }
-    }, ANALYSE_MS);
-  }
-
-  function lancer() {
-    arreter();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      terminer();
-      return;
-    }
-    let n = 0;
-    setNbMots(0);
-    setNbAnalyse(0);
+  function commencer(action: () => void) {
+    setNumero((n) => n + 1);
     setStatut("en_attente");
-    setPhase("ecoute");
-    minuteur.current = setInterval(() => {
-      n += 1;
-      setNbMots(n);
-      setNiveau(niveauDuMot(MOTS[n - 1] ?? ""));
-      if (n >= MOTS.length) {
-        arreter();
-        analyser();
-      }
-    }, MOT_MS);
+    setChoix(null);
+    action();
   }
 
-  function remettre() {
-    arreter();
-    setNbMots(0);
-    setNbAnalyse(0);
-    setNiveau(0);
-    setStatut("en_attente");
-    setPhase("repos");
-  }
+  // What an older breakdown taught PROME has just helped on this one: say it.
+  useEffect(() => {
+    const lecon = propositions?.leconsAppliquees.find((l) => l.appliquee);
+    if (!lecon) return;
+    notifier({
+      id: `lecon-${lecon.id}`,
+      ton: "appris",
+      titre: "Une leçon a servi sur cet appel",
+      texte: lecon.texte,
+      detail:
+        lecon.id === PIECES_PROBABLES.lecon
+          ? `Pièce posée parmi les 3 probables : ${PIECES_PROBABLES.sans} avant, ${PIECES_PROBABLES.avec} depuis. PROME l'a trouvée seul.`
+          : undefined,
+    });
+  }, [propositions]);
 
-  const enDirect = phase === "ecoute" || phase === "analyse";
-  const nbEcoute = phase === "repos" ? 0 : SEUILS.filter((s) => nbMots >= s).length;
-  const visibles = phase === "fini" ? PAS_APPEL.length : nbEcoute + nbAnalyse;
-  // The engine leaves the client or the machine empty when it did not recognise them.
-  const { client, machine, symptome } = appel.fiche;
-  const reconnu = nbEcoute >= 2 && client !== null;
-  const panne = [machine && nbEcoute >= 3 ? `${machine.type} ${machine.marque}` : null, symptome]
+  const ecoute = etat === "ecoute";
+  const calcul = etat === "calcul";
+  const enDirect = ecoute || calcul;
+  const fini = !enDirect && appel !== null;
+
+  const mots = texte.split(/\s+/).filter(Boolean);
+  // The engine gives no loudness: the orb moves each time new words arrive.
+  const niveau = ecoute ? 0.35 + ((mots.length * 37) % 50) / 100 : 0;
+  const etatOrbe = ecoute ? "ecoute" : calcul ? "analyse" : "repos";
+
+  const fiche = appel?.fiche ?? null;
+  const client = fiche?.client ?? null;
+  const panne = [fiche?.machine && `${fiche.machine.type} ${fiche.machine.marque}`, fiche?.symptome]
     .filter(Boolean)
     .join(", ");
-  const etatOrbe = phase === "ecoute" ? "ecoute" : phase === "analyse" ? "analyse" : "repos";
-  const duree = chrono(Math.floor((nbMots * MOT_MS) / 1000));
+  const question = appel?.questionsAPoser[0];
+  const options = propositions?.options ?? [];
+  const option = choix ?? options.find((o) => o.conseille) ?? options[0];
+  const decision = fini && propositions ? decisionDeLAppel(appel, propositions, option) : null;
+  const semblables = propositions?.pannesSemblables ?? [];
+
+  function ecrire(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const ecrit = String(new FormData(e.currentTarget).get("appel") ?? "").trim();
+    if (ecrit !== "") commencer(() => a.envoyerTexte(ecrit));
+  }
+
+  function decider(suivant: StatutDecision) {
+    setStatut(suivant);
+    if (suivant === "acceptee" && option) void a.choisirTechnicien(option);
+  }
 
   return (
     <div className="grid flex-1 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
@@ -161,19 +165,19 @@ export function AppelScene() {
         <div className="pointer-events-none fixed top-[13px] left-[calc(50%+36px)] z-40 hidden -translate-x-1/2 md:block">
           <p className="ile">
             <Orbe etat={etatOrbe} niveau={niveau} className="text-[26px]" />
-            <span>{phase === "ecoute" ? "PROME écoute" : "PROME choisit"}</span>
-            <Ondes
-              actif={phase === "ecoute"}
-              niveau={niveau}
-              className="text-[16px] text-vermilion"
-            />
-            <span className="font-medium text-frost/70">{duree}</span>
+            <span>{ecoute ? "PROME écoute" : "PROME choisit"}</span>
+            <Ondes actif={ecoute} niveau={niveau} className="text-[16px] text-vermilion" />
+            {ecoute ? (
+              <span className="font-medium text-frost/70">
+                <Duree key={numero} />
+              </span>
+            ) : null}
           </p>
         </div>
       ) : null}
 
       <section
-        aria-label="Appels en direct"
+        aria-label="Appel en direct"
         className="flex flex-col border-b border-trait lg:border-r lg:border-b-0"
       >
         <div className="flex items-baseline justify-between gap-3 px-5 pt-5 pb-3">
@@ -185,65 +189,126 @@ export function AppelScene() {
         <div
           className={cn(
             "flex items-center gap-4 border-l-[3px] px-5 py-4 transition-colors duration-500",
-            phase === "repos"
-              ? "border-transparent"
-              : cn("bg-papier", phase === "fini" ? TON_STATUT[statut].onglet : "border-vermilion"),
+            enDirect || fini ? "bg-papier" : "border-transparent",
+            (enDirect || fini) && (decision ? TON_STATUT[statut].onglet : "border-vermilion"),
           )}
         >
           <Orbe etat={etatOrbe} niveau={niveau} className="text-[60px]" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p role="status" className="etiquette flex items-center gap-2.5">
-              {phase === "ecoute" ? (
+              {ecoute ? (
                 <span className="text-vermilion-texte">PROME écoute</span>
-              ) : phase === "analyse" ? (
+              ) : calcul ? (
                 <span className="text-vermilion-texte">PROME choisit</span>
-              ) : phase === "fini" ? (
+              ) : decision ? (
                 <span className={TON_STATUT[statut].mot}>
                   {statut === "en_attente" ? "À décider" : LIBELLE_STATUT[statut]}
                 </span>
+              ) : fini ? (
+                <span className="text-vermilion-texte">Une question à poser</span>
               ) : (
                 <span className="text-secondaire">En attente d&apos;un appel</span>
               )}
-              {enDirect ? <span className="ml-auto text-secondaire">{duree}</span> : null}
             </p>
             <p className="truncate text-[17px] font-semibold">
-              {reconnu && client ? client.nom : "Appel d'exemple"}
+              {client ? client.nom : enDirect || fini ? "Client à reconnaître" : "Prêt à écouter"}
             </p>
             <p className="text-[14px] leading-snug text-secondaire">
-              {reconnu && panne ? panne : "Une vraie machine du jeu de données de Brévane."}
+              {panne || "PROME reconnaît le client et la machine pendant l'appel."}
             </p>
           </div>
         </div>
 
-        {/* Running text, never chat bubbles. Each word lands in vermilion, then settles. */}
-        <div aria-live="polite" className="min-h-40 border-t border-trait px-5 py-5">
-          <h2 className="mb-2 flex items-center gap-2.5 text-[13px] font-medium text-secondaire">
-            Ce que dit le client
-            <Ondes
-              actif={phase === "ecoute"}
-              niveau={niveau}
+        {/* One action at a time: pick up, then hang up. Always at the same place. */}
+        <div className="flex flex-col gap-2 px-5 pt-4 pb-5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+            <button
+              type="button"
+              onClick={ecoute ? a.raccrocher : () => commencer(a.decrocher)}
+              disabled={calcul}
               className={cn(
-                "text-[13px] transition-opacity duration-300",
-                phase === "ecoute" ? "text-vermilion opacity-100" : "opacity-0",
+                "inline-flex min-h-[52px] items-center gap-3 rounded-xl px-5 text-[17px] font-semibold transition-[transform,opacity] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40",
+                ecoute ? "bg-vermilion-texte text-white" : "bg-ink text-frost",
               )}
-            />
-          </h2>
-          {nbMots === 0 ? (
-            <p className="texte text-secondaire">
-              Le texte de l&apos;appel s&apos;écrira ici, mot après mot.
+            >
+              {ecoute ? (
+                <PhoneOff aria-hidden className="size-5" />
+              ) : (
+                <Phone aria-hidden className="size-5" />
+              )}
+              {ecoute ? "Raccrocher" : "Décrocher"}
+            </button>
+            {fini || erreur ? (
+              <button
+                type="button"
+                onClick={() => commencer(a.recommencer)}
+                className="inline-flex min-h-12 items-center px-3 text-[16px] font-semibold text-secondaire underline decoration-1 underline-offset-[6px]"
+              >
+                Effacer
+              </button>
+            ) : null}
+          </div>
+          {a.ecoute === "navigateur" ? (
+            <p className="text-[13px] leading-snug text-secondaire">
+              La voix passe par le service du navigateur (Google dans Chrome).
             </p>
-          ) : (
-            <p className="texte">
-              {MOTS.slice(0, nbMots).map((m, i) => (
-                <span key={i} className={phase === "ecoute" ? "mot" : undefined}>
-                  {m}{" "}
-                </span>
-              ))}
+          ) : a.ecoute === "mac" ? (
+            <p className="text-[13px] leading-snug text-secondaire">
+              La voix est écrite par le Mac de l&apos;équipe. Elle ne va nulle part ailleurs.
             </p>
-          )}
+          ) : null}
+          {a.moteurDetail ? (
+            <p className="text-[13px] leading-snug text-secondaire">
+              Lecture de l&apos;appel : {LECTEUR[a.moteurDetail]}
+            </p>
+          ) : null}
+          {erreur ? (
+            <p role="alert" className="border-l-[3px] border-reject pl-3 text-[15px] leading-snug">
+              {erreur.message}
+            </p>
+          ) : null}
+          {a.arretMessage ? (
+            <p role="status" className="text-[14px] leading-snug text-secondaire">
+              {a.arretMessage}
+            </p>
+          ) : null}
         </div>
 
-        {phase === "fini" ? (
+        {/* Running text, never chat bubbles. Each word lands in vermilion, then settles. */}
+        {enDirect || mots.length > 0 ? (
+          <div aria-live="polite" className="min-h-32 border-t border-trait px-5 py-5">
+            <h2 className="mb-2 flex items-center gap-2.5 text-[13px] font-medium text-secondaire">
+              Ce que dit le client
+              <Ondes
+                actif={ecoute}
+                niveau={niveau}
+                className={cn(
+                  "text-[13px] transition-opacity duration-300",
+                  ecoute ? "text-vermilion opacity-100" : "opacity-0",
+                )}
+              />
+            </h2>
+            <p className={cn("texte", mots.length === 0 && "text-secondaire")}>
+              {mots.length === 0
+                ? "Parle : le texte s'écrit ici."
+                : mots.map((m, i) => (
+                    <span key={i} className={ecoute ? "mot" : undefined}>
+                      {m}{" "}
+                    </span>
+                  ))}
+            </p>
+            {a.incomplet ? (
+              <p className="mt-2 text-[14px] text-secondaire">Quelques mots ont pu manquer.</p>
+            ) : null}
+            {appel?.refus?.map((r) => (
+              <p key={`${r.champ}-${r.propose}`} className="mt-3 text-[14px] leading-snug text-secondaire">
+                Écarté par Prome : « {r.propose} ». {r.raison}
+              </p>
+            ))}
+          </div>
+        ) : null}
+
+        {fini && fiche?.symptome ? (
           <div className="entre border-t border-trait px-5 py-5">
             <h2 className="mb-3 text-[13px] font-medium text-secondaire">
               À savoir · gravité proposée {appel.gravite.niveau}
@@ -258,100 +323,212 @@ export function AppelScene() {
           </div>
         ) : null}
 
-        {/* Who PROME proposes to send, and where: a face and a place, not only names. */}
-        {phase === "fini" && TECHNICIEN ? (
-          <div
-            className="entre flex flex-col gap-4 border-t border-trait px-5 py-5"
+        {decision && client ? (
+          <figure
+            className="entre flex flex-col gap-1.5 border-t border-trait px-5 py-5 max-lg:hidden"
             style={{ "--i": 2 } as CSSProperties}
           >
-            <h2 className="text-[13px] font-medium text-secondaire">Qui envoyer, et où</h2>
-            <div className="flex items-center gap-3.5">
-              <Portrait prenom={TECHNICIEN.prenom} className="text-[52px]" />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="text-[17px] leading-tight font-semibold">
-                  {TECHNICIEN.prenom}
-                  <span className="font-normal text-secondaire"> · {TECHNICIEN.matricule}</span>
-                </p>
-                <p className="text-[14px] leading-snug text-secondaire">
-                  {TECHNICIEN.raisons.slice(0, 3).join(" · ")}
-                </p>
-              </div>
-            </div>
-            <figure className="flex flex-col gap-1.5">
-              <Image
-                src="/brand/photos/cuisine-client.webp"
-                alt="Cuisine d'une crêperie (image générée par IA)"
-                width={960}
-                height={720}
-                sizes="(min-width: 80rem) 300px, 90vw"
-                className="aspect-[16/8] w-full rounded-lg object-cover"
-              />
-              <figcaption className="text-[13px] leading-snug text-secondaire">
-                {CLIENT ? `${CLIENT.nom}, ${CLIENT.ville}. ` : null}
-                Photo et portrait d&apos;exemple, générés par IA.
-              </figcaption>
-            </figure>
-          </div>
+            <Image
+              src="/brand/photos/cuisine-client.webp"
+              alt="Cuisine professionnelle (image générée par IA)"
+              width={960}
+              height={720}
+              sizes="(min-width: 80rem) 300px, 90vw"
+              className="aspect-[16/8] w-full rounded-lg object-cover"
+            />
+            <figcaption className="text-[13px] leading-snug text-secondaire">
+              {client.nom}, {client.ville}. Photo et portraits d&apos;exemple, générés par IA.
+            </figcaption>
+          </figure>
         ) : null}
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-trait px-5 py-4">
-          <button
-            type="button"
-            onClick={lancer}
-            disabled={enDirect}
-            className="inline-flex min-h-12 items-center rounded-xl bg-ink px-5 text-[16px] font-semibold text-frost transition-[transform,opacity] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+        {/* The way in without a microphone: typed, or one of the two example calls. */}
+        {!enDirect ? (
+          <div
+            className={cn(
+              "flex flex-col gap-4 border-t border-trait px-5 py-5",
+              // On a phone the decision comes right after the call: "Effacer" brings the field back.
+              fini ? "max-lg:hidden" : "mt-auto",
+            )}
           >
-            {phase === "fini" ? "Rejouer l'appel d'exemple" : "Lancer l'appel d'exemple"}
-          </button>
-          {phase !== "repos" ? (
-            <button
-              type="button"
-              onClick={remettre}
-              className="inline-flex min-h-12 items-center px-3 text-[16px] font-semibold text-secondaire underline decoration-1 underline-offset-[6px]"
-            >
-              Remettre à zéro
-            </button>
-          ) : null}
-        </div>
+            <form onSubmit={ecrire} className="flex flex-col gap-2">
+              <label htmlFor={champId} className="text-[13px] font-medium text-secondaire">
+                Sans micro : écris ce que dit le client
+              </label>
+              <textarea
+                id={champId}
+                key={numero}
+                name="appel"
+                rows={3}
+                maxLength={2000}
+                className="w-full rounded-lg border border-input bg-transparent p-3 text-[16px] leading-snug"
+              />
+              <button
+                type="submit"
+                className="inline-flex min-h-12 items-center gap-2 self-start rounded-xl border-[1.5px] border-texte px-5 text-[16px] font-semibold transition-transform duration-150 active:scale-[0.97]"
+              >
+                Envoyer à PROME
+              </button>
+            </form>
+            <div className="flex flex-col">
+              <p className="text-[13px] font-medium text-secondaire">Appels d&apos;exemple, lus en vrai</p>
+              {EXEMPLES.map((e) => (
+                <button
+                  key={e.nom}
+                  type="button"
+                  onClick={() => commencer(() => a.envoyerTexte(e.texte))}
+                  className="inline-flex min-h-11 items-center gap-2 text-left text-[15px] font-medium underline decoration-trait decoration-1 underline-offset-[6px] transition-colors duration-150 hover:decoration-texte"
+                >
+                  {e.nom}
+                  <ArrowRight aria-hidden className="size-4 text-secondaire" />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <section
         aria-label="Décision"
         className="grid content-start gap-x-10 gap-y-10 px-5 py-8 md:px-10 md:py-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]"
       >
-        <div className="@container min-w-0">
-          {phase === "repos" ? (
+        <div className="@container flex min-w-0 flex-col gap-10">
+          {!enDirect && !fini ? (
             <Vide
               titre="Pas encore de décision"
               detail="Elle se construit pendant l'appel : la machine, son historique, la pièce, le technicien."
             />
           ) : null}
+
           {enDirect ? (
-            <div role="status" className="flex flex-col items-start gap-7">
-              <Orbe etat={etatOrbe} niveau={niveau} className="m-8 text-[128px]" />
-              <div className="flex flex-col gap-2">
-                <h2 className="titre text-[clamp(32px,8cqi,56px)]">
-                  {phase === "ecoute" ? "PROME écoute" : "PROME choisit"}
-                </h2>
-                <p className="texte max-w-[44ch] text-secondaire">
-                  {phase === "analyse"
-                    ? "L'appel est compris. Il compare les pièces probables et les techniciens."
-                    : nbEcoute === 0
-                      ? "Il attend de reconnaître le client."
-                      : `${nbEcoute} étape${nbEcoute > 1 ? "s" : ""} sur ${NB_ECOUTE} pendant que le client parle.`}
-                </p>
-              </div>
+            <div className="flex flex-col items-start gap-8">
+              {question ? (
+                <QuestionAPoser question={question} />
+              ) : (
+                <div role="status" className="flex flex-wrap items-center gap-x-8 gap-y-5">
+                  <Orbe etat={etatOrbe} niveau={niveau} className="m-6 text-[128px]" />
+                  <div className="flex flex-col gap-2">
+                    <h2 className="titre text-[clamp(32px,8cqi,56px)]">
+                      {ecoute ? "PROME écoute" : "PROME choisit"}
+                    </h2>
+                    <p className="texte max-w-[32ch] text-secondaire">
+                      {ecoute
+                        ? "Il remplit la fiche pendant que le client parle."
+                        : "Il compare les pièces probables et les techniciens."}
+                    </p>
+                  </div>
+                </div>
+              )}
+              <FicheVivante appel={appel} />
             </div>
           ) : null}
-          {phase === "fini" ? <DecisionCard decision={DECISION} onDecide={setStatut} /> : null}
+
+          {fini && question ? (
+            <>
+              <QuestionAPoser
+                question={question}
+                onRepondre={(reponse) => 
+                  // A sentence of its own: glued to the last word, "glace" and "à Nanterre" read as a brand.
+                  commencer(() => a.envoyerTexte(`${texte.replace(/[\s.]+$/, "")}. Réponse : ${reponse}`))
+                }
+              />
+              <FicheVivante appel={appel} />
+            </>
+          ) : null}
+
+          {decision ? (
+            <DecisionCard
+              key={numero}
+              decision={decision}
+              onDecide={decider}
+              choix={
+                option ? (
+                  <ChoixTechnicien
+                    options={options}
+                    choisie={option}
+                    onChoisir={setChoix}
+                    fige={statut !== "en_attente"}
+                  />
+                ) : null
+              }
+            />
+          ) : fini && !question ? (
+            <Vide
+              titre="Personne à proposer"
+              detail={propositions?.raison ?? "Les propositions ne sont pas arrivées. La fiche reste à gauche."}
+            />
+          ) : null}
+
+          {/* The file of the visit leaves with the click on "Accepter", not before. */}
+          {statut === "acceptee" && option ? (
+            <div role="status" className="entre -mt-4 flex flex-col items-start gap-1">
+              {a.dossierEnCours ? (
+                <p className="texte text-secondaire">Le dossier se prépare.</p>
+              ) : a.dossier ? (
+                <p className="texte">
+                  Le dossier est sur le téléphone de {a.dossier.technicien?.prenom ?? option.techniciens[0].prenom}.
+                </p>
+              ) : a.erreurDossier ? (
+                <p className="max-w-[60ch] text-[15px] text-secondaire">{a.erreurDossier.message}</p>
+              ) : null}
+              {a.lien ? (
+                <Link
+                  href={a.lien}
+                  className="inline-flex min-h-[52px] items-center gap-3 rounded-xl bg-ink pr-4 pl-5 text-[17px] font-semibold text-frost transition-transform duration-150 active:scale-[0.97]"
+                >
+                  Voir la page de {option.techniciens[0].prenom}
+                  <ArrowRight aria-hidden className="size-5" />
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+
+          {fini && fiche && propositions && propositions.pieces.length > 0 ? (
+            <PiecesProbables
+              key={`pieces-${numero}`}
+              pieces={propositions.pieces}
+              fiche={fiche}
+              lecon={propositions.leconsAppliquees.some(
+                (l) => l.appliquee && l.id === PIECES_PROBABLES.lecon,
+              )}
+            />
+          ) : null}
+
+          {fini && semblables.length > 0 ? (
+            <section aria-label="Pannes semblables" className="flex flex-col gap-3">
+              <h3 className="text-[15px] font-semibold">Déjà entendu chez d&apos;autres clients</h3>
+              <ul className="flex flex-col">
+                {semblables.map((s) => (
+                  <li
+                    key={s.visite}
+                    title={`Source : visite ${s.visite}`}
+                    className="flex flex-col gap-0.5 border-t border-trait py-3"
+                  >
+                    <span className="text-[16px] leading-snug font-medium">« {s.motsDuClient} »</span>
+                    <span className="text-[14px] leading-snug text-secondaire">
+                      {jourFr(s.date)} · {s.machine.type} {s.machine.marque} · réglé avec : {s.piece.libelle}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </div>
 
         <Cheminement
-          pas={PAS_APPEL}
-          visibles={phase === "fini" ? undefined : visibles}
+          pas={pasDeLAppel(appel, propositions)}
           enCours={enDirect}
-          bilan={phase === "fini" ? BILAN_APPEL : undefined}
-          className="pb-24 xl:border-l xl:border-trait xl:pl-6"
+          bilan={
+            fini
+              ? [
+                  bilanDeLAppel(appel, propositions),
+                  a.dureeMs !== null ? `Réponse affichée en ${secondes(a.dureeMs)}, réseau compris.` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              : undefined
+          }
+          className="pb-10 xl:border-l xl:border-trait xl:pl-6"
         />
       </section>
     </div>

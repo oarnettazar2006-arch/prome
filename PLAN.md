@@ -180,15 +180,18 @@ Bloquée par : - · Critère : démo 35 · Infos manquantes : -
 Bloquée par : `docs/API.md` v1 · Critère : démo 35 · Infos manquantes : -
 - [x] Appel, propositions, brief et direction, copiés du moteur, sur Crêpes & Co (`EQ-242112`)
 
-### A03 · Écran Appel · à faire · 13h15
+### A03 · Écran Appel · fini · 15h00
 Bloquée par : A01, A02 · Critère : démo 35 · Infos manquantes : -
-- [ ] Micro, texte qui s'écrit, fiche qui se remplit, gravité et raisons
-- [ ] Voyant « Mac » ou « Cloud »
+- [x] Micro, texte qui s'écrit, fiche qui se remplit, gravité et raisons (`useAppel`)
+- [x] Quand Prome doute : une question en grand, et la réponse relance le calcul
+- [x] Qui écoute et qui lit l'appel, dit à l'écran
+- [x] Champ de texte et deux appels d'exemple, lus par le vrai moteur
 
-### A04 · Écran Planning · à faire · 14h00
+### A04 · Écran Planning · fini · 15h00
 Bloquée par : A03 · Critère : valeur 30 · Infos manquantes : -
-- [ ] 3 pièces, où elles sont, technicien proposé
-- [ ] Accepter ou corriger en un geste
+- [x] 3 pièces, où elles sont, 3 techniciens au choix (dans l'écran Appel)
+- [x] Accepter en un geste : le dossier part vers la page du technicien
+- [x] Corriger une pièce : la règle est testée tout de suite sur les pannes passées
 
 ### A05 · Écran Camion, sur téléphone · à faire · 14h45
 Bloquée par : A02 · Critère : démo 35 · Infos manquantes : -

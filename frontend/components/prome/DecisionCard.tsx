@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, ChevronDown, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Chiffre } from "./Chiffre";
@@ -22,6 +22,8 @@ type Props = {
   onDecide?: (statut: StatutDecision, raison?: string) => void;
   /** 56 px targets, for gloved hands on the technician space. */
   tactile?: boolean;
+  /** Other ways to act on the same decision, just above the buttons. The card follows what is picked there. */
+  choix?: ReactNode;
   className?: string;
 };
 
@@ -47,7 +49,7 @@ function couper(texte: string): [string, string] {
  * The master component: one decision. The sentence first, what PROME read on the
  * side, four actions that do not look alike. Proof, follow-up and rule wait behind "Détail".
  */
-export function DecisionCard({ decision, onDecide, tactile = false, className }: Props) {
+export function DecisionCard({ decision, onDecide, tactile = false, choix, className }: Props) {
   const [statut, setStatut] = useState<StatutDecision>(decision.statut);
   const [formulaire, setFormulaire] = useState<null | "modifier" | "refuser">(null);
   const [raison, setRaison] = useState(decision.raison_du_refus ?? "");
@@ -60,6 +62,11 @@ export function DecisionCard({ decision, onDecide, tactile = false, className }:
 
   const hauteur = tactile ? "min-h-14" : "min-h-[52px]";
   const appui = "transition-transform duration-150 active:scale-[0.97]";
+
+  function ligneRetenue(s: StatutDecision, motif?: string): string {
+    const propre = s === "acceptee" ? decision.retient : decision.retient_correction;
+    return propre ?? retientParDefaut(s, motif);
+  }
 
   function decider(suivant: StatutDecision, motif?: string) {
     vibrer(suivant === "acceptee" ? 12 : 8);
@@ -77,10 +84,7 @@ export function DecisionCard({ decision, onDecide, tactile = false, className }:
           : suivant === "refusee"
             ? "PROME retient ton refus"
             : "PROME retient ta correction",
-      texte:
-        suivant === "acceptee" && decision.retient
-          ? decision.retient
-          : retientParDefaut(suivant, motif),
+      texte: ligneRetenue(suivant, motif),
     });
   }
 
@@ -101,10 +105,7 @@ export function DecisionCard({ decision, onDecide, tactile = false, className }:
     setErreur(false);
   }
 
-  const retient =
-    statut === "acceptee" && decision.retient
-      ? decision.retient
-      : retientParDefaut(statut, raison.trim());
+  const retient = ligneRetenue(statut, raison.trim());
 
   const [phrase, suite] = couper(decision.recommandation);
   // The headline fills its column: short sentences are set larger than long ones.
@@ -213,6 +214,8 @@ export function DecisionCard({ decision, onDecide, tactile = false, className }:
               ) : null}
             </div>
           ) : null}
+
+          {choix}
 
           {statut === "en_attente" && formulaire === null ? (
             <div className="entre flex flex-col gap-2 pt-1" style={{ "--i": 4 } as CSSProperties}>
