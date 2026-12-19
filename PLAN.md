@@ -246,6 +246,12 @@ Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue 
 - [x] Contrat d'une page avec un prix et sa justification (`docs/CONTRAT.md`)
 - [ ] Cases « à mesurer » de `PROJET.md`
 
+### X04 · Devis d'une page en anglais, essai à 1 000 € · fini · 15h55
+Bloquée par : O19 · Critère : valeur 30 · Infos manquantes : validité, paiement, ordinateur de l'IA après l'essai
+- [x] `docs/devis-prome-en.pdf`, une page A4, à imprimer
+- [x] Essai à 1 000 €, installation comprise : contrat, projet et script de démo
+- [x] `/appel` ne déborde plus à 375 px
+
 ### X05 · Phrases et chiffres corrigés · fini · 15h00
 Bloquée par : - · Critère : valeur 30 · Infos manquantes : -
 - [x] Les phrases signalées par Oscar à 14h32 et 14h37 : machine jamais vue, pompe de vidange, type de pièce
