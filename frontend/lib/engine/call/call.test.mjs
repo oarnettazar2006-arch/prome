@@ -223,6 +223,16 @@ test("live: no question about what the caller has not said yet, only real choice
   assert.deepEqual(choice.questionsAPoser, ["Quelle machine à glaçons : Glacéo ou Kalda ?"]);
 });
 
+test("live: once the breakdown is said, what is missing is asked before the caller hangs up", async () => {
+  const noName = await answerText("Bonjour, notre machine à glaçons ne fait plus de glace", { live: true });
+  assert.deepEqual(noName.questionsAPoser, ["Quel est le nom de votre établissement ?"]);
+  const noTown = await answerText("Bonjour, c'est Crêpes et Co, notre machine à glaçons ne fait plus de glace", { live: true });
+  assert.deepEqual(noTown.questionsAPoser, ["Plusieurs clients s'appellent « Crêpes et Co ». Dans quelle ville êtes-vous ?"]);
+  // The caller answers in the same call: the question goes away.
+  const answered = await answerText("Bonjour, c'est Crêpes et Co, notre machine à glaçons ne fait plus de glace. À Nanterre", { live: true });
+  assert.deepEqual([answered.fiche.client?.ville, answered.questionsAPoser], ["Nanterre", []]);
+});
+
 test("live: a badly heard word keeps the cell, another client changes it", async () => {
   const previous = { clientId: "CLI-11076", machineId: "EQ-116983", symptom: "ne fait plus de glace" };
   const blurred = await answerText("Bonjour, c'est la boulangerie du carter, la machine ne fait plus de glace", { live: true, previous });
