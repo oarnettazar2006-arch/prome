@@ -11,6 +11,7 @@ Le deck de la finale, en anglais. Sept slides animées, sans aucune connexion, s
 | Flèche gauche | Étape précédente |
 | Entrée, sur la slide 3 | Ouvre l'app en ligne |
 | S, sur la slide 3 | Montre une capture de secours |
+| Q | Montre ou cache le QR code de l'app iPhone, sur la dernière slide |
 | L | Anglais ou français |
 | P | Notes et chrono |
 | F | Plein écran |
@@ -30,6 +31,7 @@ Le deck de la finale, en anglais. Sept slides animées, sans aucune connexion, s
 | 1 000 € l'essai, puis 20 € par camion et par mois | `docs/CONTRAT.md` et le devis. Hors taxes, installation comprise, pièces en plus |
 
 La dernière slide reste à l'écran pendant les questions : l'emblème y tourne sans fin.
+Son QR code ouvre l'écran du technicien sur le site. Celui de l'app iPhone (TestFlight) est prêt, mais caché tant que le lien n'accepte pas de testeurs.
 
 Le deck remplit la fenêtre, quelle que soit sa forme : les textes gardent leur place, les fonds vont jusqu'aux bords.
 
