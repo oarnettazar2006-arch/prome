@@ -94,7 +94,7 @@ export const decisionAppel: Decision = {
     },
   ],
   retient:
-    "Cet appel rejoint l'historique de la machine EQ-242112. PROME vérifiera dans 30 jours si la pompe a tenu.",
+    "Décision d'exemple, gardée sur cet écran seulement. À vérifier dans 30 jours : la pompe a-t-elle tenu ?",
 };
 
 /** Logistics and management: the one decision that goes up to the president, as the engine serves it. */
@@ -132,7 +132,7 @@ export const indicateursDirection: Array<{ libelle: string; valeur: string; sour
     source: `${PIECES_PROBABLES.source}. Sans la leçon : ${PIECES_PROBABLES.sans}`,
   },
   {
-    libelle: "Même pièce reposée sur la même machine en moins d'un an",
+    libelle: "Même type de pièce reposé sur la même machine en moins d'un an",
     valeur: "283 fois",
     source: "pieces_utilisees.csv, 262 machines (script recur.py)",
   },

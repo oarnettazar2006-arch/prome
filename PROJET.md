@@ -7,7 +7,7 @@ Plan commun d'Oscar et Amdy, réuni le 19.12 à 12h00. Tenu par la zone Récit (
 - Phrase à retenir : Prome écoute, propose, et apprend de chaque réparation.
 - Entreprise du cas : Brévane Froid & Cuisine, dépannage de froid et de cuisine professionnels, Paris et Lyon.
 - Utilisateurs : l'équipe appel et planning, le technicien, la présidente. Pas de Prome pour le client.
-- Problème vécu : la mémoire de l'entreprise est dans les têtes. Dans 2 visites sur 3, la machine a déjà été dépannée. Dans 97 % de ces cas, par un autre technicien.
+- Problème vécu : la mémoire de l'entreprise est dans les têtes. Sur les douze derniers mois à Paris, 2 visites sur 3 se font sur une machine déjà dépannée, et plus de 9 fois sur 10 par un technicien qui ne l'a jamais vue (94 %, `interventions_idf.csv`).
 - Promesse : quand le client raccroche, tout le monde sait quoi faire.
 - Wow 1 : un juré appelle en jouant un vrai client. Il raccroche, et la fiche, la gravité, les pièces probables et le brief du technicien sont prêts.
 - Wow 2 : tout a été calculé par un Mac posé en haut de l'amphi.

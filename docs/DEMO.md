@@ -18,7 +18,7 @@ Tenu par la zone Récit (Amdy). Ce script décide de ce qu'on code.
 ## Déroulé (3 min)
 | Temps | Ce qu'on montre | Ce qu'on dit | Réel ou simulé |
 |---|---|---|---|
-| 0:00 | L'historique de la machine | « Treize visites, onze techniciens, la même pompe changée trois fois. Personne ne l'a vu. » | Réel |
+| 0:00 | L'historique de la machine | « Treize déplacements, onze techniciens, la pompe de vidange changée trois fois. Personne ne l'a vu. » | Réel |
 | 0:15 | Un juré reçoit une carte : « Vous êtes Crêpes & Co, à Nanterre. Votre machine à glaçons ne fait plus de glace. » Il appelle | « Appelez-nous. » | Appel joué en direct |
 | 0:40 | **Wow 1.** Il raccroche : fiche, gravité et raisons, 3 pièces probables et où elles sont, technicien | « Personne n'a rien tapé. » | Réel |
 | 1:00 | On accepte ou on corrige | « Prome propose, un humain décide. » | Réel |
