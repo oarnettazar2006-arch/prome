@@ -52,6 +52,8 @@ export type Decision = {
   etapes?: Etape[];
   /** The line "Ce que PROME retient", shown once the human has decided. */
   retient?: string;
+  /** The same line after a change or a refusal, when the default one would promise too much. */
+  retient_correction?: string;
   moteur?: "mac" | "cloud";
 };
 

@@ -1,13 +1,11 @@
-// The line of reasoning of PROME, step by step, for the two example decisions.
-// Every step is read from an answer of the engine (lib/mocks): its own words,
-// its own counts, its own measured times. Nothing is added: what the engine did
-// not measure has no figure here.
+// The line of reasoning of PROME, step by step: for a real call, and for the
+// decision of the management. Every step is read from an answer of the engine:
+// its own words, its own counts, its own measured times. Nothing is added: what
+// the engine did not measure has no figure here.
 
-import type { TypeOption } from "@/lib/api/types";
-import { appelExemple } from "@/lib/mocks/appels";
+import type { AppelsResponse, PropositionsResponse, TypeOption } from "@/lib/api/types";
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { decisionDirectionExemple } from "@/lib/mocks/decisions-direction";
-import { propositionsExemple } from "@/lib/mocks/propositions";
 import { jourFr, milliers } from "./depuis-api";
 
 export type TonPas = "lu" | "appris" | "alerte" | "choix";
@@ -39,7 +37,7 @@ function mesure(lignes: number | null, dureeMs: number | null): string | undefin
   return morceaux.length > 0 ? morceaux.join(" · ") : undefined;
 }
 
-const LIBELLE_OPTION: Record<TypeOption, string> = {
+export const LIBELLE_OPTION: Record<TypeOption, string> = {
   piece_a_bord: "Pièce à bord",
   habitude: "Habitude de la machine",
   niveau: "Niveau",
@@ -52,10 +50,12 @@ function existe<T>(valeur: T | null | false | undefined): valeur is T {
 
 // ---------- The call (POST /api/appels, then POST /api/propositions) ----------
 
-const p = propositionsExemple;
+const pluriel = (n: number, mot: string) => `${milliers(n)} ${mot}${n > 1 ? "s" : ""}`;
 
-export const PAS_APPEL: Pas[] = [
-  ...appelExemple.etapes.map(
+/** The steps of a real call, in order. During the call only the first ones exist: the rest follows the hang up. */
+export function pasDeLAppel(appel: AppelsResponse | null, p: PropositionsResponse | null): Pas[] {
+  if (!appel) return [];
+  const entendu = appel.etapes.map(
     (e): Pas => ({
       cle: `appel-${e.source}`,
       moment: "ecoute",
@@ -64,20 +64,26 @@ export const PAS_APPEL: Pas[] = [
       texte: e.detail,
       meta: mesure(e.lignes, e.dureeMs),
     }),
-  ),
-  {
-    cle: "cas",
-    moment: "analyse" as const,
-    ton: "lu" as const,
-    titre: "Cas semblables",
-    texte: `${milliers(p.casSemblables)} cas passés sur ce type de machine et cette marque.`,
-  },
-  ...p.leconsAppliquees
-    .filter((l) => l.appliquee)
-    .map(
-      (l): Pas => ({
-        cle: `lecon-${l.id ?? l.texte}`,
-        moment: "analyse",
+  );
+  if (!p) return entendu;
+
+  /** What the engine measured on one source, when it read it. */
+  const lu = (source: string) => {
+    const e = p.etapes?.find((etape) => etape.source === source);
+    return e ? mesure(e.lignes, e.dureeMs) : undefined;
+  };
+  const analyse: Array<Omit<Pas, "moment"> | null | false> = [
+    p.casSemblables > 0 && {
+      cle: "cas",
+      ton: "lu",
+      titre: "Cas semblables",
+      texte: `${pluriel(p.casSemblables, "panne")} sur ce type de machine et cette marque.`,
+      meta: lu("Pannes passées"),
+    },
+    ...p.leconsAppliquees
+      .filter((l) => l.appliquee)
+      .map((l): Omit<Pas, "moment"> => ({
+        cle: `lecon-${l.id}`,
         ton: "appris",
         titre: "Leçon appliquée",
         texte: l.texte,
@@ -85,53 +91,64 @@ export const PAS_APPEL: Pas[] = [
           l.id === PIECES_PROBABLES.lecon
             ? `${PIECES_PROBABLES.sans} → ${PIECES_PROBABLES.avec}`
             : undefined,
-      }),
-    ),
-  p.pieces.length > 0 && {
-    cle: "pieces",
-    moment: "analyse" as const,
-    ton: "lu" as const,
-    titre: "Pièces probables",
-    texte: `${p.pieces.length} pièces tirées des cas passés.`,
-    details: p.pieces.map((piece) => ({
-      titre: piece.libelle,
-      texte: `${piece.casSemblables} cas, ${piece.casAutresMarques} sur d'autres marques. ${piece.disponibilite.texte}.`,
-    })),
-  },
-  p.recurrence && {
-    cle: "recurrence",
-    moment: "analyse" as const,
-    ton: "alerte" as const,
-    titre: "Panne répétée",
-    texte: `${p.recurrence.motif}.`,
-  },
-  p.options.length > 0 && {
-    cle: "options",
-    moment: "analyse" as const,
-    ton: "lu" as const,
-    titre: "Technicien",
-    texte: `${p.options.length} façons de choisir, comparées.`,
-    details: p.options.map((o) => ({
-      titre: `${LIBELLE_OPTION[o.type]} : ${o.techniciens.map((t) => t.prenom).join(", ")}`,
-      texte: `${o.raisons.join(". ")}.`,
-      retenu: o.conseille,
-    })),
-  },
-  p.technicien && {
-    cle: "choix",
-    moment: "analyse" as const,
-    ton: "choix" as const,
-    titre: "Proposition",
-    texte: `${p.technicien.prenom}. ${p.technicien.raisons.join(". ")}.`,
-  },
-].filter(existe);
+      })),
+    p.pieces.length > 0 && {
+      cle: "pieces",
+      ton: "lu",
+      titre: "Pièces probables",
+      texte: `${pluriel(p.pieces.length, "pièce")} tirées des cas passés.`,
+      meta: lu("Stocks"),
+      details: p.pieces.map((piece) => ({
+        titre: piece.libelle,
+        texte: `${milliers(piece.casSemblables)} cas, ${milliers(piece.casAutresMarques)} sur d'autres marques. ${piece.disponibilite.texte}.`,
+      })),
+    },
+    p.recurrence && {
+      cle: "recurrence",
+      ton: "alerte",
+      titre: "Panne répétée",
+      texte: `${p.recurrence.motif}.`,
+      meta: lu("Visites"),
+    },
+    p.options.length > 0 && {
+      cle: "options",
+      ton: "lu",
+      titre: "Technicien",
+      texte:
+        p.options.length > 1
+          ? `${p.options.length} façons de choisir, comparées.`
+          : "Une seule personne possible sur ce créneau.",
+      meta: lu("Planning"),
+      details: p.options.map((o) => ({
+        titre: `${LIBELLE_OPTION[o.type]} : ${o.techniciens.map((t) => t.prenom).join(", ")}`,
+        texte: `${o.raisons.join(". ")}.`,
+        retenu: o.conseille,
+      })),
+    },
+    p.technicien
+      ? {
+          cle: "choix",
+          ton: "choix",
+          titre: "Proposition",
+          texte: `${p.technicien.prenom}. ${p.technicien.raisons.join(". ")}.`,
+        }
+      : p.raison !== null && {
+          cle: "choix",
+          ton: "alerte",
+          titre: "Pas de proposition",
+          texte: p.raison,
+        },
+  ];
+  return [...entendu, ...analyse.filter(existe).map((pas): Pas => ({ ...pas, moment: "analyse" }))];
+}
 
-const mesurees = appelExemple.etapes.filter((e) => e.dureeMs !== null);
-const lignesLues = appelExemple.etapes.reduce((somme, e) => somme + (e.lignes ?? 0), 0);
-const dureeTotale = mesurees.reduce((somme, e) => somme + (e.dureeMs ?? 0), 0);
-
-/** What the engine measured on the call itself. The example replays it slowly, to be read. */
-export const BILAN_APPEL = `${milliers(lignesLues)} lignes lues en ${ms(dureeTotale)} par le moteur. Rejoué ici au ralenti.`;
+/** What the engine read and how long it took, both measured on its side. */
+export function bilanDeLAppel(appel: AppelsResponse, p: PropositionsResponse | null): string {
+  const etapes = [...appel.etapes, ...(p?.etapes ?? [])];
+  const lignes = etapes.reduce((somme, e) => somme + (e.lignes ?? 0), 0);
+  const duree = etapes.reduce((somme, e) => somme + (e.dureeMs ?? 0), 0);
+  return `${pluriel(lignes, "ligne")} lues en ${ms(duree)} par le moteur.`;
+}
 
 // ---------- The decision of the management (GET /api/decisions/direction) ----------
 
