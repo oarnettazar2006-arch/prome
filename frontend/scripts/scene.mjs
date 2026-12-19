@@ -169,7 +169,13 @@ await step(
   () => send("POST", "/api/propositions", { fiche: sheet, date: DATE, creneau: SLOT }),
   (r) => {
     const options = r.json?.options ?? [];
+    const similar = r.json?.pannesSemblables ?? [];
+    const steps = r.json?.etapes ?? [];
     return [
+      [similar.length === 3, "3 pannes semblables attendues"],
+      [similar.every((p) => p.visite && p.motsDuClient && p.piece?.ref && p.date < DATE && p.piece.poseeLe < DATE), "des pannes d'avant ce jour, avec leur source"],
+      [!/"(distance|score)"/.test(JSON.stringify(similar)), "aucune note sur une panne semblable"],
+      [steps.length >= 5 && steps.every((s) => s.detail && s.dureeMs >= 0), "les étapes du calcul attendues"],
       ok200(r),
       [r.json?.pieces?.length === 3, "3 pièces attendues"],
       [(r.json?.pieces ?? []).every((p) => p.disponibilite?.texte), "l'endroit de chaque pièce attendu"],
@@ -179,7 +185,8 @@ await step(
       engineOk(r),
     ];
   },
-  (j) => j.options.map((o) => `${o.techniciens.map((t) => t.prenom).join(" et ")}${o.conseille ? " (conseil)" : ""}`).join(", "),
+  (j) =>
+    `${j.options.map((o) => `${o.techniciens.map((t) => t.prenom).join(" et ")}${o.conseille ? " (conseil)" : ""}`).join(", ")} ; ${j.etapes.at(-1).detail}`,
 );
 
 const LINK = `/technicien?machine=${MACHINE}&date=${DATE}`;

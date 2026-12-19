@@ -10,6 +10,7 @@ Pour trouver en une minute où se prend chaque décision. Tenue par la zone Mote
 | 3. Le client et la machine | `call/match.ts` | Des règles. Un doute donne une question, jamais un choix au hasard |
 | 4. La gravité | `severity.ts` | Des règles visibles, chacune avec sa raison |
 | 5. Les trois pièces probables | `parts.ts`, `learning/model.ts` | Un comptage sur les pannes passées, avec la date comme mur |
+| 5 bis. Les pannes passées qui ressemblent | `similar/` | Le Mac propose par le sens (`bge-m3`), des règles de vocabulaire vérifient et complètent. Montrées, jamais utilisées pour choisir les pièces |
 | 6. Le technicien | `technician.ts`, `options.ts` | Des règles : site, présence, créneau, pièce à bord, niveau si la panne revient |
 | 7. Le brief, lu par le téléphone | `brief.ts`, `recurrence.ts` | Des règles. Chaque phrase vient d'un fait de l'historique |
 | 8. Le compte rendu dicté | `report/` | Le même ordre : Ministral, Claude ou des règles. Puis le technicien valide |

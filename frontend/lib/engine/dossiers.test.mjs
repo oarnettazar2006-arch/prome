@@ -3,7 +3,8 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { STAGE_COOKIE, hasStagePass, stagePass } from "./caller.ts";
+import { STAGE_COOKIE, hasStagePass, isOnStage, stagePass } from "./caller.ts";
+import { answer } from "./http.ts";
 import { forCaller, limitRate } from "./call/guard.ts";
 import { forgetMac, macState } from "./call/mac.ts";
 import { findDossiers, keepDossier } from "./dossiers.ts";
@@ -111,6 +112,14 @@ test("the Mac knows the stage computer, and the public cannot say it is", async 
   const forged = new Request("http://x/", { headers: { "x-prome-scene": "1" } });
   await forCaller(forged, () => findDossiers(new URLSearchParams()));
   assert.deepEqual(seen.map((s) => s.stage), ["1", undefined, undefined]);
+  // Every JSON route goes through `answer`: the proposals of the stage use its own line too.
+  const ask = (cookie) =>
+    answer(
+      new Request("http://x/", { method: "POST", body: "{}", headers: { ...(cookie && { cookie }), "x-real-ip": "8.8.8.8" } }),
+      { kind: "line test", perMinute: 10 },
+      async () => ({ onStage: isOnStage() }),
+    ).then((r) => r.json());
+  assert.deepEqual([await ask(onStage.headers.get("cookie")), await ask()], [{ onStage: true }, { onStage: false }]);
   // The stage is never stopped by the limits of the room.
   for (let i = 0; i < 5; i++) limitRate(onStage, "stage test", 1, 0);
   limitRate(from(), "stage test", 1, 0);
