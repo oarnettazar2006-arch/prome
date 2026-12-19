@@ -1,29 +1,49 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import { Camera, Volume2 } from "lucide-react";
-import type { BriefResponse, PropositionsResponse } from "@/lib/api/types";
-import briefExemple from "@/lib/mocks/machines-brief.json";
-import propositionsExemple from "@/lib/mocks/propositions.json";
+import { briefExemple as brief } from "@/lib/mocks/machines-brief";
+import { propositionsExemple as propositions } from "@/lib/mocks/propositions";
 import { Chiffre } from "./Chiffre";
 import { Vide } from "./Etats";
+import { jourFr } from "./depuis-api";
+import { LIEN_TECHNICIEN } from "./espaces";
 
-const brief = briefExemple as BriefResponse;
-const propositions: PropositionsResponse = propositionsExemple;
-
-function ouEstLaPiece(p: PropositionsResponse["pieces"][number]): string {
-  const camions = p.camions.length;
-  const magasin = `Magasin de ${p.magasin.site} : ${p.magasin.quantite}`;
-  if (camions === 0) return `${magasin}. Dans aucun camion.`;
-  return `${magasin}. Dans ${camions} camion${camions > 1 ? "s" : ""}.`;
-}
+type Props = {
+  /** Machine number, from `?machine=`. */
+  machine: string;
+  /** Day of the visit, "AAAA-MM-JJ", from `?date=`. */
+  date: string;
+};
 
 /** Technician space: camera on top, probable parts, report, one big button. 56 px targets. */
-export function TerrainScene() {
+export function TechnicienScene({ machine, date }: Props) {
   const [camera, setCamera] = useState(false);
   const [rapport, setRapport] = useState("");
   const [envoye, setEnvoye] = useState(false);
   const rapportId = useId();
+
+  // The example data only knows one machine on one day. Anything else stays empty:
+  // the engine will answer when this screen calls it.
+  if (machine !== brief.machine.id || date !== propositions.date) {
+    return (
+      <div className="flex flex-1 flex-col gap-4 p-4">
+        <h1 className="text-[24px] font-bold">Machine {machine}</h1>
+        <p className="font-mono text-[14px] text-secondaire">Jour demandé : {jourFr(date)}</p>
+        <Vide
+          titre="Pas d'exemple pour cette machine ce jour-là"
+          detail={`L'écran d'exemple connaît seulement la machine ${brief.machine.id} au ${jourFr(propositions.date)}. Il lira toutes les machines quand il appellera le moteur.`}
+        />
+        <Link
+          href={LIEN_TECHNICIEN}
+          className="inline-flex min-h-14 items-center justify-center rounded-lg border border-texte px-5 text-[16px] font-semibold"
+        >
+          Ouvrir la machine d&apos;exemple
+        </Link>
+      </div>
+    );
+  }
 
   function ecouter() {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -33,14 +53,18 @@ export function TerrainScene() {
     window.speechSynthesis.speak(voix);
   }
 
+  const sourceCas = `Cas passés de ce type et de cette marque où cette pièce a servi, sur ${propositions.casSemblables} cas. Visites d'avant le ${jourFr(propositions.date)} (réponse du moteur, POST /api/propositions)`;
+
   return (
     <>
       <div className="flex flex-1 flex-col gap-6 pb-32">
         {/* Camera view, full width, with the alert on top. */}
         <div className="relative flex aspect-[4/3] w-full flex-col justify-end bg-charcoal">
-          <p className="absolute inset-x-0 top-0 bg-vermilion px-4 py-3 text-[16px] leading-snug font-semibold text-ink">
-            Cherche la cause : pompe changée 3 fois en 6 mois
-          </p>
+          {propositions.recurrence ? (
+            <p className="absolute inset-x-0 top-0 bg-vermilion px-4 py-3 text-[16px] leading-snug font-semibold text-ink">
+              Cherche la cause. {propositions.recurrence.motif}.
+            </p>
+          ) : null}
           <div className="flex flex-col items-start gap-3 p-4">
             <p className="text-[16px] text-secondaire">
               {camera
@@ -62,9 +86,12 @@ export function TerrainScene() {
         <div className="flex flex-col gap-6 px-4">
           <section className="flex flex-col gap-3">
             <h1 className="text-[24px] font-bold">
-              {brief.machine.type} {brief.machine.marque}
+              {[brief.machine.type, brief.machine.marque].filter(Boolean).join(" ") ||
+                "Machine"}
             </h1>
-            <p className="font-mono text-[14px] text-secondaire">{brief.machine.id}</p>
+            <p className="font-mono text-[14px] text-secondaire">
+              {brief.machine.id} · visite du {jourFr(date)}
+            </p>
             <p className="text-[16px] leading-normal">{brief.texteALire}</p>
             <button
               type="button"
@@ -78,32 +105,42 @@ export function TerrainScene() {
 
           <section className="flex flex-col gap-3">
             <h2 className="text-[20px] font-bold">Pièces probables</h2>
-            <ul className="flex flex-col">
-              {propositions.pieces.map((p) => (
-                <li
-                  key={p.ref}
-                  className="flex flex-col gap-1 border-t border-trait py-3 first:border-t-0"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[14px] font-medium">{p.ref}</span>
-                    <Chiffre
-                      valeur={`${p.casSemblables} cas`}
-                      source="Visites avec pièce posée sur les machines à glaçons Frigonord, Île-de-France, deux ans (interventions_idf.csv, pieces_utilisees.csv)"
-                    />
-                  </div>
-                  <span className="text-[16px]">{p.libelle}</span>
-                  <span className="text-[14px] text-secondaire">{ouEstLaPiece(p)}</span>
-                </li>
-              ))}
-            </ul>
+            {propositions.pieces.length === 0 ? (
+              <Vide
+                titre="Pas de pièce probable"
+                detail={propositions.raison ?? "Le moteur n'a pas de cas passé pour cette machine."}
+              />
+            ) : (
+              <ul className="flex flex-col">
+                {propositions.pieces.map((p) => (
+                  <li
+                    key={p.ref}
+                    className="flex flex-col gap-1 border-t border-trait py-3 first:border-t-0"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-mono text-[14px] font-medium">{p.ref}</span>
+                      <Chiffre valeur={`${p.casSemblables} cas`} source={sourceCas} />
+                    </div>
+                    <span className="text-[16px]">{p.libelle}</span>
+                    <span className="text-[14px] text-secondaire">{p.disponibilite.texte}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {brief.aDemander ? (
             <section className="flex flex-col gap-2 rounded-xl border border-trait p-4">
-              <h2 className="text-[14px] font-medium text-secondaire">
-                Tant que tu es là, PROME te demande
-              </h2>
+              <h2 className="text-[14px] font-medium text-secondaire">PROME te demande</h2>
               <p className="text-[16px] font-semibold">{brief.aDemander.phrase}</p>
+              <p className="text-[14px] text-secondaire">{brief.aDemander.raison}</p>
+            </section>
+          ) : null}
+
+          {brief.faits.tantQueTuEsLa ? (
+            <section className="flex flex-col gap-2 rounded-xl border border-trait p-4">
+              <h2 className="text-[14px] font-medium text-secondaire">Tant que tu es là</h2>
+              <p className="text-[16px] font-semibold">{brief.faits.tantQueTuEsLa.phrase}</p>
             </section>
           ) : null}
 

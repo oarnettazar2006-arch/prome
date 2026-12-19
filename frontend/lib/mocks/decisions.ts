@@ -1,11 +1,15 @@
-// Example decisions for the screens, until the engine serves them.
-// Every figure comes from the event dataset. Sources: the CSV files under data/,
-// and the analysis scripts of pull request 3 (docs/brainstorm/analyse/).
+// Example decisions for the screens, until the pages call the engine.
+// Every figure comes from the event dataset or from an answer of the engine
+// (the three files next to this one). Checked figures: docs/brainstorm/analyse/CHIFFRES.md.
 // Nothing here is invented: an unknown value is null or left out.
 
 import type { Decision } from "@/components/prome/decision";
+import { decisionDirectionDepuisApi, jourFr, milliers } from "@/components/prome/depuis-api";
+import { decisionDirectionExemple } from "./decisions-direction";
+import { propositionsExemple } from "./propositions";
 
 const INTERVENTIONS = "data/interventions/interventions_idf.csv, machine EQ-242112";
+const MOTEUR = `réponse du moteur au ${jourFr(propositionsExemple.date)} (POST /api/propositions)`;
 
 /** Customer service and planning: the call from Crêpes & Co Sud 50 (CLI-21741). */
 export const decisionAppel: Decision = {
@@ -38,39 +42,45 @@ export const decisionAppel: Decision = {
       valeur: "Non résolue",
       source: "INT-IDF-2026-12413",
     },
+    {
+      texte: "Cas passés sur les machines à glaçons Frigonord",
+      valeur: String(propositionsExemple.casSemblables),
+      source: MOTEUR,
+    },
   ],
   recommandation:
-    "Envoyer un technicien qui a l'habitude des machines à glaçons, avec la pompe POMPE-FRI-100 prise au magasin de Gennevilliers, et lui demander de chercher la cause.",
-  gain: "72\u00a0%",
-  gain_detail: "des pannes réglées au premier passage avec cette règle, contre 65\u00a0% sans elle.",
+    "Envoyer Mathieu : même site, présent ce jour, une pièce probable dans son camion. Prendre une pompe de vidange au magasin de Gennevilliers. Lui demander de chercher la cause avant de la changer une quatrième fois.",
+  gain: "60\u00a0%",
+  gain_detail: "des dépannages : la pièce posée était dans les 3 pièces probables.",
   gain_type: "mesure",
   gain_source:
-    "Île-de-France, règle choisie sur l'année 1, vérifiée sur l'année 2 (script quitech.py)",
+    "2\u202f137 dépannages de Paris jamais vus par le moteur : appris avant le 01/06/2026, testés ensuite (59,9\u00a0%, npm run test:engine)",
   suivi: "Dans 30 jours : aucune nouvelle panne de pompe sur EQ-242112.",
   statut: "en_attente",
-  regle_source: "Envoyer celui qui réussit le mieux sur ce type d'appareil (gardée)",
+  regle_source:
+    "Pièce probable à bord d'abord, puis le niveau du technicien quand la panne revient. Jamais de score par personne.",
   etapes: [
     {
       source: "appels",
-      action: "Client reconnu : Crêpes & Co Sud 50, Nanterre",
+      detail: "Client reconnu : Crêpes & Co Sud 50, Nanterre",
       lignes: null,
       dureeMs: null,
     },
     {
       source: "historique",
-      action: "EQ-242112 : 9 pannes, 11 techniciens, 3 pompes de vidange posées",
-      lignes: 13,
+      detail: "EQ-242112 : 13 visites, 11 techniciens, pompe de vidange changée 3 fois",
+      lignes: null,
       dureeMs: null,
     },
     {
       source: "stock",
-      action: "POMPE-FRI-100 : 3 au magasin de Gennevilliers, 1 seul camion la porte",
+      detail: "Pièces probables : 2 sur 3 en stock à Gennevilliers",
       lignes: null,
       dureeMs: null,
     },
     {
       source: "contrats",
-      action: "Aucun contrat pour ce client",
+      detail: "Aucun contrat pour ce client",
       lignes: null,
       dureeMs: null,
     },
@@ -79,56 +89,40 @@ export const decisionAppel: Decision = {
     "Cet appel rejoint l'historique de la machine EQ-242112. PROME vérifiera dans 30 jours si la pompe a tenu.",
 };
 
-/** Logistics and management: the one decision that goes up to the president. */
-export const decisionDirection: Decision = {
-  id: "exemple-direction-camions",
-  salle: "exemple",
-  espace: "direction",
-  horodatage: null,
-  contexte: [
-    { label: "Kit véhicule 2019", docId: "data/documents/kit_vehicule_2019.md" },
-    { label: "Stock des camions", docId: "data/stock/stock_vehicules.csv" },
-    { label: "Visites Île-de-France", docId: "data/interventions/interventions_idf.csv" },
-  ],
-  detection: "Les camions ne portent que 30\u00a0% des pièces demandées.",
-  critique: true,
-  preuves: [
-    {
-      texte: "Pièces demandées en année 2 et présentes dans les camions, Île-de-France",
-      valeur: "30\u00a0%",
-      source: "stock_vehicules.csv et pieces_utilisees.csv (script kit.py)",
-    },
-    {
-      texte: "Lignes du kit jamais utilisées par leur technicien en deux ans",
-      valeur: "2 sur 3",
-      source: "stock_vehicules.csv et pieces_utilisees.csv (script kit.py)",
-    },
-    {
-      texte: "Visites sans la bonne pièce en année 2, deux agences",
-      valeur: "4\u00a0016",
-      source: "interventions_idf.csv et interventions_lyon.csv (script predit.py)",
-    },
-  ],
-  recommandation: "Ajouter 9\u00a0990\u00a0€ de pièces, réparties dans 44 camions.",
-  gain: "387",
-  gain_detail: "retours évités en un an.",
-  gain_type: "mesure",
-  gain_source:
-    "Liste choisie sur l'année 1, effet mesuré sur l'année 2 (scripts budget.py et liste10k.py)",
-  suivi:
-    "Chaque mois : compter les retours faute de pièce, camion par camion. Sans baisse après 3 mois, la règle est retirée.",
-  statut: "en_attente",
-  regle_source: "Compléter les camions pour moins de 10\u00a0000\u00a0€ (gardée)",
-  retient:
-    "Décision notée. PROME comparera chaque mois les retours évités aux 387 mesurés sur l'historique.",
-};
+/** Logistics and management: the one decision that goes up to the president, as the engine serves it. */
+export const decisionDirection: Decision = decisionDirectionDepuisApi(decisionDirectionExemple);
+
+const { budget, mesures } = decisionDirectionExemple;
+const ANNEE_2 = `année du ${jourFr(mesures.anneeMesure.debut)} au ${jourFr(mesures.anneeMesure.fin)}`;
+const DIRECTION = "réponse du moteur (GET /api/decisions/direction)";
 
 /** Behind "Voir les chiffres", never on the home page. */
 export const indicateursDirection: Array<{ libelle: string; valeur: string; source: string }> = [
   {
+    libelle: "Pièces demandées vraiment à bord du camion, Paris",
+    valeur: `${Math.round(mesures.demandePresente.taux * 100)}\u00a0%`,
+    source: `${milliers(mesures.demandePresente.servies)} sur ${milliers(mesures.demandePresente.demandes)}, ${ANNEE_2}, ${DIRECTION}`,
+  },
+  {
+    libelle: "Coût exact des pièces à ajouter, hors taxes",
+    valeur: `${milliers(budget.coutHt)}\u00a0€`,
+    source: `plafond de ${milliers(budget.plafondHt)}\u00a0€, prix de catalogue_pieces.csv, ${DIRECTION}`,
+  },
+  {
+    libelle: "Pièces à ajouter",
+    valeur: `${milliers(budget.nbCouples)} dans ${budget.nbCamions} camions`,
+    source: `${budget.nbPieces} références différentes, liste choisie sur l'année 1, ${DIRECTION}`,
+  },
+  {
     libelle: "Pannes réglées au premier passage, Paris",
     valeur: "69\u00a0%",
     source: "interventions_idf.csv, sans les 326 doublons (scripts rev.py et rate.py)",
+  },
+  {
+    libelle: "Pièce posée parmi les 3 pièces probables",
+    valeur: "60\u00a0%",
+    source:
+      "2\u202f137 dépannages de Paris jamais vus par le moteur, appris avant le 01/06/2026 (npm run test:engine)",
   },
   {
     libelle: "Même pièce reposée sur la même machine en moins d'un an",
@@ -141,3 +135,6 @@ export const indicateursDirection: Array<{ libelle: string; valeur: string; sour
     source: "interventions_idf.csv, contre 37\u00a0% sans panne avant (script fragile.py)",
   },
 ];
+
+/** What the estimate does not prove, in the engine's own words. */
+export const limitesDirection: string[] = decisionDirectionExemple.limites;

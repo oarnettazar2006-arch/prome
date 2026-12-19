@@ -8,10 +8,14 @@ export type StatutDecision = "en_attente" | "acceptee" | "modifiee" | "refusee";
 
 export type SourceId = "appels" | "historique" | "stock" | "contrats";
 
-/** One real step of PROME's work. Unknown counts and durations stay `null`. */
+/**
+ * One real step of PROME's work, in the format the engine announced for `etapes[]`:
+ * `{ source, detail, lignes, dureeMs }`, measured during the request.
+ * Unknown counts and durations stay `null`.
+ */
 export type Etape = {
   source: SourceId;
-  action: string;
+  detail: string;
   lignes: number | null;
   dureeMs: number | null;
 };

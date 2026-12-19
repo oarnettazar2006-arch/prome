@@ -60,11 +60,11 @@ export function Etapes({ etapes }: { etapes: Etape[] }) {
     >
       {etapes.map((e) => (
         <li
-          key={`${e.source}-${e.action}`}
+          key={`${e.source}-${e.detail}`}
           className="flex flex-wrap items-baseline gap-x-3 border-l-2 border-vermilion pl-3"
         >
           <span className="text-secondaire">{LIBELLE_SOURCE[e.source]}</span>
-          <span>{e.action}</span>
+          <span>{e.detail}</span>
           {e.lignes !== null ? (
             <span className="text-secondaire">{milliers(e.lignes)} lignes lues</span>
           ) : null}

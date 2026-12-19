@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AppelsResponse } from "@/lib/api/types";
-import appelExemple from "@/lib/mocks/appels.json";
+import { appelExemple as appel } from "@/lib/mocks/appels";
 import { decisionAppel } from "@/lib/mocks/decisions";
 import { DecisionCard } from "./DecisionCard";
 import { Attente, Vide } from "./Etats";
 import { Etapes, SourcesBar } from "./SourcesBar";
-import type { SourceId } from "./decision";
 
-const appel = appelExemple as AppelsResponse;
 const MOTS = appel.transcription.split(" ");
 const ETAPES = decisionAppel.etapes ?? [];
 // Each step shows once enough of the call has been heard. With the engine,
@@ -61,7 +58,7 @@ export function AppelScene() {
 
   const nbEtapes = phase === "fini" ? ETAPES.length : SEUILS.filter((s) => nbMots >= s).length;
   const visibles = ETAPES.slice(0, nbEtapes);
-  const lues = [...new Set(visibles.map((e) => e.source))] as SourceId[];
+  const lues = [...new Set(visibles.map((e) => e.source))];
   const enCours = phase === "appel" && nbEtapes < ETAPES.length ? ETAPES[nbEtapes].source : null;
 
   return (

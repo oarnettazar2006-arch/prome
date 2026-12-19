@@ -18,7 +18,7 @@ import { decisionAppel, decisionDirection } from "@/lib/mocks/decisions";
 export const metadata: Metadata = { title: "PROME · Référence de design" };
 
 const COULEURS: Array<{ nom: string; valeur: string; usage: string; clair?: boolean }> = [
-  { nom: "bg-obsidian", valeur: "#0B0B0C", usage: "Fond sombre : terrain, journal, scène" },
+  { nom: "bg-obsidian", valeur: "#0B0B0C", usage: "Fond sombre : technicien, journal, scène" },
   { nom: "surface-charcoal", valeur: "#16171A", usage: "Carte sur fond sombre" },
   { nom: "bg-offwhite", valeur: "#F5F2EB", usage: "Fond clair : bureau", clair: true },
   { nom: "surface-white", valeur: "#FFFFFF", usage: "Carte sur fond clair", clair: true },
@@ -89,10 +89,10 @@ export default function DesignPage() {
               interface de chat.
             </p>
             <p className="font-mono text-[14px] font-medium">
-              Données et références, JetBrains Mono 500 : EQ-242112, POMPE-FRI-100, 9 990 €, 59 %
+              Données et références, JetBrains Mono 500 : EQ-242112, POMPE-FRI-100, 9 931 €, 60 %
             </p>
             <div data-echelle="scene" className="flex flex-wrap items-end gap-4">
-              <span className="chiffre-cle">387</span>
+              <span className="chiffre-cle">Environ 300</span>
               <span className="texte">Échelle scène : texte 20 px, chiffre clé 56 px.</span>
             </div>
           </div>
@@ -122,7 +122,10 @@ export default function DesignPage() {
                 <BadgeMoteur moteur="cloud" />
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <Chiffre valeur="59 %" source="script predit.py, année 2" />
+                <Chiffre
+                  valeur="60 %"
+                  source="2 137 dépannages de Paris jamais vus par le moteur (npm run test:engine)"
+                />
                 <span className="text-[14px] text-secondaire">
                   Un chiffre montre sa source au survol ou au clic.
                 </span>

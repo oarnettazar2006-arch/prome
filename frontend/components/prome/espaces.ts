@@ -9,6 +9,15 @@ export type EspaceConfig = {
   pret: boolean;
 };
 
+/**
+ * The technician screen opens with the link of the QR code: the machine and the day
+ * travel in the address, so the phone can ask the engine again on its own.
+ * These two values are used when the address gives none.
+ */
+export const MACHINE_PAR_DEFAUT = "EQ-242112";
+export const DATE_PAR_DEFAUT = "2026-12-01";
+export const LIEN_TECHNICIEN = `/technicien?machine=${MACHINE_PAR_DEFAUT}&date=${DATE_PAR_DEFAUT}`;
+
 export const ESPACES: EspaceConfig[] = [
   {
     href: "/appel",
@@ -18,7 +27,7 @@ export const ESPACES: EspaceConfig[] = [
     pret: true,
   },
   {
-    href: "/terrain",
+    href: LIEN_TECHNICIEN,
     titre: "Technicien",
     pour: "La panne répétée, les pièces probables, le rapport.",
     format: "Téléphone",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BandeauSimule } from "@/components/prome/Bandeaux";
-import { BadgeVerdict } from "@/components/prome/badges";
+import { BadgeVerdict, PastilleGain } from "@/components/prome/badges";
 import { Vide } from "@/components/prome/Etats";
 import { hypotheses } from "@/lib/mocks/journal";
 
@@ -13,7 +13,7 @@ export default function JournalPage() {
   const rejetees = hypotheses.length - gardees;
   return (
     <div data-echelle="scene" className="flex flex-1 flex-col font-mono">
-      <BandeauSimule detail="Règles mesurées sur le jeu de données. La boucle de nuit n'est pas encore lancée." />
+      <BandeauSimule detail="Règles mesurées ou estimées sur le jeu de données. La boucle de nuit n'est pas encore lancée." />
       <header className="verre-cannele">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 py-2 sm:px-8">
           <Link href="/" className="inline-flex min-h-11 items-center font-sans text-[18px] font-bold">
@@ -57,7 +57,10 @@ export default function JournalPage() {
                     <span className="texte flex-1 basis-64">{h.enonce}</span>
                   </summary>
                   <div className="flex flex-col gap-1 pb-4 text-[15px]">
-                    <p>{h.mesure}</p>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span>{h.mesure}</span>
+                      <PastilleGain type={h.type} />
+                    </p>
                     <p className="text-secondaire">{h.methode}</p>
                     <p className="text-secondaire">Source : {h.source}</p>
                     <p className="text-secondaire">
