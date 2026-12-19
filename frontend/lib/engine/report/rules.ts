@@ -164,7 +164,7 @@ export function causeSaid(text: string): string | null {
 
 // ---------- the sentences ----------
 
-const SAYS: Record<Resultat, string> = {
+export const SAYS: Record<Resultat, string> = {
   resolu: "Panne réglée",
   piece_a_commander: "Pièce à commander",
   non_resolu: "Panne non réglée, à revoir",

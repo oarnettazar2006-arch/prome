@@ -2,7 +2,8 @@
 // The report is never saved here: the technician validates it first (`statut: "a_valider"`).
 import { getMachine, getVisitsOfMachine } from "../../data/index.ts";
 import type { Machine } from "../../data/index.ts";
-import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape } from "../../api/types.ts";
+import type { CompteRendu, CompteRenduPiece, ComptesRendusResponse, Etape, Refus } from "../../api/types.ts";
+import { refusal } from "../../harness/refusals.ts";
 import { CallError } from "../call/errors.ts";
 import { placeOf, transcribeOnMac } from "../call/mac.ts";
 import { askModels } from "../readers.ts";
@@ -13,7 +14,7 @@ import { ReportError } from "./errors.ts";
 import { readByClaude } from "./claude.ts";
 import { readByMac, type ModelReport } from "./mac.ts";
 import { groupsSaid, refSaid, resolvePiece } from "./pieces.ts";
-import { causeSaid, clauses, isAction, missingSaid, resultSaid, withoutNegated, withoutOrders, writeText } from "./rules.ts";
+import { SAYS, causeSaid, clauses, isAction, missingSaid, resultSaid, withoutNegated, withoutOrders, writeText } from "./rules.ts";
 
 export const MAX_TEXT = 2000;
 
@@ -88,6 +89,8 @@ export interface ReportInput {
 export function buildReport({ text, machine, model }: Pick<ReportInput, "text" | "machine" | "model">): {
   compteRendu: CompteRendu;
   signalements: string[];
+  /** Only when a model read the dictation. */
+  refus?: Refus[];
 } {
   const { clean, orders } = withoutOrders(text);
   // The model only breaks a tie or fills a gap: when the words point to one result, the rules have the last word.
@@ -102,15 +105,24 @@ export function buildReport({ text, machine, model }: Pick<ReportInput, "text" |
     cause,
     dureeText: dureeMin === null ? null : sayDuration(dureeMin),
   });
+  // The sentence of the model is used only if it says the same result and every word of it was said.
+  // Never when something was denied (« pas changé la pompe »): the model could write it back as done.
+  const sameResult = model?.resultat === resultat;
+  const denied = withoutNegated(clean).removed;
+  const refus = [...(model?.refused ?? [])];
+  if (model?.resultat && !sameResult) refus.push(refusal("resultat", SAYS[model.resultat], "La dictée dit un autre résultat."));
+  if (model?.texte && !(sameResult && !denied))
+    refus.push(
+      refusal("texte", model.texte, sameResult ? "La dictée contient une négation : Prome écrit la phrase avec ses règles." : "Cette phrase ne va pas avec le résultat retenu."),
+    );
   return {
     compteRendu: {
       ...fields,
-      // The sentence of the model is used only if it says the same result and every word of it was said.
-      // Never when something was denied (« pas changé la pompe »): the model could write it back as done.
-      texte: model?.texte && model.resultat === resultat && !withoutNegated(clean).removed ? model.texte : written,
+      texte: model?.texte && sameResult && !denied ? model.texte : written,
       questionsAPoser: oneQuestion(fields, machine.id, clean),
     },
     signalements: orders.length > 0 ? ["Une consigne glissée dans la dictée a été ignorée."] : [],
+    ...(model && { refus }),
   };
 }
 
@@ -119,7 +131,7 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
   const models = { mac: readByMac, claude: readByClaude };
   const { answer: model, reader, askedClaude } = await askModels(dictated, models, "Compte rendu", etapes);
   const rulesStart = performance.now();
-  const { compteRendu, signalements } = buildReport({ text, machine, model });
+  const { compteRendu, signalements, refus } = buildReport({ text, machine, model });
   etapes.push({
     source: model ? "Pièces" : "Compte rendu",
     detail: model ? "Pièce, durée et vérifications par des règles" : "Règles, sans modèle",
@@ -127,7 +139,17 @@ async function reportOf(text: string, machine: Machine, transcribedOnMac: boolea
     dureeMs: round(performance.now() - rulesStart),
   });
   const moteur = await placeOf({ reader, askedClaude, transcribedOnMac });
-  return { moteur, moteurDetail: reader, statut: "a_valider", machineId: machine.id, transcription: text, compteRendu, signalements, etapes };
+  return {
+    moteur,
+    moteurDetail: reader,
+    statut: "a_valider",
+    machineId: machine.id,
+    transcription: text,
+    compteRendu,
+    signalements,
+    ...(refus && { refus }),
+    etapes,
+  };
 }
 
 function machineOf(machineId: unknown): Machine {

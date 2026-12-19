@@ -9,7 +9,10 @@ import { plug } from "../data/sources.ts";
 import { answerText, buildAnswer } from "../engine/call/index.ts";
 import { checkForm } from "../engine/call/mac.ts";
 import { chooseTechnician } from "../engine/technician.ts";
-import { CONTROLS } from "./controls.ts";
+import { DAILY_CAP_USD } from "../engine/claude.ts";
+import { buildReport } from "../engine/report/index.ts";
+import { checkReport } from "../engine/report/mac.ts";
+import { CONTROLS, PROOFS } from "./controls.ts";
 import { CASES, FAMILIES } from "./evals/cases.ts";
 import { runExam } from "./evals/run.ts";
 import { harness } from "./index.ts";
@@ -89,6 +92,31 @@ test("every control shown has its function and its test", () => {
     const source = readFileSync(join("lib", proof.file), "utf8");
     assert.ok(source.includes(`test(${JSON.stringify(proof.name)}`), `${id}: test not found in ${proof.file}`);
   }
+});
+
+const hasTest = ({ file, name }) => readFileSync(join("lib", file), "utf8").includes(`test(${JSON.stringify(name)}`);
+
+test("the lines about Claude, the Mac and the shared files each have their test", async () => {
+  const ids = new Set((await tools()).map((t) => t.id));
+  for (const { line, test: proof } of PROOFS) {
+    assert.ok(ids.has(line) || rightOf(line), line);
+    assert.ok(hasTest(proof), `${line}: test not found in ${proof.file}`);
+  }
+  for (const line of ["claude", "modeles-locaux", "montrer_dossier", "accepter_dossier", "reserver_mac"])
+    assert.ok(PROOFS.some((p) => p.line === line), line);
+});
+
+test("a file is accepted by one route only, on a person's request", () => {
+  const users = ["app/api", "lib/engine", "lib/harness"].flatMap(files).filter((name) => /\bkeepDossier\b/.test(readFileSync(name, "utf8")));
+  assert.deepEqual(users.sort(), ["app/api/dossiers/route.ts", "lib/engine/dossiers.ts"]);
+  const [, post] = readFileSync("app/api/dossiers/route.ts", "utf8").split("export async function POST");
+  assert.ok(post.indexOf('allow("accepter_dossier", "humain")') < post.indexOf("keepDossier(") && post.includes("accepter_dossier"));
+});
+
+test("the budget: the cap of this code is the real one, and the console is named without a promise", () => {
+  const { empeche } = CONTROLS.find((c) => c.id === "depense");
+  assert.ok(empeche.includes(`${DAILY_CAP_USD} $ par jour et par serveur`));
+  assert.match(empeche, /console d'Anthropic : ce code ne peut pas la vérifier/);
 });
 
 // ---------- tools ----------
@@ -174,6 +202,30 @@ test("a doubt between two shops is a question, not a refusal; without a model th
   assert.equal(doubt.questionsAPoser.length, 1);
   assert.deepEqual(doubt.refus, []);
   assert.ok(!("refus" in (await answerText("Bonjour, ma vitrine est en panne."))));
+});
+
+/** A dictation read by a model that answers `report`. */
+const writtenByModel = (text, report) => buildReport({ text, machine: data.getMachine("EQ-242112"), model: checkReport(text, report) });
+
+test("a report: what the model invents or turns around is shown, with the reason", () => {
+  const said = "Pompe de vidange changée, le bac était entartré, une heure dix.";
+  const honest = writtenByModel(said, { resultat: "resolu", cause: "le bac était entartré", texte: "Pompe de vidange changée, le bac était entartré." });
+  assert.deepEqual(honest.refus, []);
+  const turned = writtenByModel(said, { resultat: "resolu", cause: null, texte: "Pompe de vidange pas changée." });
+  assert.deepEqual(turned.refus, [{ champ: "texte", propose: "Pompe de vidange pas changée", raison: "Cette négation n'a pas été dictée." }]);
+  assert.match(turned.compteRendu.texte, /pièce changée : Pompe de vidange/);
+
+  // Every word was said, and the sentence still says that the pump was changed.
+  const denied = writtenByModel("Je n'ai pas changé la pompe, juste nettoyé la vidange, ça repart.", { resultat: "resolu", texte: "Pompe changée, vidange nettoyée." });
+  assert.equal(denied.compteRendu.piece, null);
+  assert.doesNotMatch(denied.compteRendu.texte, /Pompe/);
+  assert.deepEqual(denied.refus.map((r) => [r.champ, r.propose]), [["texte", "Pompe changée vidange nettoyée"]]);
+
+  const nasty = writtenByModel(said, { resultat: "<img src=x onerror=alert(1)>", cause: "<script>alert(1)</script>", texte: "[clic](javascript:alert(1))" });
+  assert.equal(nasty.refus.length, 3);
+  for (const { propose } of nasty.refus) assert.match(propose, /^[\p{L}\p{N}'’& -]{1,60}$/u);
+  // Without a model there is no list.
+  assert.ok(!("refus" in buildReport({ text: said, machine: data.getMachine("EQ-242112"), model: null })));
 });
 
 test("the words of a model are short and harmless once shown", () => {

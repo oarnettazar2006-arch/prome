@@ -5,7 +5,7 @@ import { limitRate, readBody } from "../engine/call/guard.ts";
 import { answerText } from "../engine/call/index.ts";
 import { checkForm } from "../engine/call/mac.ts";
 import { matchClient } from "../engine/call/match.ts";
-import { askClaude } from "../engine/claude.ts";
+import { DAILY_CAP_USD, askClaude } from "../engine/claude.ts";
 import { examen } from "../engine/learning/journal.ts";
 import { buildOptions } from "../engine/options.ts";
 import { rankParts } from "../engine/parts.ts";
@@ -101,8 +101,10 @@ export const CONTROLS: Control[] = [
   },
   {
     id: "depense",
-    nom: "Dépense bornée",
-    empeche: "Un script qui viderait le budget de Claude. Au plafond, des règles simples répondent.",
+    nom: "Budget de Claude",
+    empeche:
+      `Un script qui viderait le budget. Dans ce code : ${DAILY_CAP_USD} $ par jour et par serveur, puis des règles simples répondent. ` +
+      "La seule limite qui vaut pour tous les serveurs se règle dans la console d'Anthropic : ce code ne peut pas la vérifier.",
     by: askClaude,
     test: { file: "engine/claude.test.mjs", name: "spending: the tokens told by the API, then a full stop at the cap" },
   },
@@ -113,6 +115,17 @@ export const CONTROLS: Control[] = [
     by: answerText,
     test: { file: "engine/call/call.test.mjs", name: "the Mac stops during a call: rules take over, the answer says cloud, and so does the next one" },
   },
+];
+
+/** The tests behind the lines of the tools and rights that say more than « asks before it acts ». */
+export const PROOFS: { line: string; test: Control["test"] }[] = [
+  { line: "claude", test: { file: "engine/claude.test.mjs", name: "Mac on: Claude is never called, even when the Mac is slow or busy" } },
+  { line: "claude", test: { file: "engine/claude.test.mjs", name: "what Claude receives: the words said, our instructions and two closed lists, no client file" } },
+  { line: "modeles-locaux", test: { file: "engine/claude.test.mjs", name: "the harness says what the Mac and Claude can do now: ready, kept for the stage, or off" } },
+  { line: "montrer_dossier", test: { file: "engine/dossiers.test.mjs", name: "the phone finds its files" } },
+  { line: "accepter_dossier", test: { file: "harness/harness.test.mjs", name: "a file is accepted by one route only, on a person's request" } },
+  { line: "reserver_mac", test: { file: "engine/dossiers.test.mjs", name: "the key of the stage: one cookie that never holds it, and nobody without a key on the server" } },
+  { line: "reserver_mac", test: { file: "engine/claude.test.mjs", name: "Mac on: Claude is never called, even when the Mac is slow or busy" } },
 ];
 
 export const controls = (): ControleHarness[] => CONTROLS.map(({ id, nom, empeche }) => ({ id, nom, empeche }));

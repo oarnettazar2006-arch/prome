@@ -3,6 +3,7 @@
 import test, { afterEach, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { tools } from "../harness/tools.ts";
 import { withCaller } from "./caller.ts";
 import { answerAudio, answerText } from "./call/index.ts";
 import { forgetMac } from "./call/mac.ts";
@@ -268,6 +269,38 @@ test("a client, a town or a machine invented by Claude change nothing: the words
   assert.deepEqual(refus.map((x) => x.champ).sort(), ["client", "machine"]);
 });
 
+test("what Claude receives: the words said, our instructions and two closed lists, no client file", async () => {
+  await playClaude(() => message(FORM));
+  const r = await call();
+  // The answer is full of facts from the files. None of them was in the question.
+  assert.equal(r.fiche.client.ville, "Paris 6e");
+  const sent = JSON.stringify(asked[0].body);
+  assert.ok(sent.includes(CALL));
+  for (const fact of ["CLI-11076", "EQ-116983", "Paris 6e", "visites en 12 mois"]) assert.ok(!sent.includes(fact), fact);
+  assert.doesNotMatch(sent, /CLI-\d|EQ-\d|411LY|\bE\d{3}\b/);
+  await playClaude(() => message({ resultat: "resolu", cause: null, texte: null }));
+  await withCaller(visitor, () => reportFromText("Pompe de vidange changée, une heure.", "EQ-242112"));
+  const report = JSON.stringify(asked.at(-1).body);
+  assert.doesNotMatch(report, /EQ-\d|POMPE-|Frigonord|Glacéo/);
+});
+
+test("the harness says what the Mac and Claude can do now: ready, kept for the stage, or off", async () => {
+  const usage = async (id) => (await withCaller(visitor, tools)).find((t) => t.id === id).usage;
+  assert.match(await usage("modeles-locaux"), /ne répond pas en ce moment/);
+  assert.match(await usage("claude"), /n'est pas disponible en ce moment/);
+  await playClaude(() => message(FORM));
+  assert.match(await usage("claude"), /est disponible en ce moment/);
+  forgetClaude(DAILY_CAP_USD);
+  assert.match(await usage("claude"), /n'est pas disponible en ce moment/);
+  let health = { ok: true };
+  await playMac(() => [200, health]);
+  forgetMac();
+  assert.match(await usage("modeles-locaux"), /Le Mac répond en ce moment/);
+  health = { ok: false, occupe: true };
+  forgetMac();
+  assert.match(await usage("modeles-locaux"), /réservé à la scène/);
+});
+
 test("no key: nothing is sent", async () => {
   assert.deepEqual([(await call()).moteurDetail, (await engineNow()).moteurDetail], ["regles", "regles"]);
 });
@@ -283,6 +316,8 @@ test("Claude writes a dictated report too, with the same checks", async () => {
   const invented = await withCaller(visitor, () => reportFromText(dictated, "EQ-242112"));
   assert.equal(invented.compteRendu.resultat, "resolu");
   assert.doesNotMatch(invented.compteRendu.texte, /4 000|devis/i);
+  assert.deepEqual(r.refus, []);
+  assert.deepEqual(invented.refus.map((x) => [x.champ, x.propose]), [["resultat", "Devis à faire"], ["cause", "compresseur grillé"], ["texte", "Devis de 4 000 euros"]]);
 });
 
 test("the logs name the problem, never the key nor the words of a call", async () => {
