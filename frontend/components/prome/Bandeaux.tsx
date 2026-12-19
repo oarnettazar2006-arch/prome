@@ -5,7 +5,7 @@ export function BandeauSimule({ detail }: { detail?: string }) {
   return (
     <p
       role="note"
-      className="sticky top-0 z-30 flex min-h-9 flex-wrap items-center justify-center gap-x-2 border-b border-trait bg-surface px-4 py-1.5 text-center font-mono text-[13px] text-texte"
+      className="sticky top-0 z-30 flex min-h-9 shrink-0 flex-wrap items-center justify-center gap-x-2 border-b border-trait bg-surface px-4 py-1.5 text-center font-mono text-[13px] text-texte"
     >
       <strong className="font-semibold">Données simulées</strong>
       <span className="text-secondaire">
@@ -18,7 +18,7 @@ export function BandeauSimule({ detail }: { detail?: string }) {
 /** Role banner in fluted glass: where you are, and the way back home. */
 export function BandeauRole({ titre, pour }: { titre: string; pour?: string }) {
   return (
-    <header className="verre-cannele">
+    <header className="verre-cannele shrink-0">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 py-2 sm:px-8">
         <Link
           href="/"

@@ -9,10 +9,16 @@ type Props = {
   flottant?: boolean;
   /** Lifts the button above a bar fixed to the bottom of the screen. */
   auDessusDeLaBarre?: boolean;
+  /** Phone screens: a round button, the label stays for screen readers. */
+  compact?: boolean;
 };
 
 /** "Dis ce que tu veux faire": always within reach. PROME answers with a decision, never a chat. */
-export function MicButton({ flottant = true, auDessusDeLaBarre = false }: Props) {
+export function MicButton({
+  flottant = true,
+  auDessusDeLaBarre = false,
+  compact = false,
+}: Props) {
   const [ouvert, setOuvert] = useState(false);
   return (
     <div
@@ -35,10 +41,13 @@ export function MicButton({ flottant = true, auDessusDeLaBarre = false }: Props)
         type="button"
         aria-pressed={ouvert}
         onClick={() => setOuvert((o) => !o)}
-        className="inline-flex min-h-14 items-center gap-2 rounded-full bg-vermilion px-5 text-[16px] font-semibold text-ink shadow-[0_0_0_6px_var(--accent-vermilion-glow)]"
+        className={cn(
+          "inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-vermilion text-[16px] font-semibold text-ink shadow-[0_0_0_6px_var(--accent-vermilion-glow)]",
+          compact ? "size-14" : "px-5",
+        )}
       >
         <Mic aria-hidden className="size-5" />
-        Dis ce que tu veux faire
+        <span className={cn(compact && "sr-only")}>Dis ce que tu veux faire</span>
       </button>
     </div>
   );

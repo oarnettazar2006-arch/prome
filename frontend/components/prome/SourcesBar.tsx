@@ -13,7 +13,7 @@ type Props = {
 /** The four sources. At rest: 25 % opacity. Being read: pulsing vermilion halo. */
 export function SourcesBar({ lues = [], enCours = null }: Props) {
   return (
-    <ul aria-label="Sources lues par PROME" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <ul aria-label="Sources lues par PROME" className="grid grid-cols-2 gap-3">
       {ORDRE.map((s) => {
         const active = enCours === s;
         const lue = lues.includes(s);

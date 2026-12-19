@@ -15,7 +15,7 @@ export default function TerrainPage() {
       <main className="flex flex-1 flex-col">
         <TerrainScene />
       </main>
-      <MicButton auDessusDeLaBarre />
+      <MicButton auDessusDeLaBarre compact />
     </PhoneFrame>
   );
 }
