@@ -199,3 +199,64 @@ export interface ApprentissageResponse {
   courbe: PointCourbe[];
   lecons: Lecon[];
 }
+
+// ---------- GET /api/decisions/direction ----------
+
+/** The decision card of DESIGN.md, part 4. */
+export interface CarteDecision {
+  salle: string;
+  espace: "service_client" | "technicien" | "logistique" | "direction";
+  contexte: { label: string; docId: string }[];
+  detection: string;
+  preuves: { texte: string; valeur?: string }[];
+  recommandation: string;
+  gain?: string;
+  gain_type?: "mesure" | "estime";
+  suivi: string;
+  statut: "en_attente" | "acceptee" | "modifiee" | "refusee";
+  raison_du_refus?: string;
+  regle_source?: string;
+  effet_mesure?: string;
+}
+
+/** One effect: a number of returns avoided in a year, and the sentence that explains it. */
+export interface EffetDecision {
+  retours: number;
+  phrase: string;
+}
+
+export interface PieceDecision {
+  ref: string;
+  libelle: string;
+  /** "frigoriste" or "cuisine": the list is the same for every technician of a trade. */
+  metier: "frigoriste" | "cuisine";
+  prixAchatHt: number;
+  /** Vans that receive the part. */
+  nbCamions: number;
+  /** Cost of the part in those vans (price times vans). */
+  coutHt: number;
+  /** Demands for this part by this trade in year 1 (the reason it was chosen). */
+  demandesAn1: number;
+  /** Returns avoided in year 2, with immediate replacement. */
+  retoursEvites: number;
+}
+
+export interface DecisionDirectionResponse {
+  moteur: Moteur;
+  carte: CarteDecision;
+  effets: { ideal: EffetDecision; avecRuptures: EffetDecision; prudent: EffetDecision };
+  /** Parts bought, best ratio first. */
+  pieces: PieceDecision[];
+  budget: { plafondHt: number; coutHt: number; nbCouples: number; nbPieces: number; nbCamions: number };
+  /** Everything measured on year 2, never used to choose the list. */
+  mesures: {
+    anneeApprentissage: { debut: string; fin: string };
+    anneeMesure: { debut: string; fin: string };
+    /** Parts of the kit target actually on board when asked: served / asked. */
+    kitPresent: { servies: number; demandes: number; taux: number };
+    /** Any asked part actually on board: served / asked. */
+    demandePresente: { servies: number; demandes: number; taux: number };
+    achatRemplacementsHt: number;
+  };
+  limites: string[];
+}
