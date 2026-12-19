@@ -11,7 +11,7 @@ for cr,t,d in q("select compte_rendu,technicien,debut_intervention from int_idf 
     if m: bes.append((d>=coupe,m.group(1),t,1))
 print('besoins IDF an1/an2',sum(not b[0] for b in bes),sum(b[0] for b in bes),'dont sans pièce an2',sum(b[0] and b[3] for b in bes))
 kit=collections.defaultdict(dict)
-for t,r,qc in q("select technicien,ref,quantite_cible_kit from van"): kit[t][r]=float(qc or 0)
+for t,r,qc in q("select technicien,ref,quantite_cible_kit from van"): kit[t][r]=kit[t].get(r,0)+float(qc or 0) # 16 couples ont deux lignes : on additionne
 idf=[t for t in kit if tech.get(t,('',''))[1]=='Gennevilliers']; print('camions IDF',len(idf),'lignes',sum(len(kit[t]) for t in idf)/len(idf))
 cible=collections.Counter(r for t in idf for r,n in kit[t].items() if n>0); print('refs les plus présentes',[(r,n,lib.get(r)) for r,n in cible.most_common(8)])
 for met in ('Technicien frigoriste','Technicien cuisine professionnelle'):

@@ -27,10 +27,11 @@ python3 ../../docs/brainstorm/analyse/kit.py
 | Contrats à renouveler sous 90 jours | | 80, dont 37 sans proposition : 45 k€ par an | suite |
 | Devis | « 48 heures » | 8 jours en moyenne. 42 % acceptés si envoyé sous 2 jours, 24 % après 20 jours | enc |
 | Garanties fabricants | « on en rate la moitié » | 219 cas éligibles, 65 réclamés. Petit sujet : 51 k€ en deux ans | gar |
-| Contenu des camions (Île-de-France) | « Le kit date de 2019 » | Couvre 30 % des pièces demandées en année 2. Les deux tiers des lignes n'ont jamais servi à leur technicien | kit |
-| Compléter les camions pour moins de 10 k€ | | 9 990 €, 387 retours évités en année 2, liste choisie sur l'année 1 | budget, liste10k |
+| Contenu des camions (Île-de-France) | « Le kit date de 2019 » | La pièce était vraiment à bord dans 25 % des cas en année 2 (1 027 sur 4 076). Le kit prévu en couvrirait 30 %. Les deux tiers des lignes n'ont jamais servi à leur technicien | kit, liste10k |
+| Compléter les camions pour moins de 10 k€ | | 9 931 €, 484 pièces, 15 références. Environ 300 retours évités en année 2 (398 sans aucune rupture, 287 à 337 avec), liste choisie sur l'année 1 | budget, liste10k |
 | Renvoyer le technicien qui connaît la machine | | Aucune différence : 69 % contre 69 % | quitech |
-| Envoyer celui qui réussit le mieux sur ce type | | 72 % contre 65 % | quitech |
+| Envoyer celui qui réussit le mieux sur ce type | | Aucune différence à type d'appareil égal : 69,4 % contre 68,6 %. L'écart de 72 contre 65 venait du mélange des types faciles et difficiles | quitech |
+| Niveau du technicien | | Senior 72 %, confirmé 69 %, junior 63 %. Senior devant junior sur 11 types d'appareil sur 12 | quitech |
 | Effet domino entre machines d'un même client | | Absent : 24,6 % contre 24,1 % | cascade |
 | Suite de pièces sur une même machine | | Absente à type de machine égal | chaine |
 | Machines fragiles | | 58 % retombent en panne après trois pannes, 37 % sans panne | fragile |

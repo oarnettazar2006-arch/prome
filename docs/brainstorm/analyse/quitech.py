@@ -14,10 +14,25 @@ for d,t,e,ty,m,r,cr,k in L:
     vu.add((t,e)); ex[(t,ty)]+=1
 f=lambda D:{k:(round(100*v[0]/v[1]),v[1]) for k,v in sorted(D.items(),key=lambda z:str(z[0])) if v[1]>=25}
 print('réussite 1er passage, machine déjà vue ou non',f(A)); print('par expérience du type',f(B)); print('par niveau',f(N)); print('par métier et type',f(M))
-# test: taux année 1 par (tech,type) prédit-il l'année 2 ?
+# test: les couples (technicien, type) forts en année 1 le restent-ils en année 2 ?
+niv={m:v[1] for m,v in sal.items()}
 y1=collections.defaultdict(lambda:[0,0]); y2=collections.defaultdict(lambda:[0,0])
 for d,t,e,ty,m,r,cr,k in L:
     if k!='depannage': continue
     z=(y1 if d<COUPE else y2)[(t,ty)]; z[0]+=r=='resolu'; z[1]+=1
-pr=[(y1[k][0]/y1[k][1],y2[k][0],y2[k][1]) for k in y1 if y1[k][1]>=15 and y2[k][1]>=15]; pr.sort()
-h=len(pr)//3; tx=lambda l:round(100*sum(a for _,a,_ in l)/max(1,sum(b for *_,b in l)),1); print('tiers faible/fort année 1 -> réussite année 2',tx(pr[:h]),tx(pr[-h:]),len(pr))
+tx=lambda l:round(100*sum(a for _,a,_ in l)/max(1,sum(b for *_,b in l)),1)
+def tiers(groupe):
+    """Tiers faible et tiers fort de l'année 1, formés DANS chaque groupe, puis jugés sur l'année 2."""
+    G=collections.defaultdict(list); lo=[]; hi=[]
+    for k in y1:
+        if y1[k][1]>=15 and k in y2: G[groupe(k)].append((y1[k][0]/y1[k][1],*y2[k]))
+    for l in G.values():
+        l.sort(); h=len(l)//3
+        if h: lo+=l[:h]; hi+=l[-h:]
+    return tx(lo),tx(hi)
+print('tous types mélangés (trompeur : les types faciles montent)',tiers(lambda k:0))
+print('à type égal',tiers(lambda k:k[1])); print('à type et niveau égaux',tiers(lambda k:(k[1],niv.get(k[0]))))
+X=collections.defaultdict(lambda:[0,0])
+for (t,ty),(a,b) in y2.items(): x=X[(ty,niv.get(t))]; x[0]+=a; x[1]+=b
+p=lambda ty,n:100*X[(ty,n)][0]/max(1,X[(ty,n)][1])
+print('écart senior moins junior, par type',{ty:round(p(ty,'senior')-p(ty,'junior'),1) for ty in sorted({k[1] for k in y2})})

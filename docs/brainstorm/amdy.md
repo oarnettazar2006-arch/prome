@@ -42,7 +42,7 @@ Puis trois boutons : **Accepter, Modifier, Refuser**. Si on refuse, PROME demand
 | Service client et planning | Ordinateur | 18 | Pendant l'appel : le plan d'action et le technicien à envoyer | **Complet** |
 | Technicien | Téléphone | 82 | Panne répétée, pièces probables, rapport écrit par la caméra | **Complet** |
 | Logistique | Ordinateur | 10 | Quoi mettre dans quel camion | Quatrième, si les trois autres marchent |
-| Direction | Ordinateur | 6 | Accepter les 9 990 € de pièces | **Complet** |
+| Direction | Ordinateur | 6 | Accepter les 9 931 € de pièces | **Complet** |
 | Commercial | Téléphone pour les 9 sur le terrain, ordinateur pour les 8 au bureau | 17 | Proposer un contrat aux clients à 3 pannes ou plus | Ensuite, si le reste marche |
 | Finance | Ordinateur | 7 | Facturer le travail fait et oublié | Ensuite, si le reste marche |
 
@@ -82,9 +82,10 @@ Ce qui annonce une panne dans l'année (année 2, Île-de-France) :
 | Règle essayée | Résultat au 1er passage | Décision de PROME |
 |---|---|---|
 | Renvoyer celui qui a déjà vu cette machine | 69 % contre 69 % (347 cas) | **Rejetée** : aucune différence |
-| Envoyer celui qui réussit le mieux sur ce type d'appareil | 72 % contre 65 % (choisi sur l'année 1, vérifié sur l'année 2) | **Gardée** |
+| Envoyer celui qui réussit le mieux sur ce type d'appareil | 69,4 % contre 68,6 % à type égal | **Rejetée** : aucune différence nette |
+| Tenir compte du niveau | senior 72 %, junior 63 % | **Gardée** : un senior là où un retour coûte le plus |
 
-Dans 97 % des cas, le technicien n'a jamais vu la machine. PROME lui donne donc la mémoire de ceux qui sont passés avant lui. On n'affiche **jamais** le score d'un technicien : on écrit « a l'habitude des machines à glaçons ».
+Dans 97 % des cas, le technicien n'a jamais vu la machine. PROME lui donne donc la mémoire de ceux qui sont passés avant lui. On n'affiche **jamais** le score d'un technicien.
 
 ## 4. Le backtest : comment PROME prouve qu'il a raison
 
@@ -102,10 +103,10 @@ Les données couvrent deux ans. PROME **apprend sur l'année 1** (jusqu'au 30/11
 | Ce qu'on a testé | Résultat sur l'année 2 | Verdict |
 |---|---|---|
 | Deviner la pièce à partir du symptôme, du type et de la marque (4 016 visites sans la pièce, deux agences) | Bonne en 1er choix : 34 %. Dans les 3 premiers : 59 %. Dans les 5 premiers : 68 % | Utile comme « pièces probables » |
-| Remplacer le contenu des camions par les 30 pièces les plus demandées (Île-de-France) | 60 % des besoins couverts, contre 30 % aujourd'hui | Bon, mais trop cher d'un coup (environ 150 k€) |
-| La même idée avec moins de 10 k€ | 387 retours évités en un an pour 9 990 € | **Gardée** |
+| Remplacer le contenu des camions par les 30 pièces les plus demandées (Île-de-France) | 60 % des besoins prévus au kit, contre 30 % aujourd'hui | Bon, mais trop cher d'un coup (environ 150 k€) |
+| La même idée avec moins de 10 k€ | environ 300 retours évités en un an pour 9 931 € | **Gardée** |
 | Renvoyer le technicien qui connaît déjà la machine | 69 % contre 69 % | **Rejetée** |
-| Envoyer celui qui réussit le mieux sur ce type d'appareil | 72 % contre 65 % | **Gardée** |
+| Envoyer celui qui réussit le mieux sur ce type d'appareil | 69,4 % contre 68,6 % | **Rejetée** |
 | Effet domino : une machine en panne entraîne une autre machine du même client sous 30 jours | 24,6 % contre 24,1 % un an plus tôt ou plus tard | **Rejetée** à l'échelle de tous les clients, à surveiller client par client |
 | Les machines déjà tombées en panne retombent plus souvent | 58 % après trois pannes, 37 % sans panne | **Gardée** |
 
@@ -118,11 +119,11 @@ Les données couvrent deux ans. PROME **apprend sur l'année 1** (jusqu'au 30/11
 Un vrai problème répété, trouvé dans les données (Île-de-France) :
 
 - En un an, 3 049 visites de dépannage se sont terminées sans la bonne pièce.
-- Le contenu des camions ne couvre que **30 %** des pièces demandées. Il date de 2019, selon le directeur des opérations.
+- La bonne pièce était à bord dans **25 %** des cas seulement. Le kit date de 2019, selon le directeur des opérations.
 - Les deux tiers des références d'un camion n'ont jamais servi à son technicien en deux ans.
-- **Proposition : 9 990 € de pièces réparties dans 44 camions.** C'est sous la limite de 10 k€ fixée par l'administratrice.
-- **Effet : 387 retours évités en un an.** Liste choisie sur l'année 1, effet mesuré sur l'année 2.
-- La pompe à 41 € de Crêpes & Co est dans la liste.
+- **Proposition : 9 931 € de pièces (15 références) réparties dans 44 camions.** C'est sous la limite de 10 k€ fixée par l'administratrice.
+- **Effet : environ 300 retours évités en un an.** C'est une simulation sur leurs données : liste choisie sur l'année 1, effet calculé sur l'année 2, ruptures comprises.
+- La pompe à 41 € de Crêpes & Co est dans la liste, pour les 12 camions de cuisine.
 
 Condition : une pièce de chaque par camion, remplacée après usage.
 
@@ -139,7 +140,7 @@ Condition : une pièce de chaque par camion, remplacée après usage.
 
 **Trésorerie tout de suite :** 68 k€ à facturer maintenant, 804 k€ TTC d'impayés jamais relancés.
 
-**L'exemple le plus parlant :** 9 990 € de pièces, 387 retours évités, environ 670 heures libérées, soit environ 430 contrôles possibles et 62 k€ facturables.
+**L'exemple le plus parlant :** 9 931 € de pièces, environ 300 retours évités, environ 520 heures libérées, soit environ 330 contrôles possibles et 48 k€ facturables.
 
 **Les deux postes refusés** (service client et devis) : PROME fait ce travail. Une chargée de clientèle déclare environ 4 h 30 par jour à créer les demandes, chercher les contrats et appeler le planning.
 
