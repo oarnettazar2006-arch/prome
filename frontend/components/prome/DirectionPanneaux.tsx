@@ -120,7 +120,7 @@ function ResumePertes() {
   }
   const { total, avertissement, periode } = etat.reponse;
   return (
-    <span className="flex flex-col gap-1" style={{ "--taille-chiffre": "36px" } as CSSProperties}>
+    <span className="flex flex-col gap-1" style={{ "--taille-chiffre": "56px" } as CSSProperties}>
       <span className="flex flex-wrap items-baseline gap-x-3">
         <span className="chiffre-cle" title={`Source: ${sourcePertes(periode)}`}>
           {euros(total.montant)}

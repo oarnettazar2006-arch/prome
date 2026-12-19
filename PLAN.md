@@ -246,6 +246,11 @@ Bloquée par : A10 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [x] Technicien : photo de la pompe dans le viseur, un pictogramme par groupe de matériel, dictée du rapport plus rapide
 - [x] `/capot` : schémas interactifs, le détail au clic, page plus courte
 
+### A12 · Appel en table de décision, graphiques au style choisi · fini · 16h50
+Bloquée par : A11 · Critère : démo 35, créativité 25 · Infos manquantes : -
+- [x] `/appel` : un appel d'exemple en un clic, trois techniciens comparés critère par critère, binôme mentor et second (proposition C, choisie par Amdy)
+- [x] Graphiques : traits fins et grand chiffre clé (mélange des propositions A et C), dans le journal et la direction
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle

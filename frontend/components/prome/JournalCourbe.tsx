@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import type { PointCourbe } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -63,6 +63,7 @@ type TraceProps = {
  */
 function Trace({ points, largeur: L, hauteur: H, resume, actif, choisir, className }: TraceProps) {
   const cadre = useRef<HTMLDivElement>(null);
+  const motif = `cannelures-${useId().replace(/:/g, "")}`;
   const boutons = useRef<Array<HTMLButtonElement | null>>([]);
   const n = points.length;
   const marge = { haut: 26, bas: 46, gauche: 44, droite: 58 };
@@ -145,6 +146,37 @@ function Trace({ points, largeur: L, hauteur: H, resume, actif, choisir, classNa
     >
       <svg viewBox={`0 0 ${L} ${H}`} role="img" aria-label={resume} className="block w-full">
         <title>{resume}</title>
+        {/* The gap between the two lines is drawn in flutes, the glass of the logo. */}
+        <defs>
+          <pattern id={motif} width="4" height="4" patternUnits="userSpaceOnUse">
+            <line x1="0.75" x2="0.75" y1="0" y2="4" stroke="var(--status-keep)" strokeWidth="1.25" />
+          </pattern>
+        </defs>
+        {/* A graduated rule on the left: a tick every 5 points, a long one at each figure. */}
+        <line
+          x1={marge.gauche}
+          x2={marge.gauche}
+          y1={y(haut)}
+          y2={y(bas)}
+          stroke="var(--text)"
+          strokeOpacity="0.55"
+          strokeWidth="1"
+        />
+        {Array.from({ length: Math.round((haut - bas) / 0.05) + 1 }, (_, k) => bas + k * 0.05).map((v) => {
+          const long = Math.abs(Math.round(v * 100) % 20) === 0;
+          return (
+            <line
+              key={`g${v.toFixed(2)}`}
+              x1={marge.gauche - (long ? 6 : 3)}
+              x2={marge.gauche}
+              y1={y(v)}
+              y2={y(v)}
+              stroke="var(--text)"
+              strokeOpacity={long ? 0.55 : 0.35}
+              strokeWidth="1"
+            />
+          );
+        })}
 
         {paliers.map((v) => (
           <g key={v}>
@@ -206,7 +238,7 @@ function Trace({ points, largeur: L, hauteur: H, resume, actif, choisir, classNa
           }}
         />
 
-        {ecart ? <path d={ecart} fill="var(--keep-text)" opacity="0.1" /> : null}
+        {ecart ? <path d={ecart} fill={`url(#${motif})`} opacity="0.55" /> : null}
         <path
           d={ligne(sans)}
           fill="none"

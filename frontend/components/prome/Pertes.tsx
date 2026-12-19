@@ -4,7 +4,6 @@ import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "
 import { ChevronDown } from "lucide-react";
 import type { Fuite, PertesResponse } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { Cannelures } from "./Cannelures";
 import { Chiffre } from "./Chiffre";
 import { enD } from "./anglais-direction";
 import { jourFr, milliers } from "./depuis-api";
@@ -132,6 +131,114 @@ export function sourcePertes(periode: { debut: string; fin: string }): string {
   return `Brévane's files, from ${jourFr(periode.debut)} to ${jourFr(periode.fin)} (GET /api/pertes)`;
 }
 
+/** Thin vertical flutes, the matter of every bar (the glass of the logo). */
+function flutes(couleur: string, trait = 1.5, pas = 3.5): string {
+  return `repeating-linear-gradient(90deg, ${couleur} 0 ${trait}px, transparent ${trait}px ${pas}px)`;
+}
+
+/** Return visits in ember, the other leaks in ink and grey. Order of GET /api/pertes. */
+const TEINTES_FUITES: Record<string, { couleur: string; opacite: number }> = {
+  deplacements_retour: { couleur: "var(--accent-vermilion)", opacite: 1 },
+  main_oeuvre_retour: { couleur: "var(--accent-vermilion)", opacite: 0.5 },
+  jamais_facture: { couleur: "var(--text-ink)", opacite: 0.85 },
+  contrats_echus: { couleur: "var(--surface-steel)", opacite: 1 },
+};
+
+/**
+ * The four leaks on one fluted bar, laid on a graduated rule in euros (a tick
+ * every €50,000, a figure every €200,000). Hover or focus a leak to read it.
+ */
+function Repartition({
+  fuites,
+  total,
+  source,
+  libelle,
+}: {
+  fuites: Fuite[];
+  total: number;
+  source: string;
+  libelle: string;
+}) {
+  const [actif, setActif] = useState<string | null>(null);
+  const somme = fuites.reduce((s, f) => s + f.montant, 0) || 1;
+  const echelle = Math.max(total, somme);
+  const pas = 50_000;
+  const graduations = Array.from({ length: Math.floor(echelle / pas) + 1 }, (_, k) => k * pas);
+  const lue = fuites.find((f) => f.id === actif) ?? null;
+  return (
+    <figure className="flex flex-col gap-1" aria-label={libelle}>
+      <div className="flex h-11 w-full">
+        {fuites.map((f, k) => {
+          const t = TEINTES_FUITES[f.id] ?? { couleur: "var(--surface-steel)", opacite: 1 };
+          return (
+            <button
+              key={f.id}
+              type="button"
+              title={`${enD(f.nom)}: ${euros(f.montant)}. Source: ${source}`}
+              aria-label={`${enD(f.nom)}: ${euros(f.montant)}`}
+              onMouseEnter={() => setActif(f.id)}
+              onMouseLeave={() => setActif(null)}
+              onFocus={() => setActif(f.id)}
+              onBlur={() => setActif(null)}
+              className="entre h-full min-w-[6px] border-r-2 border-white transition-opacity duration-150 last:border-r-0"
+              style={
+                {
+                  width: `${(f.montant / echelle) * 100}%`,
+                  background: flutes(t.couleur),
+                  opacity: actif !== null && actif !== f.id ? 0.3 : t.opacite,
+                  "--i": k,
+                } as CSSProperties
+              }
+            />
+          );
+        })}
+      </div>
+      <div aria-hidden className="relative h-6">
+        <span className="absolute inset-x-0 top-0 border-t border-texte/70" />
+        {graduations.map((g) => (
+          <span
+            key={g}
+            className={cn(
+              "absolute top-0 border-l",
+              g % 200_000 === 0 ? "h-2.5 border-texte/70" : "h-1.5 border-secondaire/50",
+            )}
+            style={{ left: `${(g / echelle) * 100}%` }}
+          />
+        ))}
+        {graduations
+          .filter((g) => g % 200_000 === 0)
+          .map((g) => (
+            <span
+              key={g}
+              className="absolute top-3 text-[11px] text-secondaire tabular-nums"
+              style={{
+                left: `${(g / echelle) * 100}%`,
+                transform: g === 0 ? "none" : g / echelle > 0.95 ? "translateX(-100%)" : "translateX(-50%)",
+              }}
+            >
+              {g === 0 ? "€0" : `€${g / 1000}k`}
+            </span>
+          ))}
+      </div>
+      <figcaption className="min-h-[20px] text-[13px] leading-snug">
+        {lue ? (
+          <>
+            <span className="font-semibold">{euros(lue.montant)}</span> {enD(lue.nom)},{" "}
+            {milliers(lue.nombre)} {enD(lue.unite)}
+          </>
+        ) : (
+          <span className="text-secondaire">
+            <span className="mr-1 inline-block h-2.5 w-3 align-middle" style={{ background: flutes("var(--accent-vermilion)") }} />
+            Return visits
+            <span className="mr-1 ml-4 inline-block h-2.5 w-3 align-middle" style={{ background: flutes("var(--text-ink)") }} />
+            Other leaks. Hover a leak to read it.
+          </span>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
 function nomClient({ nom, ville }: { nom: string; ville: string | null }): string {
   return ville ? `${nom}, ${ville}` : nom;
 }
@@ -195,17 +302,18 @@ function Compte({ reponse }: { reponse: PertesResponse }) {
     <div className="grid gap-x-14 gap-y-10 @4xl:grid-cols-2">
       <div className="entre flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <div style={{ "--taille-chiffre": "clamp(52px, 13cqi, 84px)" } as CSSProperties}>
+          <div style={{ "--taille-chiffre": "clamp(60px, 15cqi, 104px)" } as CSSProperties}>
             <Chiffre cle valeur={euros(total.montant)} source={source} className="no-underline" />
           </div>
           <p className="text-[17px] leading-snug font-semibold">
             slips away in one year, at Brévane&apos;s rates. {pourcent} has one cause: going back to the
             customer.
           </p>
-          <Cannelures
-            part={partRetours.part}
+          <Repartition
+            fuites={fuites}
+            total={total.montant}
+            source={source}
             libelle={`${pourcent} of the total comes from return visits, that is ${euros(partRetours.montant)}`}
-            className="h-5 text-vermilion"
           />
           <p className="max-w-[62ch] text-[13px] leading-snug text-secondaire">{enD(avertissement)}</p>
         </div>
