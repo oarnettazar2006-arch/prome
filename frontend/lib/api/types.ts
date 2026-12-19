@@ -75,7 +75,8 @@ export interface Fiche {
 }
 /** One answer of a model that the code did not keep. */
 export interface Refus {
-  champ: "client" | "machine" | "marque" | "symptome";
+  /** The first four in a call, the last three in a report. */
+  champ: "client" | "machine" | "marque" | "symptome" | "resultat" | "cause" | "texte";
   /** What the model had written: 60 characters at most, without tags nor links. */
   propose: string;
   /** One short French sentence, ready to display. */
@@ -636,5 +637,7 @@ export interface ComptesRendusResponse {
   compteRendu: CompteRendu;
   /** Orders hidden in the dictation, ignored. Empty most of the time. */
   signalements: string[];
+  /** What the model proposed and the code dropped. Empty: everything was kept. Absent: no model read this dictation. */
+  refus?: Refus[];
   etapes: Etape[];
 }

@@ -1,16 +1,23 @@
 // Everything Prome reads, in one list, with the rows counted now.
-// « branche » means read today, from the files of the event: an export, not a live connection.
+// « branche » means used today. For the company's tools: the files of the event, an export and not a live connection.
 // « prevu » means not connected: nothing is read, nothing is simulated.
 import type { OutilHarness } from "../api/types.ts";
 import { countRows } from "../data/index.ts";
-import { isMacReachable } from "../engine/call/mac.ts";
+import { macState, type MacState } from "../engine/call/mac.ts";
 import { isClaudeReady } from "../engine/claude.ts";
 
 type Connected = Omit<OutilHarness, "etat" | "droit">;
 
 const thousands = (n: number): string => n.toLocaleString("fr-FR");
 
-function connected(macAnswers: boolean): Connected[] {
+/** What the Mac can do for this caller, at the time of the request. */
+const MAC_NOW: Record<MacState, string> = {
+  ready: "Le Mac répond en ce moment.",
+  busy: "Le Mac est réservé à la scène en ce moment : des règles simples répondent.",
+  away: "Le Mac ne répond pas en ce moment : le secours prend le relais.",
+};
+
+function connected(mac: MacState): Connected[] {
   const rows = countRows();
   return [
     {
@@ -81,16 +88,14 @@ function connected(macAnswers: boolean): Connected[] {
       nom: "Modèles d'IA locaux",
       systeme: "Whisper, Ministral et bge-m3, sur le Mac de l'équipe",
       lignes: null,
-      usage: `Écrire la voix, lire l'appel et la dictée, retrouver des pannes dites autrement. ${
-        macAnswers ? "Le Mac répond en ce moment." : "Le Mac ne répond pas en ce moment : le secours prend le relais."
-      }`,
+      usage: `Écrire la voix, lire l'appel et la dictée, retrouver des pannes dites autrement. ${MAC_NOW[mac]}`,
     },
     {
       id: "claude",
       nom: "Claude, le secours en ligne",
       systeme: "Service d'Anthropic, hors de l'entreprise",
       lignes: null,
-      usage: `Lire un appel fini ou une dictée, seulement quand le Mac est éteint ou injoignable. Il reçoit ces mots, rien d'autre. ${
+      usage: `Lire un appel fini ou une dictée, seulement quand le Mac est éteint ou injoignable. Il reçoit ces mots, et pour un appel la liste des types et des marques de machines. Aucune fiche client. ${
         isClaudeReady() ? "Il est disponible en ce moment." : "Il n'est pas disponible en ce moment : des règles simples répondent."
       }`,
     },
@@ -119,8 +124,8 @@ const PLANNED: Planned[] = [
   },
   {
     id: "messagerie",
-    nom: "Gmail ou Outlook",
-    systeme: "Les boîtes partagées du service",
+    nom: "Outlook, ou une autre messagerie",
+    systeme: "Outlook, que les équipes de Brévane disent utiliser. Ailleurs, ce serait par exemple Gmail",
     reads: "les demandes de dépannage reçues par courriel",
     proposes: "une fiche, comme pour un appel, et un brouillon de réponse",
     human: "relire et envoyer la réponse",
@@ -145,9 +150,8 @@ const PLANNED: Planned[] = [
 
 /** Asks the Mac if it is there, then counts the rows. */
 export async function tools(): Promise<OutilHarness[]> {
-  const macAnswers = await isMacReachable();
   return [
-    ...connected(macAnswers).map((tool) => ({ ...tool, etat: "branche" as const, droit: "lecture" as const })),
+    ...connected(await macState()).map((tool) => ({ ...tool, etat: "branche" as const, droit: "lecture" as const })),
     ...PLANNED.map(({ id, nom, systeme, reads, proposes, human }) => ({
       id,
       nom,
