@@ -7,7 +7,7 @@
 | **Team** | Prome |
 | **Builders** | Oscar Arnett-Azar ([oarnettazar2006-arch](https://github.com/oarnettazar2006-arch)) and Amdy Bouviala ([aamdyy](https://github.com/aamdyy)) |
 | **Live app** | **https://prome-plum.vercel.app** |
-| **Demo** | [Slides (PDF)](deck/deck-prome-en.pdf) |
+| **Demo** | [Three screens of the live app](docs/captures/README.md) · [Slides (PDF)](deck/deck-prome-en.pdf) |
 | **AI orchestration chart** | [Just below](#how-we-built-it-with-ai) |
 
 **No login, no setup.** Try it in three clicks, no microphone needed:

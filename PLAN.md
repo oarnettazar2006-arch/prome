@@ -309,8 +309,8 @@ Bloquée par : A11 · Critère : démo 35 · Infos manquantes : -
 - [x] Dictée : « Example dictation, played » remplace « PROME is listening »
 - [x] README : les noms des boutons du nouvel écran d'appel
 
-### X03 · Vidéo et soumission · à faire · 17h15
+### X03 · Démo en images et soumission · en cours · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -
-- [ ] Vidéo de 60 à 120 s, aussi utile en secours
+- [x] Page de démo en images, `docs/captures/README.md`, à la place de la vidéo (choix d'Amdy, 16h13)
 - [ ] `python3 scripts/check_submission.py --url <adresse en ligne>`
 - [ ] Les 5 éléments sur BuilderBase
