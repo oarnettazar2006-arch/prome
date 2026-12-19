@@ -101,6 +101,12 @@ Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -
 Bloquée par : O05 · Critère : créativité 25 · Infos manquantes : -
 - [x] La machine la plus fragile du même client, citée dans le brief
 
+### O11 · Plusieurs techniciens proposés · fini · 13h00
+Demandée par Amdy (A), acceptée par Oscar à 12h10 · Critère : valeur 30 · Infos manquantes : -
+- [x] `options` dans `POST /api/propositions` : pièce à bord, habitude, niveau, une seule conseillée
+- [x] Mêmes filtres que le conseillé, une carte par personne, jamais de taux ni de mot de réussite
+- [ ] Duo : plus tard. `etapes` : le type `Etape` n'est pas sur `main` (O03)
+
 ## Amdy · interface et récit
 
 ### A01 · DESIGN.md et composants · à faire · 12h15

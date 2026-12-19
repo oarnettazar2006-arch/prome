@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as data from "../data/index.ts";
 import { pieceRepetee } from "./recurrence.ts";
+import { recurrenceOf } from "./technician.ts";
 import { briefDeLaMachine, briefMachineInconnue, compterMots, MOTS_MAX } from "./brief.ts";
 
 const prenoms = new Map(data.getTechnicians().map((t) => [t.matricule, t.prenom]));
@@ -157,6 +158,26 @@ test("recurrence : deux changements sur 12 mois, le dernier de moins de 12 mois"
   assert.equal(pieceRepetee([c("POMPE", "2026-05-15"), c("POMPE", "2026-12-01")], "2026-12-01"), null);
 });
 
+test("une seule règle : le brief et les propositions disent la même chose sur la répétition, pour toutes les machines", () => {
+  const ids = JSON.parse(readFileSync(fileURLToPath(new URL("../data/generated/machines.json", import.meta.url)), "utf8")).rows.map((r) => r[0]);
+  let repetees = 0;
+  const desaccords = [];
+  for (const id of ids) {
+    const f = brief(id, "2026-12-01").body.faits.pieceRepetee;
+    const r = recurrenceOf(id, "2026-12-01");
+    const rep = r?.regle === "piece_repetee" ? r : null;
+    if (f) repetees++;
+    if (!!f !== !!rep || (f && rep.nombre !== f.fois)) desaccords.push(id);
+  }
+  console.log(`${repetees} machines avec une répétition, ${desaccords.length} désaccords`);
+  assert.deepEqual(desaccords, []);
+  // Spoken date in the 90 days reason, never an ISO date.
+  const motif90 = ids.map((id) => recurrenceOf(id, "2026-12-01")).find((r) => r?.regle === "90_jours");
+  assert.ok(motif90);
+  assert.doesNotMatch(motif90.motif, /\d{4}-\d{2}-\d{2}/);
+  assert.match(motif90.motif, /^Dépannage terminé le \d{1,2}(er)? \p{L}+/u);
+});
+
 const toutesLesMachines = () =>
   JSON.parse(readFileSync(fileURLToPath(new URL("../data/generated/machines.json", import.meta.url)), "utf8")).rows.map((r) => r[0]);
 
@@ -183,7 +204,7 @@ test("tant que tu es là : l'autre machine du client la plus en panne, 2 pannes 
   const voisin = data.getMachine(t.machineId);
   assert.notEqual(voisin.id, moi.id);
   assert.equal(voisin.clientId, moi.clientId);
-  assert.ok(t.nbPannes >= 2);
+  assert.ok(t.nbPannes >= 3);
   assert.match(t.phrase, /^Tant que tu es là, jette un œil à .+ : .+ pannes en un an\.$/);
   assertPropre(exemple);
   assert.equal(pannes(voisin.id, "2025-12-01", "2026-12-01"), t.nbPannes);
