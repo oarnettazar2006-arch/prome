@@ -79,3 +79,15 @@ test("options: EQ-242112 real answer, the advised card first, habit stated as a 
   assert.match(habit.raisons[0], /^\d+ dépannages? terminés? sur ce type de machine/);
   assert.deepEqual(proposer(checkRequest({ fiche: { client: null, machine: null, symptome: null } })).options, []);
 });
+
+test("options: between equal seniors, the one who already came to this machine, and no « 0 visite »", () => {
+  const res = proposer(checkRequest({ fiche: FICHE, creneau: "10:00-12:00" }));
+  const level = res.options.find((o) => o.type === "niveau");
+  const who = level.techniciens[0].matricule;
+  const came = data
+    .getVisitsOfMachine("EQ-242112")
+    .some((v) => v.technicien === who && v.date < "2026-12-01" && !/client absent/i.test(v.compteRendu ?? ""));
+  assert.ok(came, "a senior who already came and could work on the machine");
+  assert.ok(level.raisons.includes("A déjà fait une visite sur cette machine"));
+  for (const o of res.options) for (const r of o.raisons) assert.doesNotMatch(r, /^0 visite/);
+});
