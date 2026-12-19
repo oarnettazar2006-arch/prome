@@ -87,8 +87,10 @@ export function buildAnswer(
   const before = live ? previous : undefined;
   const questions: string[] = [];
   // While the caller talks, a question is shown only when it offers known answers: the rest may still be said.
+  // Once the breakdown is said, what is missing is asked too: the person on the phone can still get the answer.
+  const mayAsk = !live || heard.symptom !== null;
   const ask = (m: { question: string | null; isChoice: boolean } | null) => {
-    if (m?.question && (m.isChoice || !live)) questions.push(m.question);
+    if (m?.question && (m.isChoice || mayAsk)) questions.push(m.question);
   };
 
   // A cell on screen changes only when another client is clearly named. The sender gives an id:
@@ -121,7 +123,7 @@ export function buildAnswer(
       (heard.brands.length === 0 || heard.brands.includes(shown.marque ?? ""));
     machine = match.found ?? (stillFits ? shown : null);
     if (!machine) ask(match);
-  } else if (heard.types.length === 0 && !live) questions.push("Quelle machine est en panne ?");
+  } else if (heard.types.length === 0 && mayAsk) questions.push("Quelle machine est en panne ?");
 
   const symptom = steadySymptom(before?.symptom ?? null, heard.symptom, text);
   if (!symptom && !live) questions.push("Que fait la machine exactement ?");

@@ -649,6 +649,11 @@ export function AppelC() {
                 titre="Nobody to suggest"
                 detail={en(propositions?.raison) || "The proposals did not arrive. The form stays in the band above."}
               />
+            ) : ecoute && question ? (
+              // The customer is still on the line: ask now, the answer will be heard.
+              <div className="py-4">
+                <QuestionAPoser question={question} />
+              </div>
             ) : enDirect ? (
               <div className="flex flex-1 flex-col items-start justify-center gap-2 py-8">
                 <p className="titre text-[28px] text-secondaire">{sonne ? "Picking up" : "Filling the form"}</p>
