@@ -11,7 +11,7 @@ import type {
 } from "../api/types.ts";
 import { rankParts } from "./parts.ts";
 import type { SimilarCase } from "./parts.ts";
-import { chooseTechnician, isRecurrent } from "./technician.ts";
+import { chooseTechnician, recurrenceOf } from "./technician.ts";
 
 export const DEFAULT_DATE = "2026-12-01";
 export const MAX_BODY_BYTES = 16_000;
@@ -102,17 +102,19 @@ function availability(
 ): PieceDisponibilite {
   if (magasin.quantite > 0)
     return { statut: "magasin", texte: `En stock à ${magasin.site} (${magasin.quantite})` };
+  const here = camions.find((c) => c.site === magasin.site);
+  if (here) return { statut: "camion", texte: `Pas en magasin. Dans le camion de ${here.prenom} (${here.quantite})` };
+  if (autre.quantite > 0)
+    return { statut: "autre_site", texte: `Seulement à ${autre.site} (${autre.quantite}), magasin de l'autre site` };
   if (camions.length > 0) {
     const c = camions[0];
-    return { statut: "camion", texte: `Pas en magasin. Dans le camion de ${c.prenom} (${c.quantite})` };
+    return { statut: "autre_site", texte: `Seulement dans le camion de ${c.prenom}, à ${c.site} (${c.quantite}), autre site` };
   }
-  if (autre.quantite > 0)
-    return { statut: "autre_site", texte: `Seulement à ${autre.site} (${autre.quantite})` };
   return { statut: "indisponible", texte: "Introuvable : magasins vides, aucun camion de présent. À commander." };
 }
 
 function empty(date: string, raison: string): PropositionsResponse {
-  return { moteur: "cloud", date, pieces: [], technicien: null, casSemblables: 0, raison };
+  return { moteur: "cloud", date, pieces: [], technicien: null, casSemblables: 0, recurrence: null, raison };
 }
 
 /** The proposal for a checked request. */
@@ -158,12 +160,13 @@ export function proposer(req: CheckedRequest): PropositionsResponse {
     };
   });
 
+  const recurrence = recurrenceOf(machine.id, date);
   const { choice, raison } = chooseTechnician({
     site: clientSite,
     date,
     creneau: req.creneau,
-    parts: pieces.map((p) => ({ ref: p.ref, libelle: p.libelle })),
-    recurrent: isRecurrent(machine.id, date),
+    parts: pieces.map((p, i) => ({ ref: p.ref, libelle: p.libelle, score: ranked[i].score })),
+    recurrent: recurrence !== null,
   });
-  return { moteur: "cloud", date, pieces, technicien: choice, casSemblables: nbCas, raison };
+  return { moteur: "cloud", date, pieces, technicien: choice, casSemblables: nbCas, recurrence, raison };
 }

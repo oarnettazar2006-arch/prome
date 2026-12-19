@@ -101,6 +101,15 @@ export interface TechnicienPropose {
   prenom: string;
   raisons: string[];
 }
+/** Why the fault is said to come back on this machine. */
+export interface Recurrence {
+  /** `90_jours`: a finished breakdown in the 90 days before. `piece_repetee`: same part family replaced twice or more within 12 months. */
+  regle: "90_jours" | "piece_repetee";
+  /** One French sentence, ready to display, for example "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026". */
+  motif: string;
+  /** Number of replacements of the part family (0 for `90_jours`). */
+  nombre: number;
+}
 export interface PropositionsResponse {
   moteur: Moteur;
   /** Day the proposal is computed for. Only visits before it were read. */
@@ -109,6 +118,8 @@ export interface PropositionsResponse {
   technicien: TechnicienPropose | null;
   /** Past cases of this machine type and brand. */
   casSemblables: number;
+  /** The fault comes back on this machine, with the reason, or `null`. */
+  recurrence: Recurrence | null;
   /** Why `pieces` or `technicien` is empty, or `null`. */
   raison: string | null;
 }
