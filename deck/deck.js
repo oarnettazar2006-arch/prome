@@ -15,6 +15,8 @@ const FUITES = [
   { m: 118858, en: 'lapsed service contracts', fr: 'de contrats d\u2019entretien échus' },      // 223 contrats, net des dépannages dus depuis
   { m: 96310, en: 'work done, never invoiced', fr: 'de travail fait, jamais facturé' },     // 472 visites
 ];   // total 806 596. Les deux premières : 591 428, soit 73 %. Une seule cause : revenir
+/* Dernière slide : le QR code du site est toujours là. Celui de l'app iPhone (TestFlight) attend que le lien accepte les testeurs : passe à true, ou appuie sur Q. */
+const IPHONE_OUVERT = false;
 const HEURES = 520;                 // 300 retours x 104,4 min / 60 = 522 h, estimé (calculs/calcul_retours.py)
 const JOURS = Math.round(HEURES / 7); // 74 jours de 7 h, soit 15 semaines de 35 h
 /* Ce que Prome coûte, ce qui revient. Source : docs/CHIFFRES.md, parties 1, 2 et 4. Un billet = 100 €. LE SEUL ENDROIT où changer ces montants. */
@@ -30,6 +32,7 @@ const APP = 'https://prome-plum.vercel.app/appel';
 const TEXTES = {
 fr: {
   nav1: 'Le problème', nav2: 'Prome', nav3: 'La démo', navB: 'La boucle', nav4: 'Ce qui vous revient', nav5: 'Le contrat', nav6: 'Vos questions', 's6.kaoly': 'Conçu pour Kaoly',
+  's6.siteT': 'Essayez Prome', 's6.siteD': 'L\u2019écran du technicien, rien à installer', 's6.iosT': 'Sur iPhone', 's6.iosD': 'Avec TestFlight, puis Prome',
   's1.b1': 'Il vous faut 1 million', 's1.b2': 'd\u2019euros de plus par an.',
   's1.srcB': 'Comité de direction de Brévane, 19 novembre 2026 : environ 1 M€ de résultat par an de mieux.',
   's1.legA': 'Chaque billet est un camion qui revient : environ 106 €.', 's1.legB': 'par an s\u2019échappent, à vos propres prix',
@@ -70,6 +73,7 @@ fr: {
 },
 en: {
   nav1: 'The problem', nav2: 'Prome', nav3: 'The demo', navB: 'The loop', nav4: 'What you get back', nav5: 'The contract', nav6: 'Your questions', 's6.kaoly': 'Built for Kaoly',
+  's6.siteT': 'Scan to try it', 's6.siteD': 'The technician\u2019s screen, nothing to install', 's6.iosT': 'On iPhone', 's6.iosD': 'With TestFlight, then Prome',
   's1.b1': 'Your board needs', 's1.b2': '€1 million more a year.',
   's1.srcB': 'Brévane management committee, 19 November 2026: about €1 million a year of better results.',
   's1.legA': 'Every note is a van going back: about €106.', 's1.legB': 'a year is leaking, at your own prices',
@@ -443,7 +447,7 @@ let tour = null;                                    // la dernière slide vit pe
 def('s-fin', { build(tl, el) {
   tl.fromTo('#finMot .mask > span', { yPercent: 112 }, { yPercent: 0, duration: .9, ease: 'expo' }, 0);
   tl.fromTo('#finSlogan .mask > span', { yPercent: 112 }, { yPercent: 0, duration: .9, ease: 'expo' }, .3);
-  monte(tl, '#finKaoly', .9);
+  monte(tl, '#finKaoly', .9); monte(tl, '.qr', 1.2);
 }, enter() { if (!REDUCED && !SHOT) tour = gsap.fromTo('#finTour', { rotation: 0 }, { rotation: 360, duration: 80, ease: 'none', repeat: -1 }); },
   leave() { if (tour) { tour.kill(); tour = null; } } });
 
@@ -557,6 +561,7 @@ $('#ouvrir').addEventListener('click', e => { e.preventDefault(); e.stopPropagat
 addEventListener('pageshow', e => { if (e.persisted && /^#4/.test(location.hash)) { go(ids.indexOf('s-boucle'), 1, true); } });
 
 /* ---------- contrôleur ---------- */
+$('#s-fin').classList.toggle('iphone', IPHONE_OUVERT);
 const slides = $$('section.s'), ids = slides.map(s => s.id);
 let cur = -1, busy = null;
 function master(id) {
@@ -624,6 +629,7 @@ addEventListener('keydown', e => {
   else if (k === 'Home') go(0, -1);
   else if (k === 'End') go(ids.length - 1, -1);
   else if (l === 's' && demo) secours(!$('#secours').classList.contains('on'));
+  else if (l === 'q') $('#s-fin').classList.toggle('iphone');
   else if (l === 'l') changerLangue();
   else if (l === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
   else if (l === 'p') openPresenter();

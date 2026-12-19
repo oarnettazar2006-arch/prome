@@ -272,6 +272,11 @@ Bloquée par : O19 · Critère : démo 35, valeur 30, créativité 25 · Infos m
 - [x] Essai à 1 000 €, installation comprise, comme dans le devis et le contrat
 - [x] Les fonds vont jusqu'aux bords de l'écran, quelle que soit sa forme
 
+### X07 · QR code de l'application dans le deck · fini · 16h20
+Bloquée par : X06 · Critère : démo 35 · Infos manquantes : ouverture du lien TestFlight
+- [x] Dernière slide : un QR code ouvre l'écran du technicien, rien à installer
+- [x] Celui de l'app iPhone est prêt ; la touche Q l'affiche quand TestFlight accepte les testeurs
+
 ### X02 · README et schéma des agents IA · fini · 16h15
 Bloquée par : parcours complet en ligne · Critère : code 10 · Infos manquantes : -
 - [x] Fiche 09 du skill `kaoly`
