@@ -1,0 +1,17 @@
+[
+ {
+  "family": "Inter",
+  "weight": "100 900",
+  "file": "inter-latin-wght-normal.woff2"
+ },
+ {
+  "family": "JetBrains Mono",
+  "weight": "100 800",
+  "file": "jetbrains-mono-latin-wght-normal.woff2"
+ },
+ {
+  "family": "Barlow Condensed",
+  "weight": "600",
+  "file": "barlow-condensed-latin-600-normal.woff2"
+ }
+]

@@ -99,7 +99,7 @@ export function PiecesProbables({ pieces, fiche, lecon = false }: Props) {
             className="no-underline"
           />
           <p className="max-w-[34ch] flex-1 basis-60 text-[15px] leading-snug text-secondaire">
-            des pannes passées : la bonne pièce était dans les 3 premières. C&apos;était{" "}
+            des pannes passées : la pièce posée était dans les 3 premières. C&apos;était{" "}
             {PIECES_PROBABLES.sans} avant la leçon que PROME a trouvée seul.
           </p>
         </div>

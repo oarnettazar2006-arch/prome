@@ -272,6 +272,39 @@ await step(
 );
 
 await step(
+  "Le million",
+  () => send("GET", "/api/pertes"),
+  (r) => {
+    const { objectif, total, fuites = [], aFaireLundi = {}, controle = {}, avertissement = "", partRetours } = r.json ?? {};
+    const lists = Object.values(aFaireLundi);
+    return [
+      ok200(r),
+      [objectif?.montant === 1_000_000 && objectif?.source === "cr_codir_2026-11-19.md", "l'objectif du comité et sa source attendus"],
+      [fuites.length === 4 && fuites.every((f) => f.montant > 0 && f.formule && f.limite && f.source?.length > 0), "quatre fuites, chacune avec sa formule, sa source et sa limite"],
+      [total?.montant === fuites.reduce((s, f) => s + f.montant, 0), "un total égal à la somme des fuites"],
+      [partRetours?.montant === (fuites[0]?.montant ?? 0) + (fuites[1]?.montant ?? 0), "la part des retours attendue"],
+      [/pertes constatées/.test(avertissement), "« pertes constatées » attendu"],
+      [lists.length === 3 && lists.every((l) => l.nombre > 0 && l.lignes?.length > 0 && l.lignes.length <= 20), "trois listes de 20 lignes au plus"],
+      [controle.taux > 0.95, "plus de 95 % des vraies factures retrouvées au montant exact"],
+    ];
+  },
+  (j) =>
+    `${j.total.montant} € de pertes constatées, ${Math.round(j.partRetours.part * 100)} % dans les retours ; ${j.aFaireLundi.visitesAFacturer.nombre} visites encore facturables ; contrôle ${Math.round(j.controle.taux * 1000) / 10} %`,
+);
+
+await step(
+  "Un contrat échu, vu pendant l'appel",
+  () => send("POST", "/api/appels", { texte: "Bonjour, c'est Épicerie Nomade à Massy, notre cellule de refroidissement ne refroidit plus du tout.", enCours: true }),
+  (r) => [
+    ok200(r),
+    [r.json?.fiche?.client?.id === "CLI-10860", `client CLI-10860 attendu, reçu ${r.json?.fiche?.client?.id ?? "aucun"}`],
+    [r.json?.contratEchu?.depuis === "2024-12-31" && r.json?.contratEchu?.prixAnnuelHt > 0, "le contrat échu et son prix attendus"],
+    [!call?.contratEchu, "aucun contrat échu pour le client de la démo"],
+  ],
+  (j) => `${j.fiche.client.nom} : ${j.contratEchu.formule}, échu le ${j.contratEchu.depuis}, ${j.contratEchu.prixAnnuelHt} € par an`,
+);
+
+await step(
   "Le harness",
   () => send("GET", "/api/harness"),
   (r) => {

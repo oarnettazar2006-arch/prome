@@ -40,6 +40,11 @@ const RIGHTS = {
     niveau: "seul",
     raison: "Prome montre le prix et l'effet simulé. Il n'achète rien.",
   },
+  calculer_pertes: {
+    action: "Compter où l'entreprise perd de l'argent",
+    niveau: "seul",
+    raison: "Prome compte dans les fichiers et montre sa méthode. Il ne facture rien et n'écrit à personne.",
+  },
   montrer_dossier: {
     action: "Montrer au technicien les dossiers acceptés",
     niveau: "seul",
@@ -81,6 +86,16 @@ const RIGHTS = {
     action: "Acheter des pièces",
     niveau: "humain",
     raison: "L'argent est décidé par la présidente. Aucune route ne commande.",
+  },
+  envoyer_facture: {
+    action: "Envoyer une facture",
+    niveau: "humain",
+    raison: "Prome montre ce qui reste à facturer, avec la date limite. Aucune route n'envoie de facture.",
+  },
+  envoyer_proposition: {
+    action: "Proposer de nouveau un contrat",
+    niveau: "humain",
+    raison: "Prome montre l'ancien contrat pendant l'appel. La personne au téléphone décide. Aucune route n'envoie de proposition.",
   },
   envoyer_message: {
     action: "Envoyer un message à un client ou à un collègue",

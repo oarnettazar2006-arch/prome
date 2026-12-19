@@ -16,6 +16,8 @@ type Props = {
   pour?: string;
   /** Why the screen reads example data. The label itself always shows (team rule). */
   simule?: string;
+  /** The label itself, for a screen where everything is computed live on the event's data. */
+  mention?: string;
   /** First name of the person signed in on this screen: their portrait sits by the bell. */
   qui?: string;
   /**
@@ -34,7 +36,16 @@ type Props = {
  * Hovering a space in the rail slides out a card that says what is in it.
  * On a phone the rail lies down and becomes a black strip above the band.
  */
-export function Coquille({ ici, titre, pour, simule, qui, telephoneNu, children }: Props) {
+export function Coquille({
+  ici,
+  titre,
+  pour,
+  simule,
+  mention = "Données simulées",
+  qui,
+  telephoneNu,
+  children,
+}: Props) {
   const prets = ESPACES.filter((e) => e.pret);
   return (
     <div className="flex min-h-dvh flex-1 flex-col md:flex-row">
@@ -123,7 +134,7 @@ export function Coquille({ ici, titre, pour, simule, qui, telephoneNu, children 
           {/* One white capsule on the band: it reads on the red and on the grey alike. */}
           <div className="ml-auto flex h-11 shrink-0 items-center gap-1 rounded-full bg-white pr-1 pl-4 text-texte shadow-[0_10px_24px_-14px_rgba(11,11,12,0.6)]">
             <p role="note" title={simule} className="etiquette pr-1">
-              Données simulées
+              {mention}
             </p>
             <Notifications />
             {qui ? (

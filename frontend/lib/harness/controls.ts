@@ -126,6 +126,10 @@ export const PROOFS: { line: string; test: Control["test"] }[] = [
   { line: "montrer_dossier", test: { file: "engine/dossiers.test.mjs", name: "the phone finds its files" } },
   { line: "accepter_dossier", test: { file: "harness/harness.test.mjs", name: "a file is accepted by one route only, on a person's request" } },
   { line: "reserver_mac", test: { file: "engine/dossiers.test.mjs", name: "the key of the stage: one cookie that never holds it, and nobody without a key on the server" } },
+  { line: "calculer_pertes", test: { file: "engine/pertes.test.mjs", name: "the same figures as a separate count made from the raw files" } },
+  { line: "calculer_pertes", test: { file: "engine/pertes.test.mjs", name: "no euro is counted twice" } },
+  { line: "factures", test: { file: "engine/pertes.test.mjs", name: "the rule of the count finds the exact amount of the real invoices" } },
+  { line: "contrats", test: { file: "engine/pertes.test.mjs", name: "a client whose contract ended calls: the person on the phone sees it, and nobody else does" } },
   { line: "reserver_mac", test: { file: "engine/claude.test.mjs", name: "Mac on: Claude is never called, even when the Mac is slow or busy" } },
 ];
 

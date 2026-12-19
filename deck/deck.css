@@ -1,0 +1,110 @@
+/* Deck Prome. Couleurs, polices, verre, emblème et orbe repris de origin/main (DESIGN.md et globals.css, PR 42).
+   Scène fixe 1920 x 1080, mise à l'échelle de la fenêtre. */
+:root{
+  --obsidian:#0b0b0c; --white:#fff; --papier:#f7f5f0; --steel:#9ba3aa; --ink:#111214; --frost:#f5f2eb;
+  --braise:#e84524; --keep:#17794b; --keep-clair:#1e8e5a; --line-d:rgba(155,163,170,.22); --line-l:rgba(17,18,20,.14); --muted:#55595f;
+  --sans:'Inter',system-ui,sans-serif; --titre:'Barlow Condensed','Inter',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace; --m:120px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--obsidian);-webkit-font-smoothing:antialiased}
+body{font-family:var(--sans);color:var(--ink);transition:background-color .3s}
+p,h2,h3,ul,ol,figure{margin:0;padding:0} ul,ol{list-style:none}
+[hidden]{display:none!important}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--obsidian)}
+#fx{position:absolute;inset:0;z-index:50;pointer-events:none}
+section.s{position:absolute;inset:0;width:1920px;height:1080px;visibility:hidden;overflow:hidden}
+section.s.on{visibility:visible}
+.blanc{background:var(--white);color:var(--ink)}
+.titre{font-family:var(--titre);font-weight:600;text-transform:uppercase;letter-spacing:.004em;line-height:.98}
+.num{font-family:var(--titre);font-weight:600;line-height:.8;letter-spacing:0}
+.mask{display:block;overflow:hidden;padding-top:.06em}.mask>span{display:inline-block}
+.title{position:absolute;left:var(--m);top:78px;font-size:92px}
+.emb{display:block;width:1em;height:1em;flex:none;fill:currentColor}
+.bande{background:#160b0a url(assets/img/fond-origine-bande.webp) 0 0/1920px 1080px no-repeat;color:#fff}
+.onglet{position:relative;padding-left:20px;font:500 27px/1.2 var(--sans)}
+.onglet::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:5px;background:var(--steel)} .onglet.vert::before{background:var(--keep-clair)}
+
+/* 1. Les treize déplacements */
+.sombre{background:var(--obsidian);color:var(--frost)}
+.visites{position:absolute;left:var(--m);top:214px;width:960px}
+.visites li{position:relative;display:grid;grid-template-columns:176px 1fr auto;align-items:center;height:57px;border-bottom:1px solid var(--line-d);font:400 25px/1 var(--sans)}
+.visites time{font:500 22px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--steel)}
+.visites .neuf{font:400 22px/1 var(--sans);color:var(--steel)}
+.visites li.pompe .quoi{font-weight:600}
+.visites .trait{position:absolute;left:-24px;top:12px;width:5px;height:34px;background:var(--braise);transform-origin:50% 0}
+.droite{position:absolute;left:1210px;top:214px;width:600px}
+.gros{display:flex;align-items:center;gap:36px;height:246px;font:500 34px/1.25 var(--sans)}
+.gros b{flex:none;width:222px;font-size:290px;line-height:.78}
+.gros.alerte b{color:var(--braise)}
+#nuit{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#besoin,#choc,#machine{position:absolute;inset:0}
+.phrase1{position:absolute;left:var(--m);top:348px;font-size:178px;white-space:nowrap}
+#daf{position:absolute;left:var(--m);top:420px;width:1680px}
+.cite{font-size:132px;white-space:nowrap} html:lang(fr) .cite{font-size:108px} .qui{margin-top:30px;font:400 32px/1.3 var(--sans);color:var(--steel)}
+.montant{position:absolute;left:112px;top:78px;font-size:262px;line-height:.8;white-space:nowrap}
+.legende{position:absolute;left:var(--m);top:322px;font-size:58px;white-space:nowrap}
+.date{position:absolute;left:1090px;top:78px;font-size:104px;color:var(--steel);white-space:nowrap}
+.reponse{position:absolute;left:1090px;top:78px;width:720px} .voici{font-size:99px;white-space:nowrap} html:lang(fr) .voici{font-size:64px;line-height:1.5}
+.plus{display:flex;align-items:baseline;gap:16px;margin-top:20px;font:400 27px/1.2 var(--sans);color:var(--steel);white-space:nowrap} .plus b{font-size:46px;color:var(--frost)}
+.cause{position:absolute;left:var(--m);top:434px;font-size:72px;white-space:nowrap} html:lang(fr) .cause{font-size:66px} .braise{color:var(--braise)}
+#choc .source{bottom:30px} .mois li{position:absolute;top:980px;font:500 22px/1 var(--sans);color:var(--steel)}
+#graine{position:absolute;left:0;top:0;background:var(--braise);opacity:0;z-index:2}
+.source{position:absolute;left:var(--m);bottom:42px;font:400 20px/1.3 var(--sans);color:var(--steel)}
+
+/* 2. Prome */
+.voile{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,12,.5),rgba(11,11,12,0) 70%),linear-gradient(to bottom,rgba(11,11,12,0) 42%,rgba(11,11,12,.72))}
+.marque{position:absolute;left:var(--m);top:150px;display:flex;align-items:center;gap:.17em;font-size:268px;line-height:1}
+.marque .emb{font-size:1.14em} .mot{font-weight:700;letter-spacing:-.012em}
+.slogan{position:absolute;left:112px;top:622px;font-size:250px;white-space:nowrap} html:lang(fr) .slogan{font-size:212px}
+.lu{position:absolute;left:124px;top:914px;font:500 42px/1.3 var(--sans);letter-spacing:-.01em}
+
+/* 3. Le bouton, dans le cadre de l'application (Coquille) */
+.rail{position:absolute;left:0;top:0;width:108px;height:1080px} .rail .emb{font-size:46px;margin:26px auto 0}
+.barre{position:absolute;left:108px;right:0;top:0;height:96px;display:flex;align-items:center;padding:0 48px;border-bottom:1px solid var(--line-l)} .barre .titre{font-size:42px}
+.appel{position:absolute;left:108px;right:0;top:236px;text-align:center;font-size:190px}
+.bouton{position:absolute;left:1014px;top:520px;width:980px;height:240px;margin-left:-490px;display:flex;align-items:center;gap:48px;padding-left:24px;border-radius:120px;overflow:hidden;white-space:nowrap;background:var(--ink);color:#fff;text-decoration:none;cursor:pointer}
+.bouton:focus-visible{outline:5px solid var(--braise);outline-offset:12px}
+.libelle{font-size:116px;padding-bottom:6px}
+.adresse{position:absolute;left:108px;right:0;top:822px;text-align:center;font:500 28px/1 var(--mono);color:var(--muted)}
+.secours{position:absolute;inset:0;background:var(--papier);display:none;z-index:5}
+.secours.on{display:block}
+.secours figcaption{height:72px;display:flex;align-items:center;justify-content:center;background:var(--ink);color:#fff;font:500 25px/1 var(--sans)}
+.secours img{display:block;width:1792px;height:1008px;margin:0 auto}
+.orbe{position:relative;display:block;width:1em;height:1em;flex:none;font-size:192px}
+.orbe-corps{position:absolute;inset:0;overflow:hidden;border-radius:50%;background:radial-gradient(circle at 50% 46%,#fff 0%,#f6f3ee 62%,#e4dfd7 100%);box-shadow:inset 0 0 0 .01em rgba(232,69,36,.5),inset 0 -.05em .1em rgba(17,18,20,.12);animation:ondule 4.6s ease-in-out infinite}
+.orbe-liquide{position:absolute;inset:13%;border-radius:50%;background:radial-gradient(circle at 40% 66%,#0b0b0c 0%,rgba(11,11,12,.92) 16%,rgba(11,11,12,0) 44%),conic-gradient(from 0deg,#ff7a4f 0deg,#e84524 95deg,#7c1b0c 165deg,#2a0f0b 255deg,#c4381a 320deg,#ff7a4f 360deg);filter:blur(.04em);animation:tourne 7s linear infinite}
+.orbe-corps::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.78),rgba(255,255,255,0) 38%),radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 38%,rgba(255,255,255,.5) 70%),repeating-linear-gradient(98deg,rgba(255,255,255,.26) 0,rgba(255,255,255,.26) .012em,rgba(17,18,20,.07) .012em,rgba(17,18,20,.07) .04em)}
+.orbe-coeur{position:absolute;inset:0;margin:auto;font-size:.52em;color:#fff;opacity:.93;filter:drop-shadow(0 .014em .03em rgba(11,11,12,.55));animation:tourne 26s linear infinite reverse}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@keyframes ondule{0%,100%{border-radius:50%}25%{border-radius:47% 53% 51% 49%/52% 48% 52% 48%}50%{border-radius:52% 48% 47% 53%/48% 53% 47% 52%}75%{border-radius:49% 51% 53% 47%/53% 47% 51% 49%}}
+
+/* 4. Ce que Prome y change : aujourd'hui, puis ensuite */
+.decision{position:absolute;left:var(--m);top:226px;width:980px}
+.env{margin-top:40px;font:500 42px/1 var(--sans)}
+.heures{display:flex;align-items:baseline;gap:30px;margin:30px 0 0 -8px} .heures b{font-size:440px;line-height:.74} .heures .titre{font-size:150px}
+.quoi4{margin:36px 0 38px;font:600 38px/1.25 var(--sans)} .euros{color:var(--keep)}
+.ligne{display:grid;grid-template-columns:280px 1fr;align-items:center;height:112px;border-top:1px solid var(--line-l);font:400 29px/1.33 var(--sans)}
+.ligne b{font-size:92px}
+.suite{position:absolute;left:1210px;top:226px;width:590px} .suite>div{padding:32px 0 32px;border-bottom:1px solid var(--line-l)} .suite .titre{font-size:70px}
+.phrase{margin-top:20px;font:400 29px/1.38 var(--sans)}
+.essai{position:absolute;left:1210px;top:896px;width:590px;height:116px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--ink);color:#fff;font-size:42px;white-space:nowrap}
+
+/* 5. Le contrat */
+.pan{position:absolute;left:0;top:0;width:440px;height:1080px;overflow:hidden}
+.marque.petit{left:56px;top:56px;font-size:72px}
+.filigrane{position:absolute;left:-60px;bottom:-260px;font-size:820px;opacity:.5;mix-blend-mode:overlay}
+.contrat{position:absolute;left:540px;top:64px;width:1260px;height:958px;display:flex;flex-direction:column}
+.contrat h2{font-size:104px} .parties{margin-top:18px;font:400 29px/1.35 var(--sans);color:var(--muted)}
+.colonnes{display:grid;grid-template-columns:1fr 1fr;gap:72px;margin-top:52px}
+.colonnes h3{font:600 31px/1.2 var(--sans);letter-spacing:-.01em;padding-bottom:18px;border-bottom:3px solid var(--ink)}
+.colonnes li{display:flex;align-items:center;min-height:104px;border-bottom:1px solid var(--line-l);font:400 29px/1.35 var(--sans)}
+.contrat.avecprix .colonnes{margin-top:36px} .contrat.avecprix li{min-height:78px;font-size:26px}
+.prix{display:grid;grid-template-columns:1fr 1fr;gap:10px 72px;margin-top:34px} .prix span{display:block;font:500 27px/1.2 var(--sans);margin-bottom:20px} .prix b{display:block;font-size:104px} .raison{grid-column:1/3;margin-top:22px;font:600 30px/1.3 var(--sans)}
+.signatures{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:72px;margin-top:auto;font:500 24px/1.3 var(--sans)}
+.signatures i{display:block;height:58px;border-bottom:2px solid var(--ink);transform-origin:0 50%}
+
+/* Transitions */
+.anneau{position:absolute;width:0;height:0}
+.anneau i{position:absolute;left:0;top:0;display:block;border-radius:17px;background:var(--frost)}
+.feuille,.disque{position:absolute;background:var(--ink)} .disque{display:grid;place-items:center;border-radius:50%;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}}

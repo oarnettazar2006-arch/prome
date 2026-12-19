@@ -12,6 +12,7 @@ export default function AppelPage() {
       ici="/appel"
       titre="Appels"
       pour="Service client et planning · une décision à la fois"
+      mention="Entreprise fictive, calculs en direct"
       simule="Vrai moteur, sur le jeu de données de l'événement. Aucun vrai client, aucun message envoyé."
     >
       {/* On a computer the screen holds in the window: the page never scrolls, a long

@@ -2,9 +2,9 @@
 // Nothing is ever read from a recorded answer.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
+import { getClient, getContractOfClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
-import type { AppelsResponse, Etape, Moteur, MoteurDetail, RegleLecon } from "../../api/types.ts";
+import type { AppelsResponse, ContratEchu, Etape, Moteur, MoteurDetail, RegleLecon } from "../../api/types.ts";
 import { refusedInCall } from "../../harness/refusals.ts";
 import { withHumanSeverity } from "../learning/correction.ts";
 import { askModels } from "../readers.ts";
@@ -57,6 +57,16 @@ function countClients(): number {
     JSON.parse(readFileSync(join(process.cwd(), "lib", "data", "generated", "meta.json"), "utf8")) as { clients: number }
   ).clients;
   return clientCount;
+}
+
+// ---------- the contract ----------
+
+/** A contract that ended because nobody signed again. Not one that the client cancelled, nor one that runs under another file. */
+function endedContract(client: Client): ContratEchu | null {
+  const contract = getContractOfClient(client.id);
+  if (contract?.statut !== "échu non renouvelé" || !contract.fin) return null;
+  if (client.memeSiret.some((id) => getClient(id)?.sousContrat)) return null;
+  return { depuis: contract.fin, formule: contract.formule, prixAnnuelHt: contract.prixAnnuelHt };
 }
 
 // ---------- the form ----------
@@ -136,6 +146,7 @@ export function buildAnswer(
     (g) => ({ detail: `${g.niveau}, ${plural(g.raisons.length, "raison")}` }),
   );
 
+  const contratEchu = client && endedContract(client);
   return {
     moteur,
     ...(moteurDetail && { moteurDetail }),
@@ -148,6 +159,7 @@ export function buildAnswer(
     },
     gravite,
     questionsAPoser: questions,
+    ...(contratEchu && { contratEchu }),
     ...(heard.model && { refus: refusedInCall(heard.model, client, match.near) }),
     etapes,
   };
