@@ -268,6 +268,11 @@ Bloquée par : A13 · Critère : démo 35 · Infos manquantes : -
 - [x] Chaque case de la table dit le fait en mots (« Free », « Same site »), et « Not stated » quand le moteur ne dit rien (demande d'Amdy, 16h39)
 - [x] Un lien « Send someone else » ouvre la décision pour écrire un autre nom : le moteur ne compare que trois personnes
 
+### A15 · Appel d'exemple à deux voix · fini · 16h59
+Bloquée par : A14 · Critère : démo 35 · Infos manquantes : -
+- [x] Le premier appel d'exemple fait entendre le service client, puis le client (demande d'Oscar, 16h48)
+- [x] Le moteur rend la même fiche et la même gravité avec une ou deux voix
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
