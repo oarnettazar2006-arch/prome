@@ -173,6 +173,8 @@ export class PartModel {
   private byType = new Map<string, Counter>();
   private ownRefs = new Map<string, Map<string, number>>();
   private numbers = new Map<string, Map<string, number>>();
+  /** Reference of each number of a family for a brand, or null when the catalogue does not have it. */
+  private references = new Map<string, Map<string, string | null>>();
   private brandCode = new Map<string, string>();
   private sharedFamilies = new Set<string>();
 
@@ -245,13 +247,18 @@ export class PartModel {
       if (!code) continue;
       const own = this.ownRefs.get(`${q.type}|${q.marque}|${family}`);
       const numbers = this.numbers.get(family) as Map<string, number>;
+      const known = child(this.references, `${family}-${code}`, () => new Map<string, string | null>());
       let ownTotal = 0;
       if (own) for (const v of own.values()) ownTotal += v;
       let total = 0;
       for (const v of numbers.values()) total += v;
       for (const [number, k] of numbers) {
-        const ref = `${family}-${code}-${number}`;
-        if (!this.exists(ref)) continue;
+        let ref = known.get(number);
+        if (ref === undefined) {
+          const name = `${family}-${code}-${number}`;
+          known.set(number, (ref = this.exists(name) ? name : null));
+        }
+        if (ref === null) continue;
         out.set(ref, (weight * ((own?.get(ref) ?? 0) + (NUMBER * k) / total)) / (ownTotal + NUMBER));
       }
     }

@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Prome, the app
 
-## Getting Started
+One Next.js app: the screens, the server routes, and the engine behind them.
 
-First, run the development server:
+| Folder | What it does |
+|---|---|
+| `app/` | Screens. `app/api/` holds the server routes: they check the input, call the engine, and format the answer. |
+| `components/` | Interface components. |
+| `lib/data/` | Reads Brévane's files. `prepare.mjs` turns `../data` (47 MB, two sites, two formats) into small files in `generated/`. |
+| `lib/engine/` | The decisions: probable parts, technician, spoken brief, president's decision. Plain, explainable computation. Each file has its tests next to it. `lib/engine/learning/` is the loop: the exam of a rule, the ideas Prome tries alone, the lessons from human corrections. |
+| `lib/api/` | Types shared by the routes and the screens. The contract is in [`../docs/API.md`](../docs/API.md). |
 
-```bash
+## Run it
+
+Needs Node.js 22 or newer.
+
+```text
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Check it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+npm run test:data      # row counts and known cases, against the official files
+npm run test:engine    # engine rules, and accuracy measured on visits it has never seen
+npm run lint
+npm run build
+```
 
-## Learn More
+The CI runs all four on every pull request.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run data` rebuilds `lib/data/generated/` from the official dataset.

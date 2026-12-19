@@ -3,6 +3,7 @@
 import { getAllVisits, getClient, getPart, getTechnicians } from "../../data/index.ts";
 import type { Client, Machine, Visit } from "../../data/index.ts";
 import { allMachines } from "../parts.ts";
+import { rienFait } from "../recurrence.ts";
 import { recurrenceOf } from "../technician.ts";
 import type { Infos, PartCase } from "./model.ts";
 
@@ -80,7 +81,7 @@ export function infosAt(
   let lastPart = "aucune";
   let lastBreakdown: string | null = null;
   for (const v of visits) {
-    if (!v.date || v.date >= date || v.statut !== "terminee") continue;
+    if (!v.date || v.date >= date || v.statut !== "terminee" || rienFait(v)) continue;
     if (v.resultat === "resolu" && v.piecesCitees.length > 0) lastPart = v.piecesCitees[0].split("-")[0];
     if (v.type === "depannage" || v.type === "revisite") lastBreakdown = v.date;
   }
@@ -119,7 +120,8 @@ export function loadHistory(): History {
   for (const [machineId, list] of byMachine) {
     const m = machines.get(machineId);
     if (!m || !m.type) continue;
-    list.sort((a, b) => (a.date as string).localeCompare(b.date as string) || a.id.localeCompare(b.id));
+    const key = (v: Visit) => `${v.date}|${v.id}`;
+    list.sort((a, b) => (key(a) < key(b) ? -1 : 1));
     const client = getClient(m.clientId);
     for (const v of list) {
       const isBreakdown = v.type === "depannage";
@@ -128,7 +130,8 @@ export function loadHistory(): History {
       const paris = m.site === PARIS && v.site === PARIS;
       if (paris && isBreakdown && v.statut !== "annulee")
         breakdowns.push({ date: v.dateDemande ?? date, machineId, clientId: m.clientId });
-      if (v.statut !== "terminee") continue;
+      // Nobody at the door: the call above is real, but this is neither a success, nor a failure, nor a first look.
+      if (v.statut !== "terminee" || rienFait(v)) continue;
       if (paris && v.technicien)
         visits.push({
           date,
@@ -153,7 +156,7 @@ export function loadHistory(): History {
         });
     }
   }
-  const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date);
+  const byDate = (a: { date: string }, b: { date: string }) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   cases.sort(byDate);
   visits.sort(byDate);
   breakdowns.sort(byDate);

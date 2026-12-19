@@ -6,6 +6,7 @@
 import { getPart, getPartLocations, getPlannedVisits, getTechnicians, getVisitsOfMachine, isWorking } from "../data/index.ts";
 import type { Site, Technician } from "../data/index.ts";
 import type { Recurrence } from "../api/types.ts";
+import { dateParlee, familleDe, pieceRepetee, refsChangees, rienFait } from "./recurrence.ts";
 
 export interface TechInput {
   site: Site;
@@ -48,38 +49,23 @@ function familyLabel(ref: string): string {
  * Does the fault come back on this machine, before `date`? Two rules:
  * - a finished breakdown or return visit in the 90 days before;
  * - a part family (first segment of the reference) replaced at least twice within 12 months,
- *   the last time less than 12 months ago. A replacement is a finished, resolved visit citing the part.
+ *   the last time less than 12 months ago. Same detection as the brief: see `refsChangees` in recurrence.ts.
  */
 export function recurrenceOf(machineId: string | null, date: string): Recurrence | null {
   if (!machineId) return null;
   const visits = getVisitsOfMachine(machineId).filter((v) => v.date !== null && v.date < date);
-  const byFamily = new Map<string, { date: string; ref: string }[]>();
-  for (const v of visits) {
-    if (v.statut !== "terminee" || v.resultat !== "resolu") continue;
-    for (const ref of v.piecesCitees) {
-      const fam = ref.split("-")[0];
-      const a = byFamily.get(fam) ?? [];
-      a.push({ date: v.date as string, ref });
-      byFamily.set(fam, a);
-    }
-  }
-  const yearAgo = shift(date, -365);
-  let best: { n: number; first: string; last: string; ref: string } | null = null;
-  for (const list of byFamily.values()) {
-    list.sort((a, b) => a.date.localeCompare(b.date));
-    const last = list[list.length - 1];
-    if (last.date < yearAgo) continue;
-    const inWindow = list.filter((x) => x.date >= shift(last.date, -365));
-    if (inWindow.length < 2) continue;
-    if (!best || inWindow.length > best.n || (inWindow.length === best.n && last.date > best.last))
-      best = { n: inWindow.length, first: inWindow[0].date, last: last.date, ref: last.ref };
-  }
-  if (best) {
-    const label = familyLabel(best.ref);
+  // The same detection and the same rule as the technician brief (recurrence.ts).
+  const changes: { famille: string; date: string; ref: string }[] = [];
+  for (const v of visits)
+    for (const ref of refsChangees(v)) changes.push({ famille: familleDe(ref), date: v.date as string, ref });
+  const repeated = pieceRepetee(changes, date);
+  if (repeated) {
+    const sample = changes.filter((c) => c.famille === repeated.famille && c.date === repeated.derniere).pop();
+    const label = familyLabel(sample?.ref ?? repeated.famille);
     return {
       regle: "piece_repetee",
-      nombre: best.n,
-      motif: `${label} changé${label.toLowerCase().endsWith("e") ? "e" : ""} ${best.n} fois entre ${monthYear(best.first)} et ${monthYear(best.last)}`,
+      nombre: repeated.fois,
+      motif: `${label} changé${label.toLowerCase().endsWith("e") ? "e" : ""} ${repeated.fois} fois entre ${monthYear(repeated.premiere)} et ${monthYear(repeated.derniere)}`,
     };
   }
   const limit = shift(date, -90);
@@ -87,9 +73,10 @@ export function recurrenceOf(machineId: string | null, date: string): Recurrence
     (v) =>
       (v.date as string) >= limit &&
       v.statut === "terminee" &&
+      !rienFait(v) &&
       (v.type === "depannage" || v.type === "revisite"),
   );
-  if (recent) return { regle: "90_jours", nombre: 0, motif: `Dépannage terminé le ${recent.date} sur cette machine, moins de 90 jours avant` };
+  if (recent) return { regle: "90_jours", nombre: 0, motif: `Dépannage terminé ${dateParlee(recent.date as string, date)} sur cette machine, moins de 90 jours avant` };
   return null;
 }
 

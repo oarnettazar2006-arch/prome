@@ -27,6 +27,7 @@ import { BASE } from "./learning/model.ts";
 import { rankParts } from "./parts.ts";
 import type { SimilarCase } from "./parts.ts";
 import { chooseTechnician, recurrenceOf } from "./technician.ts";
+import { buildOptions } from "./options.ts";
 
 export { RequestError };
 export const DEFAULT_DATE = "2026-12-01";
@@ -136,6 +137,7 @@ function empty(date: string, raison: string): PropositionsResponse {
     date,
     pieces: [],
     technicien: null,
+    options: [],
     casSemblables: 0,
     recurrence: null,
     leconsAppliquees: [],
@@ -207,11 +209,24 @@ export function proposer(req: CheckedRequest): PropositionsResponse {
     parts: pieces.map((p, i) => ({ ref: p.ref, libelle: p.libelle, score: ranked[i].score })),
     recurrent: recurrence !== null,
   });
+  const options = choice
+    ? buildOptions({
+        site: clientSite,
+        date,
+        creneau: req.creneau,
+        machineId: machine.id,
+        machineType: machine.type,
+        parts: pieces.map((p, i) => ({ ref: p.ref, libelle: p.libelle, score: ranked[i].score })),
+        conseille: choice.matricule,
+        raisonsConseille: choice.raisons,
+      })
+    : [];
   return {
     moteur: "cloud",
     date,
     pieces,
     technicien: choice,
+    options,
     casSemblables: nbCas,
     recurrence,
     leconsAppliquees: lessons.applied,
