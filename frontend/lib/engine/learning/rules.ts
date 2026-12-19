@@ -2,7 +2,7 @@
 // Each rule is written before its test: what it measures, and the gap it expects.
 // Success of a visit = settled on that visit. No rate of a person ever leaves this file:
 // people are only compared by group, and the groups are only used to compute one gap.
-import { YEAR2_START, type Grouped, type Pair, type Sample, type Window } from "./exam.ts";
+import { YEAR2, YEAR2_START, measure, type Grouped, type Pair, type Sample, type Window } from "./exam.ts";
 import { ageBand, cut, shiftDays, type FinishedVisit, type History } from "./history.ts";
 
 export interface KnownRule {
@@ -13,7 +13,11 @@ export interface KnownRule {
   measures: string;
   /** Gap expected before the test. 0.05 = 5 points. */
   expected: number;
+  /** How many times year 2 was read for this rule. Each one raises the bar of every rule. */
+  tries: number;
   sample: (h: History, w: Window) => Sample;
+  /** What the verdict does not say, measured now. */
+  limit?: (h: History) => string | null;
 }
 
 /**
@@ -102,17 +106,33 @@ function bestOnType(h: History, w: Window): Sample {
   return { kind: "groups", rows };
 }
 
-// ---------- 3. a senior or confirmed technician on a fault that comes back ----------
+// ---------- 3. the level of the technician ----------
 
-function experiencedOnReturn(h: History, w: Window): Sample {
+/**
+ * The group of seniors and confirmed technicians against the group of juniors, on every breakdown.
+ * First written for the faults that come back only. An independent review showed the same gap on the
+ * other faults, so the rule now speaks about the level. Year 2 was read twice: it counts as two tries.
+ */
+function levelGroups(h: History, w: Window, only: (v: FinishedVisit) => boolean = () => true): Sample {
   const rows: Grouped[] = [];
   for (const v of tested(h, w)) {
-    if (!v.comesBack) continue;
     const level = h.levels.get(v.technician);
-    if (level !== "senior" && level !== "confirmé" && level !== "junior") continue;
+    if (!only(v) || (level !== "senior" && level !== "confirmé" && level !== "junior")) continue;
     rows.push({ withRule: level !== "junior", ok: ok(v), stratum: v.type, cluster: v.technician });
   }
   return { kind: "groups", rows };
+}
+
+/** Is the gap special to the faults that come back? */
+function levelLimit(h: History): string | null {
+  const back = measure(levelGroups(h, YEAR2, (v) => v.comesBack));
+  const other = measure(levelGroups(h, YEAR2, (v) => !v.comesBack));
+  if (!back || !other) return null;
+  const fr = (x: number) => (100 * x).toFixed(1).replace(".", ",");
+  const apart = Math.abs(back.gap - other.gap) > 2 * Math.hypot(back.uncertainty, other.uncertainty);
+  return `${fr(back.gap)} points d'écart sur les pannes qui reviennent, ${fr(other.gap)} sur les autres : ${
+    apart ? "l'effet n'est pas le même." : "l'effet du niveau est général, pas propre aux pannes qui reviennent."
+  }`;
 }
 
 // ---------- 4. one breakdown brings another at the same client ----------
@@ -179,6 +199,7 @@ export const KNOWN_RULES: KnownRule[] = [
     measures:
       "Pannes réglées à la première visite, sur des machines déjà vues : le même technicien contre un autre, à type d'appareil et niveau égaux.",
     expected: USEFUL_GAP,
+    tries: 1,
     sample: sameTechnician,
   },
   {
@@ -187,14 +208,17 @@ export const KNOWN_RULES: KnownRule[] = [
     measures:
       "Pannes réglées à la première visite : la meilleure moitié de l'année 1 contre l'autre moitié, à type d'appareil et niveau égaux, 15 pannes au moins chacun.",
     expected: USEFUL_GAP,
+    tries: 1,
     sample: bestOnType,
   },
   {
-    id: "experience-panne-repetee",
-    text: "Envoyer un technicien senior ou confirmé sur une panne qui revient.",
-    measures: "Pannes qui reviennent, réglées à la visite : senior ou confirmé contre junior, à type d'appareil égal.",
+    id: "niveau-technicien",
+    text: "Le groupe des seniors et confirmés règle plus de pannes à la première visite que le groupe des juniors.",
+    measures: "Toutes les pannes réglées à la première visite : un groupe contre l'autre, à type d'appareil égal.",
     expected: USEFUL_GAP,
-    sample: experiencedOnReturn,
+    tries: 2,
+    sample: (h, w) => levelGroups(h, w),
+    limit: levelLimit,
   },
   {
     id: "effet-domino",
@@ -202,6 +226,7 @@ export const KNOWN_RULES: KnownRule[] = [
     measures:
       "Une autre machine du client en panne dans les 30 jours, contre les mêmes jours chez le même client un an plus tôt.",
     expected: USEFUL_GAP,
+    tries: 1,
     sample: domino,
   },
   {
@@ -210,6 +235,7 @@ export const KNOWN_RULES: KnownRule[] = [
     measures:
       "Machines en panne au moins une fois pendant la période : trois pannes ou plus dans les 12 mois d'avant, contre moins de trois, à type et âge égaux.",
     expected: USEFUL_GAP,
+    tries: 1,
     sample: fragile,
   },
 ];

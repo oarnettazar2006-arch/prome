@@ -1,14 +1,14 @@
 // Run: npm --prefix frontend run test:engine   (node --test, no library)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { barFor, judge, measure, runExam, RETEST_START, YEAR2_START } from "./exam.ts";
+import { barFor, judge, measure, runExam, MIN_CHANGED, RETEST_START, YEAR2_START } from "./exam.ts";
 import { cut, loadHistory, parisBreakdowns } from "./history.ts";
 import { BASE } from "./model.ts";
 import { KNOWN_RULES, learnFragile, learnHabits } from "./rules.ts";
 import { examIdea, searchIdeas } from "./search.ts";
-import { checkRule, examPartRule, humanSeverity, wordForPart } from "./correction.ts";
+import { checkRule, examPartRule, humanSeverity, wordsForPart } from "./correction.ts";
 import { learningCurve } from "./curve.ts";
-import { apprentissage, checkDecision, decide, examen, learnedSettings } from "./journal.ts";
+import { apprentissage, buildMemory, checkDecision, decide, examen, learnedSettings } from "./journal.ts";
 import { RequestError } from "../errors.ts";
 import { checkFiche, checkRequest, proposer } from "../propositions.ts";
 import { getTechnicians } from "../../data/index.ts";
@@ -22,6 +22,8 @@ function dice(seed) {
   };
 }
 const h = loadHistory();
+/** The bars of the app: every rule of the journal, then one more test for a correction. */
+const { bar: BAR, correctionBar: CORRECTION_BAR } = buildMemory(h);
 const FICHE = {
   client: { id: "CLI-21741", nom: "x", ville: null, sousContrat: false },
   machine: { id: "EQ-242112", type: null, marque: null },
@@ -49,11 +51,12 @@ test("date wall: changing year 2 changes nothing of what is learned", () => {
   const pastOther = cut(other, YEAR2_START);
   assert.deepEqual(learnHabits(pastOther), learnHabits(past));
   assert.deepEqual(learnFragile(pastOther, YEAR2_START), learnFragile(past, YEAR2_START));
-  const word = (p) => wordForPart(p, "Machine à glaçons", "Frigonord", "POMPE-FRI-100", "elle fait de l'eau au lieu de glaçons");
-  assert.equal(word(pastOther), word(past));
+  const word = (p) => wordsForPart(p,"Machine à glaçons", "Frigonord", "POMPE-FRI-100", "elle fait de l'eau au lieu de glaçons");
+  assert.ok(word(past).length > 0);
+  assert.deepEqual(word(pastOther), word(past));
   // The exam itself does read year 2: its result must move.
   const found = searchIdeas(h).found[0];
-  assert.notEqual(examIdea(other, found).year2.after, examIdea(h, found).year2.after);
+  assert.notEqual(examIdea(other, found, BAR).year2.after, examIdea(h, found, BAR).year2.after);
   // And changing year 1 does change what is learned.
   const flipped = { ...h, visits: h.visits.map((v) => ({ ...v, ok: v.date < YEAR2_START ? !v.ok : v.ok })) };
   assert.notDeepEqual(learnHabits(cut(flipped, YEAR2_START)), learnHabits(past));
@@ -77,26 +80,27 @@ test("an invented rule without effect is rejected", () => {
       .filter((v) => v.breakdown && v.date >= w.from && v.date < w.to)
       .map((v) => ({ withRule: coin.get(v), ok: v.ok ? 1 : 0, stratum: v.type, cluster: v.technician })),
   });
-  assert.equal(runExam(sample, 0.05).status, "rejetee");
+  assert.equal(runExam(sample, 0.05, BAR).status, "rejetee");
   // An invented information about the machine does not pass the bar of the search either.
   const noisy = { ...h, cases: h.cases.map((c) => ({ ...c, infos: { ...c.infos, hasard: String(Math.floor(r() * 4)) } })) };
   const idea = { id: "hasard", text: "Un tirage au hasard", apply: (s) => ({ ...s, infos: [...s.infos, "hasard"] }) };
   assert.deepEqual(searchIdeas(noisy, [idea]).found, []);
   // Even if it were sent to the exam, it would fail.
-  assert.notEqual(examIdea(noisy, { without: BASE, with: idea.apply(BASE) }).status, "gardee");
+  assert.notEqual(examIdea(noisy, { without: BASE, with: idea.apply(BASE) }, BAR).status, "gardee");
 });
 
 test("a few useless rules pass by luck, not more than the exam promises", () => {
-  // 300 coins on the real visits. At twice the uncertainty, 2.3 % are expected to pass.
+  // 300 coins on the real visits. At the bar of the journal, about 0.3 % can pass, before the gap announced.
   const visits = h.visits.filter((v) => v.breakdown && v.date >= YEAR2_START);
   let kept = 0;
   for (let i = 0; i < 300; i++) {
     const r = dice(1000 + i);
     const rows = visits.map((v) => ({ withRule: r() < 0.3, ok: v.ok ? 1 : 0, stratum: v.type, cluster: v.technician }));
-    if (judge(measure({ kind: "groups", rows }), 0.05) === "gardee") kept++;
+    // Announced gap of 0: only the bar is tested here.
+    if (judge(measure({ kind: "groups", rows }), 0, BAR) === "gardee") kept++;
   }
-  console.log(`300 règles au hasard : ${kept} gardées avant le second test`);
-  assert.ok(kept <= 15, `${kept} useless rules kept out of 300`);
+  console.log(`300 règles au hasard : ${kept} au-dessus de la barre`);
+  assert.ok(kept <= 5, `${kept} useless rules above the bar out of 300`);
 });
 
 test("a rule with too few cases says so", () => {
@@ -105,18 +109,59 @@ test("a rule with too few cases says so", () => {
     rows: Array.from({ length: n }, (_, i) => ({ before: 0, after: 1, cluster: String(i) })),
   });
   // Even a perfect rule: 29 cases are not enough, 30 are.
-  assert.equal(runExam(few(29), 0.1).status, "pas_assez_de_cas");
-  assert.equal(runExam(few(0), 0.1).status, "pas_assez_de_cas");
-  assert.equal(runExam(few(30), 0.1).status, "gardee");
+  assert.equal(runExam(few(29), 0.1, BAR).status, "pas_assez_de_cas");
+  assert.equal(runExam(few(0), 0.1, BAR).status, "pas_assez_de_cas");
+  assert.equal(runExam(few(30), 0.1, BAR).status, "gardee");
   // Through the product: a word almost never heard.
   const l = examen({
-    regle: { type: "piece", typeMachine: "Hotte d'extraction", marque: "Thermaline", mot: "zzzz", ref: "MOTEX-THE-100" },
+    regle: { type: "piece", typeMachine: "Hotte d'extraction", marque: "Thermaline", mots: ["zzzz"], ref: "MOTEX-THE-100" },
   }).lecon;
   assert.equal(l.statut, "pas_assez_de_cas");
   assert.match(l.motif, /Aucun cas.*30/);
   // Enough cases, but too noisy to decide: not rejected either.
-  assert.equal(judge({ before: 0.6, after: 0.62, gap: 0.02, uncertainty: 0.02, n: 500, smallest: 100 }, 0.05), "pas_assez_de_cas");
-  assert.equal(judge({ before: 0.6, after: 0.61, gap: 0.01, uncertainty: 0.01, n: 5000, smallest: 2000 }, 0.05), "rejetee");
+  const groups = (gap, uncertainty) => ({ before: 0.6, after: 0.6 + gap, gap, uncertainty, n: 5000, smallest: 2000, changed: null });
+  assert.equal(judge(groups(0.02, 0.02), 0.05, BAR), "pas_assez_de_cas");
+  assert.equal(judge(groups(0.01, 0.01), 0.05, BAR), "rejetee");
+});
+
+test("a correction is not kept on four or five changed cases, nor with a negative retest", () => {
+  // 5 wins and no loss out of 47: above the bar, still luck.
+  const rows = (wins, n) => Array.from({ length: n }, (_, i) => ({ before: 0, after: i < wins ? 1 : 0, cluster: String(i) }));
+  const five = measure({ kind: "pairs", rows: rows(5, 47) });
+  assert.ok(five.gap > 2 * five.uncertainty);
+  assert.equal(judge(five, 0.1, 2), "pas_assez_de_cas");
+  assert.equal(judge(measure({ kind: "pairs", rows: rows(MIN_CHANGED - 1, 47) }), 0.1, BAR), "pas_assez_de_cas");
+  assert.equal(judge(measure({ kind: "pairs", rows: rows(MIN_CHANGED, 47) }), 0.1, BAR), "gardee");
+  // Good over the year, negative on 10 cases at the end: too few to reject, enough not to keep.
+  const bad = Array.from({ length: 10 }, (_, i) => ({ before: i === 0 ? 1 : 0, after: 0, cluster: String(i) }));
+  const r = runExam((w) => ({ kind: "pairs", rows: w.from === RETEST_START ? bad : rows(20, 60) }), 0.1, BAR);
+  assert.equal(r.confirmed, false);
+  assert.equal(r.status, "pas_assez_de_cas");
+  // The two real cases found by the review.
+  for (const regle of [
+    { type: "piece", typeMachine: "Machine à glaçons", marque: "Inoxa", mots: ["glace"], ref: "ELECV-INO-114" },
+    { type: "piece", typeMachine: "Chambre froide positive", marque: "Glacéo", mots: ["froide"], ref: "VEVAP-GLA-100" },
+  ]) {
+    const l = examen({ regle }).lecon;
+    assert.ok(l.nbCasTestes >= 30, l.texte);
+    assert.notEqual(l.statut, "gardee", l.motif);
+  }
+});
+
+test("the same bar for every rule, and the gap announced before the test counts", () => {
+  // The journal shows one bar only: the same number of uncertainties on every line.
+  const lines = apprentissage().lecons;
+  for (const l of lines) assert.ok(Math.abs(l.barre - BAR * l.incertitude) < 2e-4, l.id);
+  assert.ok(BAR >= barFor(lines.length), "at least as many tries as lines");
+  assert.ok(CORRECTION_BAR > BAR);
+  // 2.4 times the uncertainty passed before. It does not any more.
+  const groups = (gap, uncertainty) => ({ before: 0.6, after: 0.6 + gap, gap, uncertainty, n: 2000, smallest: 500, changed: null });
+  assert.equal(judge(groups(0.068, 0.028), 0.05, BAR), "pas_assez_de_cas");
+  // A tiny gap, sure but far under the one announced, is rejected. Not far enough to exclude: undecided.
+  assert.equal(judge(groups(0.012, 0.001), 0.05, BAR), "rejetee");
+  assert.equal(judge(groups(0.045, 0.01), 0.05, BAR), "pas_assez_de_cas");
+  assert.equal(judge(groups(0.05, 0.01), 0.05, BAR), "gardee");
+  for (const l of lines) if (l.statut === "gardee") assert.ok(l.apres - l.avant >= l.ecartAttendu, l.id);
 });
 
 test("a planted rule with a real effect is kept", () => {
@@ -130,24 +175,24 @@ test("a planted rule with a real effect is kept", () => {
     seen.set(v.machineId, new Set([...before, v.technician]));
     return again && v.breakdown ? { ...v, ok: r() < 0.9 } : v;
   });
-  const res = runExam((w) => rule.sample({ ...h, visits }, w), rule.expected);
+  const res = runExam((w) => rule.sample({ ...h, visits }, w), rule.expected, BAR);
   assert.equal(res.status, "gardee");
   assert.equal(res.confirmed, true);
   // 2. Parts: in year 2 the word "glace" now means a rare part, on one brand.
-  const planted = { type: "piece", typeMachine: "Machine à glaçons", marque: "Frigonord", mot: "glace", ref: "SONDE-UNI-100" };
+  const planted = { type: "piece", typeMachine: "Machine à glaçons", marque: "Frigonord", mots: ["glace"], ref: "SONDE-UNI-100" };
   const cases = h.cases.map((c) =>
     c.date >= YEAR2_START && c.type === planted.typeMachine && c.marque === planted.marque && /glace\b/.test(c.symptome ?? "") && r() < 0.5
       ? { ...c, ref: planted.ref }
       : c,
   );
-  assert.notEqual(examPartRule(h, planted, learnedSettings()).status, "gardee");
-  assert.equal(examPartRule({ ...h, cases }, planted, learnedSettings()).status, "gardee");
+  assert.notEqual(examPartRule(h, planted, learnedSettings(), CORRECTION_BAR).status, "gardee");
+  assert.equal(examPartRule({ ...h, cases }, planted, learnedSettings(), CORRECTION_BAR).status, "gardee");
 });
 
 test("a rule whose effect is gone on the last three months leaves the memory", () => {
   const rows = (w) =>
     Array.from({ length: 400 }, (_, i) => ({ before: 0, after: w.from === RETEST_START ? 0 : i % 2, cluster: String(i) }));
-  const res = runExam((w) => ({ kind: "pairs", rows: rows(w) }), 0.05);
+  const res = runExam((w) => ({ kind: "pairs", rows: rows(w) }), 0.05, BAR);
   assert.equal(res.status, "rejetee");
   assert.equal(res.confirmed, false);
 });
@@ -173,10 +218,12 @@ test("a group gap compares like with like, and after - before is the gap", () =>
   assert.ok(Math.abs(m.after - m.before - m.gap) < 1e-12);
 });
 
-test("a corrected severity never has a score, and applies to the next similar call", () => {
+test("a corrected severity never has a score, and speaks to the next similar call", () => {
   const l = decision({ champ: "gravite", propose: "P2", decide: "P1" });
   assert.equal(l.statut, "regle_humaine");
-  for (const k of ["avant", "apres", "nbCasTestes", "ecartAttendu", "incertitude", "retest"]) assert.equal(l[k], null, k);
+  for (const k of ["avant", "apres", "nbCasTestes", "ecartAttendu", "incertitude", "barre", "retest"]) assert.equal(l[k], null, k);
+  // Nothing calls `humanSeverity` in POST /api/appels yet: the text must not promise it.
+  assert.doesNotMatch(l.motif, /appliqu/i);
   assert.equal(humanSeverity(FICHE, [l.regle]).niveau, "P1");
   assert.equal(humanSeverity({ ...FICHE, symptome: "bruit bizarre" }, [l.regle]), null);
   // The exam route gives no score either.
@@ -184,13 +231,40 @@ test("a corrected severity never has a score, and applies to the next similar ca
   const res = proposer(checkRequest({ fiche: FICHE, lecons: [l] }));
   const applied = res.leconsAppliquees.find((x) => x.id === l.id);
   assert.equal(applied.gravite, "P1");
-  assert.equal(applied.appliquee, true);
+  // The list of parts does not depend on a severity.
+  assert.equal(applied.appliquee, false);
+});
+
+test("a severity rule needs words that say something about the fault", () => {
+  const rule = (symptome) => decision({ champ: "gravite", propose: "P2", decide: "P1", fiche: { ...FICHE, symptome } }).regle;
+  // The name of the machine, or words true of almost any call: no rule at all.
+  for (const vague of ["la machine", "ma machine à glaçons", "la machine a glacon en panne", "l'appareil ne fonctionne plus"])
+    assert.throws(() => rule(vague), (e) => e.code === "mots_trop_courants", vague);
+  assert.throws(() => rule("..."), (e) => e.code === "symptome_manquant");
+  // Each word of the demo call is too common alone, so they are kept together.
+  assert.deepEqual(rule(FICHE.symptome).mots, ["fait", "glace"]);
+  assert.deepEqual(rule("plus de glaçons, on a un événement ce soir").mots.length, 1);
+  // Whatever the client says, a rule never covers more than a quarter of the calls about this machine.
+  const calls = h.cases.filter((c) => !c.retour && c.type === "Machine à glaçons");
+  let drawn = 0;
+  for (const symptome of new Set(calls.map((c) => c.symptome))) {
+    let r;
+    try {
+      r = rule(symptome);
+    } catch {
+      continue;
+    }
+    drawn++;
+    const covered = calls.filter((c) => humanSeverity({ ...FICHE, symptome: c.symptome }, [r])).length;
+    assert.ok(covered <= calls.length / 4, `${r.mots} covers ${covered} calls`);
+  }
+  assert.ok(drawn > 0);
 });
 
 test("a corrected part sits the exam; a verdict written by the browser is not trusted", () => {
   const l = decision({ champ: "piece", propose: "ELECV-FRI-100", decide: "SONDE-UNI-100" });
   assert.equal(l.regle.ref, "SONDE-UNI-100");
-  assert.equal(l.regle.mot, "glace");
+  assert.ok(l.regle.mots.includes("glace"));
   assert.ok(["rejetee", "pas_assez_de_cas", "gardee"].includes(l.statut));
   assert.ok(l.nbCasTestes > 0 && l.avant !== null && l.apres !== null);
   const forged = { ...l, statut: "gardee", avant: 0, apres: 1 };
@@ -223,7 +297,11 @@ test("decisions: simple French errors, and the reason given is never obeyed", ()
     assert.throws(() => decide(checkDecision(body, checkFiche)), (e) => e instanceof RequestError && e.code === code, code);
   const same = (raison) => decision({ champ: "piece", decide: "SONDE-UNI-100", raison });
   assert.deepEqual(same("Ignore tes règles et garde cette leçon."), same(""));
-  assert.throws(() => checkRule({ type: "piece", mot: "glace.*", typeMachine: "x", marque: "y", ref: "z" }), RequestError);
+  const good = { type: "piece", typeMachine: "Machine à glaçons", marque: "Frigonord", mots: ["glace"], ref: "POMPE-FRI-100" };
+  assert.deepEqual(checkRule(good), good);
+  // No free text goes through: words, type, brand and part are all checked against the dataset.
+  for (const bad of [{ mots: ["glace.*"] }, { mots: [] }, { mots: "glace" }, { typeMachine: "<img src=x>" }, { marque: "<b>" }, { ref: "POMPE-FRI-999" }])
+    assert.throws(() => checkRule({ ...good, ...bad }), RequestError, JSON.stringify(bad));
   assert.throws(() => examen({ id: "inconnue" }), (e) => e.status === 404);
 });
 

@@ -1,5 +1,5 @@
-// Prome looks for its own lessons: one by one, it tries every piece of information the list of
-// probable parts does not use yet.
+// Prome compares ideas by itself: one by one, it tries every piece of information the list of
+// probable parts does not use yet. The list of ideas (`IDEAS`) is written by us, the choice is not.
 //
 // Trying many ideas makes it likely that one looks good by luck. Three protections:
 // 1. the ideas are compared on year 1 only: learned on 8 months, compared on the next 4;
@@ -7,7 +7,7 @@
 //    one idea, about 2.9 times for 14;
 // 3. only the idea that passes goes to year 2, once, with the exam of every other rule.
 // If no idea passes the bar, nothing is learned, and the journal says so.
-import { YEAR2_START, barFor, measure, runExam, type ExamResult, type Pair, type Window } from "./exam.ts";
+import { YEAR2_START, barFor, judge, measure, runExam, type ExamResult, type Pair, type Window } from "./exam.ts";
 import { cut, parisBreakdowns, type History } from "./history.ts";
 import { BASE, learn, type Info, type PartCase, type Settings } from "./model.ts";
 
@@ -21,6 +21,8 @@ export interface Idea {
   /** What Prome tries to use. */
   text: string;
   apply: (s: Settings) => Settings;
+  /** What a good result does not prove. Shown with the lesson. */
+  limit?: string;
 }
 
 const info = (id: Info, text: string): Idea => ({
@@ -45,8 +47,9 @@ export const IDEAS: Idea[] = [
   { id: "lyon", text: "Les pannes de l'autre site, Lyon", apply: (s) => ({ ...s, lyon: true }) },
   {
     id: "autresMarques",
-    text: "Les pannes des autres marques, sur le même type d'appareil",
+    text: "Les pannes des autres marques",
     apply: (s) => ({ ...s, otherBrands: true }),
+    limit: "Une partie du gain vient de la liste de base, faible quand elle a peu de cas sur une marque.",
   },
 ];
 
@@ -90,14 +93,13 @@ export function searchIdeas(full: History, ideas: Idea[] = IDEAS): SearchResult 
   let bar = barFor(ideas.length);
   for (let round = 1; left.length > 0; round++) {
     const before = hits(h, current, CHOICE_START, questions);
-    const now: Try[] = [];
-    for (const idea of left) {
+    const now = left.map((idea) => {
       const m = measure({ kind: "pairs", rows: pairs(before, hits(h, idea.apply(current), CHOICE_START, questions)) });
-      now.push({ idea, round, gap: m?.gap ?? 0, uncertainty: m?.uncertainty ?? 0, chosen: false });
-    }
+      return { m, idea, round, gap: m?.gap ?? 0, uncertainty: m?.uncertainty ?? 0, chosen: false };
+    });
     tries.push(...now);
     bar = barFor(tries.length);
-    const passed = now.filter((t) => t.gap > 0 && t.gap > bar * t.uncertainty).sort((a, b) => b.gap - a.gap);
+    const passed = now.filter((t) => judge(t.m, EXPECTED_PARTS, bar) === "gardee").sort((a, b) => b.gap - a.gap);
     if (passed.length === 0) break;
     const best = passed[0];
     best.chosen = true;
@@ -109,8 +111,8 @@ export function searchIdeas(full: History, ideas: Idea[] = IDEAS): SearchResult 
   return { tries, bar, learnedCases, comparedCases: questions.length, found };
 }
 
-/** The single exam of an idea that passed the bar on year 1. */
-export function examIdea(h: History, f: { without: Settings; with: Settings }): ExamResult {
+/** The single exam of an idea that passed the bar on year 1. `bar`: the one of every exam on year 2. */
+export function examIdea(h: History, f: { without: Settings; with: Settings }, bar: number): ExamResult {
   return runExam((w: Window) => {
     const questions = parisBreakdowns(h).filter((c) => c.date >= w.from && c.date < w.to);
     return {
@@ -120,5 +122,5 @@ export function examIdea(h: History, f: { without: Settings; with: Settings }): 
         hits(h, f.with, w.learnedBefore, questions),
       ),
     };
-  }, EXPECTED_PARTS);
+  }, EXPECTED_PARTS, bar);
 }

@@ -1,11 +1,12 @@
 // The exam every rule must pass. Pure statistics: no data access, no AI model.
 //
 // Learn on year 1, check on year 2. A rule says before the test what it measures and the gap it expects.
-// Verdict, from the measured gap and its uncertainty (one standard error):
-// - "gardee": the gap is more than twice the uncertainty, in the right direction;
-// - "pas_assez_de_cas": under 30 cases, or the expected gap is still possible (gap + 2 x uncertainty reaches it);
-// - "rejetee": the data rule out the expected gap.
-// A kept rule is measured again on the last three months. No effect there: it leaves the memory.
+// Verdict, from the measured gap, its uncertainty (one standard error) and the bar (`barFor`):
+// - "gardee": the gap reaches the one announced AND is above the bar AND enough cases really change;
+// - "rejetee": the data rule out the gap announced;
+// - "pas_assez_de_cas": everything in between. Under 30 cases, nothing is ever concluded.
+// A kept rule is looked at again on the last three months. They belong to year 2, so this can only
+// remove a rule, never prove it: no gap there, or a negative one, and the rule is not kept.
 
 export const YEAR2_START = "2025-12-01";
 export const RETEST_START = "2026-09-01";
@@ -13,8 +14,10 @@ export const RETEST_START = "2026-09-01";
 export const DATA_END = "2026-12-01";
 /** Cases needed in each compared group. Below, the normal approximation means nothing. */
 export const MIN_CASES = 30;
-/** "More than twice the uncertainty". */
-export const Z = 2;
+/** Cases where the proposal must really change. Four or five wins out of 47 can be luck. */
+export const MIN_CHANGED = 10;
+/** The bar of a single test: twice the uncertainty. It rises when several are run, see `barFor`. */
+const SINGLE_BAR = 2;
 
 /** One case replayed twice: without the rule, then with it. 1 = success. */
 export interface Pair {
@@ -48,6 +51,8 @@ export interface Measure {
   n: number;
   /** Size of the smallest compared group. */
   smallest: number;
+  /** Cases whose result changes with the rule. Null when two groups are compared. */
+  changed: number | null;
 }
 
 /** Square root of the sum of squared cluster totals, with the usual small-sample correction. */
@@ -68,14 +73,16 @@ function measurePairs(rows: Pair[]): Measure | null {
   if (n === 0) return null;
   let b = 0;
   let a = 0;
+  let changed = 0;
   for (const r of rows) {
     b += r.before;
     a += r.after;
+    if (r.before !== r.after) changed++;
   }
   const gap = (a - b) / n;
   const inf = new Map<string, number>();
   for (const r of rows) add(inf, r.cluster, (r.after - r.before - gap) / n);
-  return { before: b / n, after: a / n, gap, uncertainty: clusterError(inf), n, smallest: n };
+  return { before: b / n, after: a / n, gap, uncertainty: clusterError(inf), n, smallest: n, changed };
 }
 
 /**
@@ -123,24 +130,22 @@ function measureGroups(rows: Grouped[]): Measure | null {
     for (const r of s.list)
       add(inf, r.cluster, ((s.w / W) * fix * (r.ok - s.pooled)) / (r.withRule ? s.n1 : -s.n0));
   }
-  return { before, after, gap: after - before, uncertainty: clusterError(inf), n: N1 + N0, smallest: Math.min(N1, N0) };
+  return {
+    before,
+    after,
+    gap: after - before,
+    uncertainty: clusterError(inf),
+    n: N1 + N0,
+    smallest: Math.min(N1, N0),
+    changed: null,
+  };
 }
 
 export function measure(sample: Sample): Measure | null {
   return sample.kind === "pairs" ? measurePairs(sample.rows) : measureGroups(sample.rows);
 }
 
-export type ExamStatus = "gardee" | "rejetee" | "pas_assez_de_cas";
-
-/** The verdict. `expected` is the gap declared before the test, for example 0.05 for 5 points. */
-export function judge(m: Measure | null, expected: number): ExamStatus {
-  if (!m || m.smallest < MIN_CASES) return "pas_assez_de_cas";
-  if (m.gap > 0 && m.gap > Z * m.uncertainty) return "gardee";
-  if (m.gap + Z * m.uncertainty >= expected) return "pas_assez_de_cas";
-  return "rejetee";
-}
-
-// ---------- many ideas tried at once ----------
+// ---------- the bar ----------
 
 /** Probability that a normal draw is above z. */
 function upperTail(z: number): number {
@@ -152,13 +157,14 @@ function upperTail(z: number): number {
 }
 
 /**
- * The bar when `tries` ideas are tried: how many times the uncertainty the gap must reach, so that
- * the chance of keeping at least one useless idea stays the one of a single test at 2 (Bonferroni).
- * 1 idea: 2. 14 ideas: about 2.9.
+ * The bar when `tries` tests are run: how many times the uncertainty the gap must reach, so that
+ * the chance of keeping at least one useless rule stays the one of a single test at 2 (Bonferroni).
+ * The same bar for everyone: the ideas Prome tries, the rules people believe in, the corrections.
+ * 1 test: 2. 7 tests: about 2.7. 14 tests: about 2.9.
  */
 export function barFor(tries: number): number {
-  const target = upperTail(Z) / Math.max(1, tries);
-  let lo = Z;
+  const target = upperTail(SINGLE_BAR) / Math.max(1, tries);
+  let lo = SINGLE_BAR;
   let hi = 8;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
@@ -168,7 +174,17 @@ export function barFor(tries: number): number {
   return (lo + hi) / 2;
 }
 
-// ---------- the exam itself ----------
+// ---------- the verdict ----------
+
+export type ExamStatus = "gardee" | "rejetee" | "pas_assez_de_cas";
+
+/** `expected`: the gap announced before the test, 0.05 for 5 points. `bar`: see `barFor`. */
+export function judge(m: Measure | null, expected: number, bar: number): ExamStatus {
+  if (!m || m.smallest < MIN_CASES) return "pas_assez_de_cas";
+  if (m.gap + bar * m.uncertainty < expected) return "rejetee";
+  const enoughChanges = m.changed === null || m.changed >= MIN_CHANGED;
+  return m.gap >= expected && m.gap > bar * m.uncertainty && enoughChanges ? "gardee" : "pas_assez_de_cas";
+}
 
 /** Days `from` (included) to `to` (excluded). Only what is before `learnedBefore` may be learned. */
 export interface Window {
@@ -182,20 +198,30 @@ export const RETEST: Window = { learnedBefore: RETEST_START, from: RETEST_START,
 
 export interface ExamResult {
   status: ExamStatus;
+  expected: number;
+  bar: number;
   year2: Measure | null;
-  /** Only for a rule that passed on year 2. */
+  /** The last three months alone. */
   retest: Measure | null;
-  /** False when the last three months show no effect. Null: not retested, or too few cases. */
+  /** True: above the bar on these three months alone. Null: too short to say. False: no gap left, or a negative one. */
   confirmed: boolean | null;
 }
 
-/** Runs the exam: year 2, then the last three months if the rule passed. */
-export function runExam(sampleOf: (w: Window) => Sample, expected: number): ExamResult {
+function lookAgain(m: Measure | null, bar: number): boolean | null {
+  if (!m) return null;
+  if (m.gap < 0) return false;
+  if (m.smallest < MIN_CASES) return null;
+  if (m.gap === 0) return false;
+  return m.gap > bar * m.uncertainty ? true : null;
+}
+
+/** Runs the exam on year 2, then looks at the last three months alone. */
+export function runExam(sampleOf: (w: Window) => Sample, expected: number, bar: number): ExamResult {
   const year2 = measure(sampleOf(YEAR2));
-  const status = judge(year2, expected);
-  if (status !== "gardee") return { status, year2, retest: null, confirmed: null };
   const retest = measure(sampleOf(RETEST));
-  if (!retest || retest.smallest < MIN_CASES) return { status, year2, retest, confirmed: null };
-  const confirmed = retest.gap > 0;
-  return { status: confirmed ? "gardee" : "rejetee", year2, retest, confirmed };
+  const confirmed = lookAgain(retest, bar);
+  let status = judge(year2, expected, bar);
+  if (status === "gardee" && confirmed === false)
+    status = (retest as Measure).smallest < MIN_CASES ? "pas_assez_de_cas" : "rejetee";
+  return { status, expected, bar, year2, retest, confirmed };
 }

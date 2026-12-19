@@ -152,7 +152,7 @@ export interface LeconAppliquee {
   id: string;
   texte: string;
   statut: StatutLecon;
-  /** False when the exam did not keep the rule: it is shown, not applied. */
+  /** True when it changed this list of parts. False for a part the exam did not keep, and for a severity. */
   appliquee: boolean;
   /** Severity asked by a person on calls like this one, or `null`. */
   gravite: Gravite | null;
@@ -254,19 +254,20 @@ export interface DecisionRequest {
 }
 export type StatutLecon = "gardee" | "rejetee" | "pas_assez_de_cas" | "regle_humaine";
 
-/** Corrected part: on this machine type and brand, when the client says this word, show this part first. */
+/** Corrected part: on this machine type and brand, when the client says all these words, show this part first. */
 export interface RegleMotPiece {
   type: "piece";
   typeMachine: string;
   marque: string;
-  mot: string;
+  /** One precise word, or the words that only say something together. */
+  mots: string[];
   ref: string;
 }
-/** Corrected severity: on this machine type, when the client says this word. Applied, never scored. */
+/** Corrected severity: on this machine type, when the client says all these words. Never scored. */
 export interface RegleGravite {
   type: "gravite";
   typeMachine: string | null;
-  mot: string;
+  mots: string[];
   niveau: Gravite;
 }
 export type RegleLecon = RegleMotPiece | RegleGravite;
@@ -283,7 +284,7 @@ export interface Lecon {
   regle?: RegleLecon | null;
 }
 
-/** `regle_connue`: a belief of the trade. `trouvee_seule`: found by Prome. `correction`: from a human decision. */
+/** `regle_connue`: a belief of the trade. `trouvee_seule`: chosen by Prome in our list of ideas. `correction`: from a human decision. */
 export type SourceLecon = "regle_connue" | "trouvee_seule" | "correction";
 
 /** One line of the journal. */
@@ -294,13 +295,20 @@ export interface LeconJournal extends Lecon {
   mesure: string;
   /** Gap declared before the test, 0 to 1. `null`: human rule, no score. */
   ecartAttendu: number | null;
-  /** One standard error of the gap, 0 to 1. A rule is kept above twice this value. */
+  /** One standard error of the gap, 0 to 1. */
   incertitude: number | null;
+  /** The gap a rule must beat, 0 to 1: a multiple of `incertitude` that rises with the number of rules tested. */
+  barre: number | null;
   /** Why this verdict, ready to display. */
   motif: string;
-  /** Second test of a kept rule, on the last three months. `confirme` is `null` when there are too few cases. */
-  retest: { avant: number; apres: number; nbCas: number; confirme: boolean | null } | null;
+  /**
+   * The last three months alone. They belong to year 2: they can remove a rule, not prove it.
+   * `confirme`: true above the bar alone, null when too short to say, false when no gap is left.
+   */
+  retest: { avant: number; apres: number; incertitude: number; nbCas: number; confirme: boolean | null } | null;
   regle: RegleLecon | null;
+  /** What the verdict does not prove, ready to display, or `null`. */
+  limite: string | null;
 }
 export interface DecisionResponse {
   lecon: LeconJournal;
