@@ -95,7 +95,8 @@ export const CONTROLS: Control[] = [
   {
     id: "debit",
     nom: "Débit borné",
-    empeche: "Un script qui enverrait des centaines de demandes par minute.",
+    empeche:
+      "Un script qui répéterait sans fin un appel, une dictée, une proposition, une correction ou un examen. La limite est large pour les appels : une salle entière partage la même adresse.",
     by: limitRate,
     test: { file: "engine/similar/similar.test.mjs", name: "rate limit: each route counts on its own, each address too" },
   },
