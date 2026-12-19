@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AppelScene } from "@/components/prome/AppelScene";
+import { AppelC } from "@/components/prome/AppelC";
 import { Coquille } from "@/components/prome/Coquille";
 
 export const metadata: Metadata = { title: "PROME · Customer service and scheduling" };
@@ -18,7 +18,7 @@ export default function AppelPage() {
       {/* On a computer the screen holds in the window: the page never scrolls, a long
           column scrolls on its own. basis-0 + min-h-0 let main take what is left, no more. */}
       <main data-echelle="scene" className="flex flex-1 flex-col lg:min-h-0 lg:basis-0 lg:overflow-hidden">
-        <AppelScene />
+        <AppelC />
       </main>
     </Coquille>
   );

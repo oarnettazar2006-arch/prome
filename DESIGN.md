@@ -131,11 +131,13 @@ type Decision = {
 * **En bas :** la phrase du pitch en `.titre` (*« Chaque panne rend Brévane plus intelligente. Aujourd'hui, elle l'oublie. »*), une phrase qui dit la boucle, puis uniquement les espaces prêts, chacun sous un tiret braise, avec son temps de la boucle (Écouter, Agir juste, Décider, Apprendre).
 
 ### A. Service client & Planning (Desktop, blanc)
-* **Trois zones :**
-  * **Gauche (étroite), « Appels en direct » :** l'appel en une ligne avec son orbe (onglet braise tant qu'il attend une décision, puis la couleur de la décision), ce que dit le client mot après mot (chaque mot arrive en braise, puis passe à l'encre), puis « À savoir » : les raisons de la gravité, en onglets.
-  * **Centre (large) :** pendant l'appel, la grande orbe et l'état en `.titre` (« PROME écoute », puis « PROME choisit ») ; ensuite la décision.
-  * **Droite :** « Comment PROME a réfléchi », qui s'écrit étape par étape pendant l'appel et reste à côté de la décision.
-* **L'île :** pendant l'appel, une pastille noire au milieu de la barre haute dit ce que PROME fait (petite orbe, « PROME écoute », vagues sonores, durée). Elle disparaît quand la décision est prête.
+* **Une table de décision (composant `AppelC`, choix d'Amdy du 19/12 parmi trois propositions) :** tout l'écran sert la décision, l'appel n'est qu'une bande.
+  * **En haut, la bande d'appel :** petite orbe, durée, la phrase du client mot à mot (en français, telle qu'entendue), puis la fiche sur une ligne avec ses pictogrammes (client, machine, panne, gravité). Un appel d'exemple se lance en un clic : le téléphone sonne, PROME décroche seul, la phrase part au vrai moteur.
+  * **Au centre, la table :** une colonne par technicien (portrait, prénom, un mot), une ligne par critère lu dans les raisons du moteur. Une case pleine porte un trait encre et, s'il existe, le chiffre du moteur avec sa source. Une case vide veut dire « le moteur ne le dit pas », jamais « non ». La colonne conseillée porte un filet braise et « Advised ».
+  * **En bas :** un seul grand bouton, « Send <prénom> », qui suit la colonne choisie. Refuser et corriger restent discrets.
+  * **Le cheminement de PROME** s'ouvre au clic, à droite. Il ne s'affiche pas d'office.
+* **Le binôme (mentor et second) :** proposé seulement quand la panne se répète. Il se construit avec les faits du moteur, et la règle s'écrit comme une règle maison. Le moteur ne calcule pas de binôme et n'enregistre que le premier technicien : l'écran le dit en une ligne. Ne jamais écrire que quelqu'un manque d'expérience.
+* **L'ancien écran (`AppelScene`, trois zones)** reste dans le dépôt, il n'est plus servi.
 
 ### B. Technicien (Mobile, blanc)
 * *Note : Si ouvert sur ordinateur, afficher dans un cadre de téléphone centré (`max-width: 430px`).*
@@ -162,7 +164,7 @@ type Decision = {
 * **Six cases (composant `JournalCases`, choix d'Amdy du 19/12) :** une case par règle testée. Les règles gardées passent en tête et prennent plus de place. Une case : un pictogramme, le verdict en mot coloré (« Gardée », « Rejetée », « Pas assez de cas », jamais un badge), l'écart en grand, une ligne, une petite barre.
 * **Au clic, on entre dans la case :** elle grandit jusqu'à couvrir la zone. Le graphique d'abord (avant et après le test), l'écart en grand avec sa source, puis « Pourquoi ce verdict » en petit. Retour par le bouton ou Échap, le focus revient sur la case.
 * **En tête :** la courbe d'apprentissage (composant `JournalCourbe`) et les idées essayées seul s'ouvrent de la même façon.
-* **Tous les graphiques du journal passent par `JournalGraphiques` :** un seul fichier à changer quand le style des graphiques du site est choisi. Le gain est en vert franc, l'avant en gris pâle : jamais le vert collé au noir.
+* **Tous les graphiques du journal passent par `JournalGraphiques` :** le style choisi par Amdy le 19/12 est un mélange de deux propositions : les marques en traits fins (« Cannelures ») et le chiffre clé en grand au-dessus du graphique (« Atelier »). Le gain est en vert franc, l'avant en gris pâle : jamais le vert collé au noir.
 
 ---
 

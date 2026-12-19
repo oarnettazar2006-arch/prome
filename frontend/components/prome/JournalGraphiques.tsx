@@ -61,21 +61,69 @@ export function GraphiqueMini({ avant, apres, ton, source }: AvantApres) {
   );
 }
 
-const SEGMENT: Record<TonGraphique, string> = {
-  gain: "bg-keep",
-  perte: "border-2 border-dashed border-reject bg-transparent",
-  neutre: "bg-steel",
-};
 const VALEUR: Record<TonGraphique, string> = {
   gain: "text-keep-texte",
   perte: "text-reject-texte",
   neutre: "text-texte",
 };
+const COULEUR: Record<TonGraphique, string> = {
+  gain: "var(--status-keep)",
+  perte: "var(--status-reject)",
+  neutre: "var(--text-muted)",
+};
+
+/** The matter of every bar (style A): thin vertical flutes, like the glass of the logo. */
+export function flutes(couleur: string, trait = 1, pas = 4): string {
+  return `repeating-linear-gradient(90deg, ${couleur} 0 ${trait}px, transparent ${trait}px ${pas}px)`;
+}
 
 /**
- * The before and after of one rule, on the whole history: two bars on a
- * 0 to 100 % scale. The second bar repeats the first in pale grey, then adds
- * the gap in its colour. A dashed line marks where the first bar stops.
+ * The graduated rule under a chart (style C): a tick every 5 %, a long one and a
+ * figure every 25 %. Optional markers: a hollow triangle for "before", a full one
+ * for "after".
+ */
+function Regle({ avant, apres, couleur }: { avant?: number; apres?: number; couleur?: string }) {
+  const graduations = Array.from({ length: 21 }, (_, k) => k * 5);
+  return (
+    <div aria-hidden className="relative h-7">
+      <span className="absolute inset-x-0 top-0 border-t border-texte/70" />
+      {graduations.map((g) => (
+        <span
+          key={g}
+          className={cn("absolute top-0 border-l", g % 25 === 0 ? "h-2.5 border-texte/70" : "h-1.5 border-secondaire/50")}
+          style={{ left: `${g}%` }}
+        />
+      ))}
+      {[0, 25, 50, 75, 100].map((g) => (
+        <span
+          key={g}
+          className={cn("absolute top-3 text-[11px] text-secondaire tabular-nums", g % 50 !== 0 && "max-md:hidden")}
+          style={{ left: `${g}%`, transform: g === 0 ? "none" : g === 100 ? "translateX(-100%)" : "translateX(-50%)" }}
+        >
+          {g}%
+        </span>
+      ))}
+      {avant === undefined ? null : (
+        <span
+          className={cn("absolute -top-[9px] h-0 w-0 border-x-[5px] border-t-[8px] border-x-transparent border-t-steel", styles.pousse)}
+          style={{ left: `calc(${avant * 100}% - 5px)`, "--i": 2 } as CSSProperties}
+        />
+      )}
+      {apres === undefined ? null : (
+        <span
+          className={cn("absolute -top-[9px] h-0 w-0 border-x-[5px] border-t-[8px] border-x-transparent", styles.pousse)}
+          style={{ left: `calc(${apres * 100}% - 5px)`, borderTopColor: couleur, "--i": 4 } as CSSProperties}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The before and after of one rule, on the whole history: two fluted bars on a
+ * 0 to 100 % graduated rule. The second bar repeats the first in pale grey
+ * flutes, then adds the gap in denser flutes of its colour. A dashed marker
+ * marks where the first bar stops; triangles mark both rates on the rule.
  */
 export function GraphiqueAvantApres({
   avant,
@@ -93,24 +141,25 @@ export function GraphiqueAvantApres({
     v > 0.86
       ? { right: `${(1 - v) * 100}%`, transform: "translateX(-10px)" }
       : { left: `calc(${v * 100}% + 12px)` };
+  const gris = "color-mix(in srgb, var(--surface-steel) 70%, transparent)";
   return (
     <figure
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-1"
       title={`Source: ${source}`}
       aria-label={`${libelleAvant}: ${pct(a)}. ${libelleApres}: ${pct(b)}. Gap ${pts(b - a)}.`}
       role="img"
     >
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-4">
-        <div className="flex flex-col justify-around gap-5 py-1 text-[14px] leading-tight">
-          <span className="flex h-[clamp(52px,9.5vh,92px)] items-center text-secondaire">{libelleAvant}</span>
-          <span className="flex h-[clamp(52px,9.5vh,92px)] items-center font-semibold">{libelleApres}</span>
+        <div className="flex flex-col justify-around gap-4 py-1 text-[14px] leading-tight">
+          <span className="flex h-[clamp(44px,8vh,80px)] items-center text-secondaire">{libelleAvant}</span>
+          <span className="flex h-[clamp(44px,8vh,80px)] items-center font-semibold">{libelleApres}</span>
         </div>
-        <div className="relative mr-16 flex flex-col gap-5 py-1 md:mr-0 [background:linear-gradient(to_right,var(--line)_1px,transparent_1px)_0_0/25%_100%]">
+        <div className="relative mr-16 flex flex-col gap-4 py-1 md:mr-0">
           {/* Without */}
-          <div className="relative h-[clamp(52px,9.5vh,92px)]">
+          <div className="relative h-[clamp(44px,8vh,80px)]">
             <span
-              className={cn("absolute inset-y-0 left-0 bg-steel/35", styles.pousse)}
-              style={{ width: `${a * 100}%`, "--i": 0 } as CSSProperties}
+              className={cn("absolute inset-y-0 left-0", styles.pousse)}
+              style={{ width: `${a * 100}%`, background: flutes(gris), "--i": 0 } as CSSProperties}
             />
             <span
               className="absolute top-1/2 -translate-y-1/2 text-[16px] font-semibold whitespace-nowrap text-secondaire tabular-nums md:text-[20px]"
@@ -119,18 +168,20 @@ export function GraphiqueAvantApres({
               {pct(a)}
             </span>
           </div>
-          {/* With: the same base, then the gap */}
-          <div className="relative h-[clamp(52px,9.5vh,92px)]">
+          {/* With: the same base, then the gap in denser flutes of its colour */}
+          <div className="relative h-[clamp(44px,8vh,80px)]">
             <span
-              className={cn("absolute inset-y-0 left-0 bg-steel/35", styles.pousse)}
-              style={{ width: `${bas * 100}%`, "--i": 1 } as CSSProperties}
+              className={cn("absolute inset-y-0 left-0", styles.pousse)}
+              style={{ width: `${bas * 100}%`, background: flutes(gris), "--i": 1 } as CSSProperties}
             />
             <span
-              className={cn("absolute -inset-y-1.5", SEGMENT[ton], styles.pousse)}
+              className={cn("absolute -inset-y-1.5", styles.pousse)}
               style={
                 {
                   left: `${bas * 100}%`,
                   width: `max(3px, ${(haut - bas) * 100}%)`,
+                  background: ton === "perte" ? "transparent" : flutes(COULEUR[ton], 1.5, 3),
+                  border: ton === "perte" ? `2px dashed ${COULEUR.perte}` : undefined,
                   "--i": 3,
                 } as CSSProperties
               }
@@ -143,7 +194,6 @@ export function GraphiqueAvantApres({
               style={pastille(haut)}
             >
               {pct(b)}
-              <span className="ml-2 text-[14px] font-medium max-md:hidden">{pts(b - a)}</span>
             </span>
           </div>
           {/* Where the first bar stops, across both rows. */}
@@ -156,13 +206,9 @@ export function GraphiqueAvantApres({
       </div>
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-4">
         <span />
-        <span className="mr-16 flex justify-between text-[12px] text-secondaire tabular-nums md:mr-0">
-          <span>0%</span>
-          <span>25%</span>
-          <span>50%</span>
-          <span>75%</span>
-          <span>100%</span>
-        </span>
+        <div className="mr-16 md:mr-0">
+          <Regle avant={a} apres={b} couleur={COULEUR[ton]} />
+        </div>
       </div>
     </figure>
   );
@@ -217,18 +263,22 @@ export function GraphiqueEcarts({ series, source }: { series: Ecart[]; source: s
                 {s.libelle}
               </span>
               <span className="relative h-4">
-                <span aria-hidden className="absolute inset-y-[-3px] left-1/2 border-l border-secondaire/50" />
+                {/* The zero line, graduated like a rule: a tick every tenth of the widest gap. */}
+                <span aria-hidden className="absolute inset-y-[-3px] left-1/2 border-l border-texte/60" />
                 <span
-                  className={cn(
-                    "absolute inset-y-0",
-                    s.retenue ? "bg-keep" : "bg-steel/40",
-                    styles.pousseCentre,
-                  )}
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-[-3px] h-[3px] [background:repeating-linear-gradient(90deg,var(--line)_0_1px,transparent_1px_10%)]"
+                />
+                <span
+                  className={cn("absolute inset-y-0", styles.pousseCentre)}
                   style={
                     {
                       width: `${largeur}%`,
                       left: s.valeur >= 0 ? "50%" : `${50 - largeur}%`,
                       transformOrigin: s.valeur >= 0 ? "left center" : "right center",
+                      background: s.retenue
+                        ? flutes("var(--status-keep)", 1.5, 3)
+                        : flutes("color-mix(in srgb, var(--surface-steel) 75%, transparent)", 1, 3),
                       "--i": k,
                     } as CSSProperties
                   }

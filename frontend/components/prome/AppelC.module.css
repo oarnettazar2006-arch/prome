@@ -1,0 +1,38 @@
+/* Proposal C of the call screen. Sober motion only, off with reduced motion. */
+
+/* A row of the table arrives: a short rise and fade. */
+.ligne {
+  animation: ligne-arrive 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes ligne-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The phone rings: the orb pulses twice per second. */
+.sonne {
+  animation: sonne 600ms ease-in-out infinite alternate;
+}
+
+@keyframes sonne {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ligne,
+  .sonne {
+    animation: none;
+  }
+}
