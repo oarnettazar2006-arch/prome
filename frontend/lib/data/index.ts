@@ -1,9 +1,8 @@
 // Reads the prepared Brévane dataset (lib/data/generated, built by prepare.mjs).
 // Server side only: it reads files with `fs`. Never import it from a client component.
 // Everything is read once, then kept in memory.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { shared } from "../shared.ts";
+import { readJson, rowsOf } from "./sources.ts";
 import type {
   CamionStock,
   Client,
@@ -17,18 +16,13 @@ import type {
   PresenceStatut,
   Site,
   Technician,
+  VanStockLine,
   Visit,
 } from "./types";
 
 export type * from "./types";
 
 // ---------- loading ----------
-
-const DIR = join(process.cwd(), "lib", "data", "generated");
-
-function readJson<T>(name: string): T {
-  return JSON.parse(readFileSync(join(DIR, name), "utf8")) as T;
-}
 
 interface RawTable {
   cols: string[];
@@ -80,11 +74,9 @@ interface Db {
   visitsByClient: Map<string, Visit[]>;
   parts: Map<string, Part>;
   stores: Map<string, { gennevilliers: number; venissieux: number; seuil: number | null }>;
-  vans: Map<string, { matricule: string; quantite: number; cible: number | null }[]>;
   technicians: Technician[];
   technicianById: Map<string, Technician>;
   presence: Record<string, { debut: string; codes: string }>;
-  planned: PlannedVisit[];
 }
 
 const kept = shared("data", () => ({ db: null as Db | null }));
@@ -144,12 +136,6 @@ function load(): Db {
       "stock-magasins.json",
     ).map((s) => [s.ref, s]),
   );
-  const vans = new Map<string, { matricule: string; quantite: number; cible: number | null }[]>();
-  for (const s of readJson<{ matricule: string; ref: string; quantite: number; cible: number | null }[]>(
-    "stock-camions.json",
-  ))
-    push(vans, s.ref, s);
-
   const technicians = readJson<Technician[]>("techniciens.json");
 
   const db: Db = {
@@ -164,13 +150,23 @@ function load(): Db {
     visitsByClient,
     parts,
     stores,
-    vans,
     technicians,
     technicianById: new Map(technicians.map((t) => [t.matricule, t])),
     presence: readJson("presence.json"),
-    planned: readJson<PlannedVisit[]>("planning.json"),
   };
   return (kept.db = db);
+}
+
+/** The van lines by part, sorted again only when the source hands over new rows. */
+const vans = { rows: null as VanStockLine[] | null, byRef: new Map<string, VanStockLine[]>() };
+function vansByRef(): Map<string, VanStockLine[]> {
+  const rows = rowsOf("vanStock");
+  if (rows !== vans.rows) {
+    vans.rows = rows;
+    vans.byRef = new Map();
+    for (const line of rows) push(vans.byRef, line.ref, line);
+  }
+  return vans.byRef;
 }
 
 // ---------- text matching ----------
@@ -310,7 +306,7 @@ export function getPartLocations(ref: string): PartLocations {
     quantite: (site === "Gennevilliers" ? s?.gennevilliers : s?.venissieux) ?? 0,
     seuilReappro: s?.seuil ?? null,
   }));
-  const camions: CamionStock[] = (d.vans.get(ref) ?? [])
+  const camions: CamionStock[] = (vansByRef().get(ref) ?? [])
     .filter((v) => v.quantite > 0)
     .map((v) => {
       const t = d.technicianById.get(v.matricule);
@@ -334,10 +330,8 @@ export function getAllVisits(): Visit[] {
  * Raw lines of stock_vehicules.csv. A van and part pair can have two lines
  * (the second with a target of 0): callers must take the largest target.
  */
-export function getVanStockLines(): { matricule: string; ref: string; quantite: number; cible: number | null }[] {
-  const out: { matricule: string; ref: string; quantite: number; cible: number | null }[] = [];
-  for (const [ref, lines] of load().vans) for (const l of lines) out.push({ ...l, ref });
-  return out;
+export function getVanStockLines(): VanStockLine[] {
+  return [...vansByRef().values()].flatMap((lines) => lines.map((line) => ({ ...line })));
 }
 
 export function getTechnicians(): Technician[] {
@@ -364,6 +358,23 @@ export function isWorking(matricule: string, date: string): boolean {
 
 /** Visits planned from 2026-12-01 to 2026-12-05, optionally for one day. */
 export function getPlannedVisits(date?: string): PlannedVisit[] {
-  const all = load().planned;
+  const all = rowsOf("planning");
   return date ? all.filter((p) => p.date === date) : all;
+}
+
+/** How many rows of each source are in memory now. */
+export function countRows() {
+  const d = load();
+  return {
+    visits: d.visits.length,
+    clients: d.clients.length,
+    underContract: d.clients.filter((c) => c.sousContrat).length,
+    machines: d.machines.length,
+    parts: d.parts.size,
+    stores: d.stores.size,
+    vanStock: rowsOf("vanStock").length,
+    planning: rowsOf("planning").length,
+    technicians: d.technicians.length,
+    presence: Object.values(d.presence).reduce((sum, { codes }) => sum + codes.replaceAll("-", "").length, 0),
+  };
 }

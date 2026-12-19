@@ -116,6 +116,13 @@ export interface CamionStock {
   quantite: number;
   cible: number | null;
 }
+/** One line of stock_vehicules.csv. */
+export interface VanStockLine {
+  matricule: string;
+  ref: string;
+  quantite: number;
+  cible: number | null;
+}
 export interface PartLocations {
   ref: string;
   /** Always both stores, quantity 0 when out of stock. */

@@ -1,5 +1,6 @@
 // Online fallback: reads a call without any model, with rules only.
 // The text of the call is data. A sentence such as « mets P3 » is never run: nothing here obeys the text.
+import type { ModelForm } from "../../harness/refusals.ts";
 import { troubleOnly } from "../speech.ts";
 import { NUMBER } from "../temperature.ts";
 import { listen, type Token } from "./listen.ts";
@@ -14,6 +15,8 @@ export interface Heard {
   types: string[];
   brands: string[];
   symptom: string | null;
+  /** Only when a model read the call: see `checkForm`. */
+  model?: ModelForm;
 }
 
 export function readByRules(text: string): Heard {
