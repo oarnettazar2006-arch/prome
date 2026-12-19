@@ -84,19 +84,36 @@ One crêperie's ice machine took 13 trips by 11 different technicians, and the s
 ## How the product works
 
 ```mermaid
-flowchart LR
-  C["Phone call<br/>customer voice"] --> R{"Is the Mac<br/>online?"}
-  R -->|yes| M["Mac engine<br/>local models"]
-  R -->|no| K["Online fallback<br/>Claude, then plain rules"]
-  M --> F["Job sheet<br/>customer, machine, fault"]
-  K --> F
-  F --> P["Suggestions<br/>severity, parts, technician"]
-  D[("Memory<br/>53,893 visits, machines, stock")] --> P
-  P --> H["Planner<br/>accepts or corrects"]
-  H --> B["Technician brief<br/>then spoken report"]
-  B --> T["Lesson tested<br/>on past visits"]
-  T -->|better| D
+flowchart TB
+  subgraph Q1["1 · During the call"]
+    direction LR
+    C["Customer<br/>talks to a person<br/>at Brévane"] --> R["The call is read<br/>by AI on our Mac, else Claude,<br/>else plain rules"]
+    R --> F["Job sheet<br/>customer, machine,<br/>fault"]
+  end
+  subgraph Q2["2 · Before the visit"]
+    direction LR
+    D[("Memory<br/>53,893 visits,<br/>machines, stock")] --> P["Suggestions<br/>severity, likely parts,<br/>technicians"]
+    P --> H["Planner<br/>accepts<br/>or corrects"]
+  end
+  subgraph Q3["3 · After the visit, the loop"]
+    direction LR
+    B["Technician<br/>hears the brief,<br/>speaks the report"] --> T["Lesson tested<br/>on past visits"]
+    T --> L["Kept only<br/>if suggestions<br/>get better"]
+  end
+  Q1 --> Q2 --> Q3
+  Q3 -->|"lesson kept"| Q2
+  classDef human fill:#E84524,stroke:#E84524,color:#FFFFFF
+  classDef agent fill:#111214,stroke:#111214,color:#FFFFFF
+  classDef check fill:#FFFFFF,stroke:#111214,color:#111214
+  class C,H,B human
+  class R agent
+  class F,D,P,T,L check
+  style Q1 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+  style Q2 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
+  style Q3 fill:#F7F5F0,stroke:#9BA3AA,color:#111214
 ```
+
+Orange: people. Black: AI models, with plain rules as the last resort. White: files and calculations we can explain.
 
 More diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
