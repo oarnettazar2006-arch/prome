@@ -105,7 +105,7 @@ function Examen({ examen }: { examen: ExamenHarness }) {
         <Titre
           id="titre-examen"
           titre="Il repasse son examen à chaque ouverture"
-          detail={`${examen.cas} appels et dictées écrits à la main, pièges compris. Un trait par cas. Les cas ratés restent en rouge. Dernier passage à ${heure}.`}
+          detail={`${examen.cas} appels et dictées écrits à la main, pièges compris. Un trait par cas. Un cas raté passe en rouge. Dernier passage à ${heure}.`}
         />
         <RefaireExamen />
       </div>
@@ -157,7 +157,18 @@ function Examen({ examen }: { examen: ExamenHarness }) {
             ))}
           </ul>
         </div>
-      ) : null}
+      ) : (
+        // A clean sheet says why it is not a blind measure (PR 33: 57 of 60, PR 34: the three faults fixed).
+        <div className="flex max-w-[68ch] flex-col gap-1 border-l-[3px] border-keep pl-4">
+          <p className="text-[17px] leading-snug font-medium">
+            Cet examen a trouvé trois défauts le 19 décembre. Ils sont corrigés.
+          </p>
+          <p className="text-[15px] leading-normal text-secondaire">
+            Le résultat n&apos;est donc plus une mesure à l&apos;aveugle. Une tournure jamais vue
+            peut encore lui échapper.
+          </p>
+        </div>
+      )}
 
       <p className="max-w-[68ch] text-[15px] leading-normal text-secondaire">
         Cet examen juge les règles et les contrôles de PROME. Il n&apos;appelle aucun modèle
