@@ -15,6 +15,12 @@ export const FAMILLES_SUIVIES: ReadonlySet<string> = new Set([
 export const familleDe = (ref: string): string => ref.split("-")[0];
 
 /**
+ * Une visite « terminée » où personne n'a touché la machine : « Client absent au 2e passage, rien fait. »
+ * 368 visites à Paris, 152 à Lyon. Ce n'est ni un échec du technicien, ni un dépannage.
+ */
+export const rienFait = (v: Visit): boolean => /client absent/i.test(v.compteRendu ?? "");
+
+/**
  * Références changées lors d'une visite faite : celles saisies dans `pieces_utilisees`,
  * sinon celles citées dans un compte rendu « changé » / « remplacé » d'une visite résolue.
  * Une visite annulée ou sans le client ne compte pas.

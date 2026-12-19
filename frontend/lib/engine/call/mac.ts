@@ -1,6 +1,7 @@
 // The only client of the local service that runs on the Mac (mac/app.py). Every route goes through it.
 // Server side only: the shared secret must never reach the browser.
 import { norm } from "../../data/index.ts";
+import { shared } from "../../shared.ts";
 import { CallError } from "./errors.ts";
 import { readByRules, type Heard } from "./rules.ts";
 import { COLD_NEGATIVE, COLD_POSITIVE, brandAlmostSaid, editDistance, nameKind } from "./vocabulary.ts";
@@ -40,12 +41,12 @@ type Content = { json: unknown } | { audio: Uint8Array<ArrayBuffer> };
 
 /** `null`: no answer in time, or not an answer of our service (a closed tunnel sends a web page). */
 async function send(path: string, timeoutMs: number, content?: Content): Promise<MacAnswer | null> {
-  const mac = settings();
-  if (!mac) return null;
-  const headers: Record<string, string> = { "x-prome-secret": mac.secret };
+  const address = settings();
+  if (!address) return null;
+  const headers: Record<string, string> = { "x-prome-secret": address.secret };
   if (content) headers["content-type"] = "json" in content ? "application/json" : "application/octet-stream";
   try {
-    const response = await fetch(mac.url + path, {
+    const response = await fetch(address.url + path, {
       method: content ? "POST" : "GET",
       headers,
       body: content && ("json" in content ? JSON.stringify(content.json) : content.audio),
@@ -68,7 +69,7 @@ async function send(path: string, timeoutMs: number, content?: Content): Promise
 /** One request to the local service. `null`: the Mac did not answer in time. It is then left alone for a while. */
 export async function askMac(path: string, timeoutMs: number, content?: Content): Promise<MacAnswer | null> {
   const answer = await send(path, timeoutMs, content);
-  if (!answer) health = { answer: Promise.resolve(false), checkedAt: Date.now(), until: Date.now() + ASIDE_MS };
+  if (!answer) mac.health = { answer: Promise.resolve(false), checkedAt: Date.now(), until: Date.now() + ASIDE_MS };
   return answer;
 }
 
@@ -79,44 +80,47 @@ interface Health {
   checkedAt: number;
   until: number;
 }
-let health: Health | null = null;
-/** Set once the service answered on the loopback: it is then on the same machine as this code, for good. */
-let sameMachine = false;
+/** One state for every route: the light and the call see the same Mac. */
+const mac = shared("mac", () => ({
+  health: null as Health | null,
+  /** Set once the service answered on the loopback: it is then on the same machine as this code, for good. */
+  sameMachine: false,
+}));
 
 /** True when the Mac answers fast, accepts our secret and has its models loaded. */
 export function isMacReachable(): Promise<boolean> {
-  const mac = settings();
-  if (!mac) return Promise.resolve(false);
-  if (health && Date.now() < health.until) return health.answer;
+  const address = settings();
+  if (!address) return Promise.resolve(false);
+  if (mac.health && Date.now() < mac.health.until) return mac.health.answer;
   const check: Health = {
     answer: send("/sante", HEALTH_TIMEOUT_MS).then((r) => {
       const ok = r?.status === 200 && r.data.ok === true;
-      const memory = ok && mac.onThisMachine ? HEALTH_MEMORY_MS.onThisMachine : HEALTH_MEMORY_MS.tunnel;
+      const memory = ok && address.onThisMachine ? HEALTH_MEMORY_MS.onThisMachine : HEALTH_MEMORY_MS.tunnel;
       check.checkedAt = Date.now();
       check.until = check.checkedAt + memory;
-      if (ok && mac.onThisMachine) sameMachine = true;
+      if (ok && address.onThisMachine) mac.sameMachine = true;
       return ok;
     }),
     checkedAt: Date.now(),
     until: Infinity, // the requests that come during the check share it
   };
-  health = check;
+  mac.health = check;
   return check.answer;
 }
 
 /** Age of the last health answer, in milliseconds. 0 when the Mac was never asked. */
-export const healthAge = (): number => (health ? Math.max(0, Date.now() - health.checkedAt) : 0);
+export const healthAge = (): number => (mac.health ? Math.max(0, Date.now() - mac.health.checkedAt) : 0);
 
 /** True when this very code runs on the Mac, and not online: the service answered on the loopback. */
 export async function runsOnMac(): Promise<boolean> {
-  if (!sameMachine && settings()?.onThisMachine) await isMacReachable();
-  return sameMachine;
+  if (!mac.sameMachine && settings()?.onThisMachine) await isMacReachable();
+  return mac.sameMachine;
 }
 
 /** Forgets everything known about the Mac. */
 export function forgetMac(): void {
-  health = null;
-  sameMachine = false;
+  mac.health = null;
+  mac.sameMachine = false;
 }
 
 // ---------- voice ----------

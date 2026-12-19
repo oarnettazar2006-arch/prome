@@ -29,6 +29,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Entrée, au choix :
   - `{ "texte": "..." }`, 2 000 caractères au plus. C'est la voie du micro du navigateur.
   - `multipart/form-data` avec le champ `audio`, 2 min et 4 Mo au plus. Le Mac doit répondre.
+- `lecons`, facultatif, sur les deux voies (en JSON dans un champ texte pour l'audio) : les leçons rendues par `POST /api/decisions`, 50 au plus. Ici, seule une gravité corrigée compte.
 - Sortie (exemple réel, sans le Mac, premier appel d'une app qui vient de démarrer : elle lit ses fichiers à ce moment) :
 ```json
 {
@@ -56,7 +57,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 }
 ```
 - **Doute** : la case vaut `null` et `questionsAPoser` contient la question. Jamais un choix au hasard. Exemple : la Boulangerie du Quartier a deux machines à glaçons. Sans la marque, `machine` vaut `null` et la question est « Quelle machine à glaçons : Glacéo ou Kalda ? ».
-- **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score.
+- **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score. Une gravité corrigée envoyée dans `lecons` remplace le niveau sur les appels semblables. La première raison le dit : « Consigne humaine, sans score : P2 si le client dit « fait » et « glace ». Prome proposait P1 ». Elle ne baisse jamais un appel qui parle de gaz, de feu ou d'électricité.
 - **`etapes`** : ce qui a été lu, dans l'ordre. Type `Etape` dans `frontend/lib/api/types.ts`. `source` : `Transcription`, `Fiche`, `Clients`, `Machines`, `Visites`, `Gravité`. `lignes` : taille de la source, ou `null`. Une étape qui n'a pas eu lieu n'est pas dans la liste. `dureeMs` est mesuré pendant la requête. Un nom déjà cherché reste en mémoire : sa durée tombe alors près de 0.
 
 **Pendant l'appel : `enCours: true`**
@@ -86,7 +87,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
 - `fiche.machine.id` doit exister dans le jeu de données : type et marque sont lus là, pas dans la fiche.
 - `lecons`, `date`, `creneau`, `similaires` sont facultatifs. `date` : jour de la proposition, par défaut le 01.12.2026 (jour de l'export). Les visites de ce jour ou d'après ne sont jamais lues.
-- `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` est accepté, pas encore appliqué (O07).
+- `creneau` : sans lui, le planning n'est pas vérifié. `similaires` : cas proches venus d'un moteur de recherche (référence de pièce, distance cosinus), 100 au plus, combinés au calcul simple. `lecons` : leçons tirées de corrections, telles que rendues par `POST /api/decisions`, 50 au plus. Seul leur champ `regle` est lu : le verdict est recalculé, celui du navigateur n'est jamais cru.
 - Corps : 16 Ko au plus. Erreurs : `entree_invalide`, `entree_trop_longue` (413), `date_invalide`, `creneau_invalide`.
 - Sortie (exemple réel : machine EQ-242112, Frigonord, au 01.12.2026) :
 ```json
@@ -98,6 +99,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
       "ref": "ELECV-FRI-100",
       "libelle": "Électrovanne d'arrivée d'eau Frigonord 100",
       "casSemblables": 108,
+      "casAutresMarques": 522,
       "magasin": { "site": "Gennevilliers", "quantite": 7 },
       "autreSite": { "site": "Vénissieux", "quantite": 0 },
       "camions": [{ "matricule": "E085", "prenom": "Mathieu", "site": "Gennevilliers", "quantite": 1 }],
@@ -120,9 +122,20 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
     "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026",
     "nombre": 3
   },
+  "leconsAppliquees": [
+    {
+      "id": "trouvee-autresMarques",
+      "texte": "Regarder aussi les pannes des autres marques.",
+      "statut": "gardee",
+      "appliquee": true,
+      "gravite": null
+    }
+  ],
   "raison": null
 }
 ```
+- `leconsAppliquees` : les leçons qui concernent cet appel. Celles que Prome a trouvées seul et gardées comptent toujours, sans rien envoyer. Une pièce corrigée passe en premier si l'examen la garde, sinon `appliquee` vaut `false`. Une gravité corrigée remplit `gravite`, avec `appliquee` à `false` : elle ne change pas la liste de pièces, elle compte dans `POST /api/appels`.
+- `casAutresMarques` : cas passés du même type, chez les autres marques, avec une pièce de la même famille.
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
 - `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
 - `disponibilite.statut` : `magasin` (magasin du site du client), `camion` (camion d'un technicien présent, du site du client), `autre_site` (magasin ou camion de l'autre site, le texte le dit) ou `indisponible` (introuvable partout : à commander).
@@ -135,8 +148,8 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   - `niveau` : un senior. Entre plusieurs : pièce probable à bord, puis le moins chargé ce jour-là.
   - `charge` : seulement pour le conseillé quand personne n'a de pièce à bord et qu'il ne gagne rien d'autre ; la raison le dit.
   - La même personne qui gagne deux options a une seule carte, avec le premier type et toutes les raisons. Une seule option est `conseille: true`, toujours la même personne que `technicien`. Aucune raison ne contient de taux, de score ni de mot de réussite. `options` est vide quand `technicien` est `null`.
-- `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours`), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
-- Qualité mesurée : bonne pièce dans les 3 propositions 59,9 % sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite), `npm --prefix frontend run test:engine`.
+- `recurrence` : `null`, ou `{ "regle", "motif", "nombre" }`. La panne revient si un dépannage ou un retour terminé a eu lieu sur la machine dans les 90 jours avant la date (`90_jours` ; une visite « client absent, rien fait » ne compte pas), ou si une même famille de pièce (premier segment de la référence) a été remplacée au moins deux fois en 12 mois, le dernier remplacement datant de moins de 12 mois (`piece_repetee`). Un remplacement est une visite terminée et résolue qui cite la pièce : une pièce seulement commandée ne compte pas. Exemple pour EQ-242112 : `{ "regle": "piece_repetee", "motif": "Pompe de vidange changée 3 fois entre novembre 2025 et avril 2026", "nombre": 3 }`.
+- Qualité mesurée sur 2 137 dépannages de Paris (appris avant le 01.06.2026, testés ensuite) : la pièce est dans les 3 propositions dans 59,9 % des cas avec le calcul de départ, 71,2 % avec la leçon gardée. `npm --prefix frontend run test:engine`.
 - Modèle : non · Statut : réel (O04). `moteur` vaut `cloud` jusqu'à O06.
 
 ### `GET /api/machines/{id}/brief`
@@ -229,14 +242,62 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Modèle : oui · Statut : à faire (après O05)
 
 ### `POST /api/decisions`
-- Entrée : `{ "champ": "piece", "propose": "...", "decide": "...", "raison": "...", "fiche": {...} }`. `champ` : `gravite`, `piece` ou `technicien`.
-- Sortie : `{ "lecon": { "texte": "...", "statut": "gardee", "avant": null, "apres": null, "nbCasTestes": null } }`. `statut` : `gardee`, `rejetee` ou `regle_humaine`.
-- Une pièce se teste sur l'historique : `avant` et `apres` sont mesurés. Une gravité devient une `regle_humaine`, sans score : l'historique n'a pas de bonne réponse.
-- Modèle : oui, pour écrire la leçon · Statut : à faire (O07)
+- Entrée : `{ "champ": "piece", "propose": "ELECV-FRI-100", "decide": "SONDE-UNI-100", "raison": "...", "fiche": {...} }`. `champ` : `gravite`, `piece` ou `technicien`. `decide` : référence du catalogue, `P1` à `P3`, ou matricule.
+- Sortie : `{ "lecon": LeconJournal, "calcul": { "faitLe", "dureeMs", "visitesLues" } }`. Exemple réel :
+```json
+{
+  "id": "piece-machine-a-glacons-frigonord-fait-glace-sonde-uni-100",
+  "source": "correction",
+  "texte": "Machine à glaçons Frigonord, si le client dit « fait » et « glace » : proposer d'abord Sonde de température NTC (SONDE-UNI-100).",
+  "statut": "rejetee",
+  "avant": 0.7097,
+  "apres": 0.6774,
+  "nbCasTestes": 31,
+  "mesure": "Pannes de cette machine avec ces mots, dont la pièce était dans les 3 pièces probables : sans la règle, puis avec.",
+  "ecartAttendu": 0.1,
+  "incertitude": 0.0323,
+  "barre": 0.0892,
+  "motif": "-3 points d'écart sur l'année. Les 10 points annoncés sont exclus.",
+  "retest": { "avant": 0.7778, "apres": 0.7778, "incertitude": 0, "nbCas": 9, "confirme": null },
+  "regle": { "type": "piece", "typeMachine": "Machine à glaçons", "marque": "Frigonord", "mots": ["fait", "glace"], "ref": "SONDE-UNI-100" },
+  "limite": null
+}
+```
+- `statut` : `gardee`, `rejetee`, `pas_assez_de_cas` ou `regle_humaine`. Les taux vont de 0 à 1.
+- Pièce : devient une règle (type, marque, mots du client, pièce) et passe l'examen. Les mots sont choisis sur l'année 1.
+- `regle.mots` : un mot précis, ou les mots qui ne disent quelque chose qu'ensemble. Écartés : le nom de la machine, et tout mot entendu dans plus d'un quart des appels de ce type. S'il ne reste rien : `mots_trop_courants`.
+- Garde la leçon et renvoie-la dans `lecons` : le serveur ne la retient pas.
+- Gravité : devient une `regle_humaine`. Tous les scores valent `null`, car l'historique ne dit pas quelle gravité était juste. Elle compte dès qu'elle est renvoyée dans `lecons` de `POST /api/appels`.
+- Technicien : le choix est noté, aucune règle n'est tirée sur une personne (`regle` vaut `null`).
+- `raison` est un texte libre de 500 caractères au plus. Il n'est jamais suivi comme une consigne.
+- Erreurs : `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `mots_trop_courants`, `rien_a_apprendre` (la décision est la proposition).
+- Modèle : non · Statut : réel (O07)
 
 ### `GET /api/apprentissage`
-- Sortie : `{ "courbe": [{ "trimestre": "2024-T4", "top3": 0.21, "nbCas": 263 }], "lecons": [] }`
-- Modèle : non · Statut : à faire (O07)
+- Sortie : `{ "courbe", "courbeMois", "lecons", "recherche", "calcul" }`. Types : `ApprentissageResponse` dans `frontend/lib/api/types.ts`.
+- `courbe` : `[{ "trimestre": "2026-T1", "top3": 0.59, "top3AvecLecons": 0.717, "nbCas": 812 }]`. `courbeMois` : la même chose sur 24 mois, avec `mois`. `top3AvecLecons` vaut `null` avant décembre 2025 : Prome n'avait pas encore la leçon.
+- `lecons` : le journal, au format `LeconJournal` ci-dessus. `source` : `trouvee_seule`, `regle_connue` ou `correction`. `motif` explique le verdict, prêt à afficher. `barre` : l'écart à dépasser. `limite` : ce que le verdict ne prouve pas, à afficher avec lui, ou `null`. `retest` : les trois derniers mois seuls. Ils font partie de l'année 2 : ils peuvent retirer une règle, jamais la prouver.
+- `recherche` : les idées comparées, avec la barre à passer, et une `phrase` prête à afficher. Nous avons écrit la liste des 14 idées. Prome fait le choix.
+- `calcul` : date, durée et nombre de visites lues. Le journal est calculé au démarrage du serveur (`instrumentation.ts`), puis gardé en mémoire avec sa date. Aucun résultat n'est lu dans un fichier.
+- Les taux comparent des groupes. Aucun score d'une personne n'est renvoyé.
+- Modèle : non · Statut : réel (O07)
+
+### `POST /api/apprentissage/examen`
+- Refait l'examen d'une règle, depuis les visites. Aucun résultat gardé n'est utilisé.
+- Entrée : `{ "id": "effet-domino" }` (une ligne du journal) ou `{ "regle": {...} }` (la règle d'une correction).
+- Sortie : `{ "lecon": LeconJournal, "calcul": { "faitLe", "dureeMs", "visitesLues" } }`. Affiche `dureeMs`.
+- Erreurs : `entree_invalide`, `regle_inconnue` (404).
+- Modèle : non · Statut : réel (O07)
+
+### L'examen d'une règle
+- Appris sur l'année 1 (01.12.2024 au 30.11.2025), vérifié sur l'année 2 (01.12.2025 au 30.11.2026). Paris seulement.
+- Chaque règle écrit avant le test ce qu'elle mesure et l'écart attendu : 5 points pour une habitude, 2 points pour la liste de pièces, 10 points pour une correction.
+- Une seule barre pour toutes les règles, en nombre de fois l'incertitude. Elle monte avec le nombre de lectures de l'année 2 : 2 pour un seul test, 2,72 pour les 7 du journal, 2,76 pour une correction.
+- `gardee` : l'écart atteint celui annoncé, il dépasse la barre, et la proposition change dans 10 cas au moins.
+- `rejetee` : l'écart annoncé est exclu. `pas_assez_de_cas` : tout le reste, et toujours sous 30 cas.
+- Une règle gardée est regardée sur les trois derniers mois seuls. Écart nul ou négatif : elle n'est pas gardée.
+- Les visites d'un même technicien ou d'un même client ne sont pas indépendantes : l'incertitude en tient compte.
+- Prome cherche seul sur l'année 1 (8 mois pour apprendre, 4 pour comparer). Plus il essaie d'idées, plus la barre monte : 3,1 fois l'incertitude pour 27 essais. Seule l'idée retenue passe l'examen de l'année 2, une fois.
 
 ## Historique
 - v1 · 11h40 · création
@@ -248,4 +309,5 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.6 · O10 · une seule règle de répétition pour le brief et `recurrence` des propositions ; « tant que tu es là » à partir de 3 pannes ; motif des 90 jours avec une date parlée
 - v1.7 · O11 · `/api/propositions` : sortie `options` (1 à 3 choix de technicien)
 - v1.8 · O03 · `POST /api/appels` et `GET /api/moteur` réels ; entrées `enCours` et `fiche` ; sorties `enCours` et `etapes` ; erreurs `mac_injoignable`, `voix_absente`
-- v1.9 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
+- v1.9 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `lecons` compte dans `/api/propositions` (sorties `leconsAppliquees` et `casAutresMarques`) et dans `/api/appels` (gravité corrigée)
+- v1.10 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
