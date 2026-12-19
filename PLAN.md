@@ -291,7 +291,7 @@ Bloquée par : O19 · Critère : démo 35, valeur 30, créativité 25 · Infos m
 
 ### X07 · QR code de l'application dans le deck · fini · 16h20
 Bloquée par : X06 · Critère : démo 35 · Infos manquantes : ouverture du lien TestFlight
-- [x] Dernière slide : un QR code ouvre l'écran du technicien, rien à installer
+- [x] Dernière slide : un QR code ouvre le site, rien à installer
 - [x] Celui de l'app iPhone est prêt ; la touche Q l'affiche quand TestFlight accepte les testeurs
 
 ### X02 · README et schéma des agents IA · fini · 16h15
@@ -308,6 +308,11 @@ Bloquée par : A11 · Critère : démo 35 · Infos manquantes : -
 - [x] Téléphone : « Example » remplace « Live » sur la photo générée par IA
 - [x] Dictée : « Example dictation, played » remplace « PROME is listening »
 - [x] README : les noms des boutons du nouvel écran d'appel
+
+### X10 · Le QR code du deck ouvre l'appel en direct · fini · 16h50
+Bloquée par : X07 · Critère : démo 35 · Infos manquantes : -
+- [x] Le code ouvre `/appel` : chacun joue un vrai calcul sur son téléphone (proposé par Oscar, choisi par Amdy)
+- [x] Le texte sous le code, la notice et le PDF suivent
 
 ### X03 · Vidéo et soumission · à faire · 17h15
 Bloquée par : X01, X02 · Critère : démo 35 · Infos manquantes : -

@@ -32,7 +32,7 @@ const APP = 'https://prome-plum.vercel.app/appel';
 const TEXTES = {
 fr: {
   nav1: 'Le problème', nav2: 'Prome', nav3: 'La démo', navB: 'La boucle', nav4: 'Ce qui vous revient', nav5: 'Le contrat', nav6: 'Vos questions', 's6.kaoly': 'Conçu pour Kaoly',
-  's6.siteT': 'Essayez Prome', 's6.siteD': 'L\u2019écran du technicien, rien à installer', 's6.iosT': 'Sur iPhone', 's6.iosD': 'Avec TestFlight, puis Prome',
+  's6.siteT': 'Essayez Prome', 's6.siteD': 'Jouez un appel, rien à installer', 's6.iosT': 'Sur iPhone', 's6.iosD': 'Avec TestFlight, puis Prome',
   's1.b1': 'Il vous faut 1 million', 's1.b2': 'd\u2019euros de plus par an.',
   's1.srcB': 'Comité de direction de Brévane, 19 novembre 2026 : environ 1 M€ de résultat par an de mieux.',
   's1.legA': 'Chaque billet est un camion qui revient : environ 106 €.', 's1.legB': 'par an s\u2019échappent, à vos propres prix',
@@ -73,7 +73,7 @@ fr: {
 },
 en: {
   nav1: 'The problem', nav2: 'Prome', nav3: 'The demo', navB: 'The loop', nav4: 'What you get back', nav5: 'The contract', nav6: 'Your questions', 's6.kaoly': 'Built for Kaoly',
-  's6.siteT': 'Scan to try it', 's6.siteD': 'The technician\u2019s screen, nothing to install', 's6.iosT': 'On iPhone', 's6.iosD': 'With TestFlight, then Prome',
+  's6.siteT': 'Scan to try it', 's6.siteD': 'Play a call live, nothing to install', 's6.iosT': 'On iPhone', 's6.iosD': 'With TestFlight, then Prome',
   's1.b1': 'Your board needs', 's1.b2': '€1 million more a year.',
   's1.srcB': 'Brévane management committee, 19 November 2026: about €1 million a year of better results.',
   's1.legA': 'Every note is a van going back: about €106.', 's1.legB': 'a year is leaking, at your own prices',
