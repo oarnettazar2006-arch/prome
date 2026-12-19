@@ -1,0 +1,38 @@
+{
+  "about": "20 sentences said in other words than the history, written on 2026-12-19 before any search was run on them. `sense` is what the caller means. A past breakdown found for a sentence is right when its own words match the pattern of that sense. Nothing here may be edited after the first measure.",
+  "before": "2026-12-01",
+  "senses": {
+    "fuite": "\\bfuit\\b|\\bfuite|\\bflaque",
+    "givre": "\\bgivre|bloc de glace|glace sur le ventilo",
+    "perte de froid": "\\bchauffe, |temperature monte|au lieu de \\d|affiche hi|ne descend plus",
+    "porte": "joint de porte|ferme mal|porte ne tient plus",
+    "bruit": "\\bbruit\\b|\\bgrince|\\bvibre|\\bclaque",
+    "arrêt": "ne demarre plus|plus rien sur|ne s allume plus|disjoncte|ecran eteint",
+    "ne chauffe plus": "ne chauffe plus|reste froid|n atteint plus la temperature",
+    "lave mal": "lave mal|verres sales",
+    "vidange": "ne vidange plus|eau reste au fond",
+    "petits glaçons": "glacons? creux|\\bpetits\\b"
+  },
+  "phrases": [
+    { "type": "Vitrine réfrigérée", "said": "elle pleure par terre", "sense": "fuite" },
+    { "type": "Armoire réfrigérée", "said": "il y a une mare au pied du meuble", "sense": "fuite" },
+    { "type": "Chambre froide positive", "said": "ça goutte dans l'allée", "sense": "fuite" },
+    { "type": "Lave-vaisselle à capot", "said": "on patauge dans la cuisine", "sense": "fuite" },
+    { "type": "Chambre froide négative", "said": "c'est la banquise là-dedans", "sense": "givre" },
+    { "type": "Vitrine réfrigérée", "said": "il y a de la neige sur les parois", "sense": "givre" },
+    { "type": "Saladette / table réfrigérée", "said": "une croûte blanche au fond du bac", "sense": "givre" },
+    { "type": "Armoire réfrigérée", "said": "les yaourts sont tièdes", "sense": "perte de froid" },
+    { "type": "Chambre froide positive", "said": "la viande est en train de tourner", "sense": "perte de froid" },
+    { "type": "Cellule de refroidissement", "said": "le thermomètre grimpe tout seul", "sense": "perte de froid" },
+    { "type": "Armoire réfrigérée", "said": "le caoutchouc autour se décolle", "sense": "porte" },
+    { "type": "Chambre froide négative", "said": "le battant reste entrouvert", "sense": "porte" },
+    { "type": "Groupe de condensation", "said": "on dirait un tracteur", "sense": "bruit" },
+    { "type": "Hotte d'extraction", "said": "elle hurle, on ne s'entend plus parler", "sense": "bruit" },
+    { "type": "Four mixte", "said": "il fait sauter les plombs dès qu'on appuie", "sense": "arrêt" },
+    { "type": "Vitrine réfrigérée", "said": "elle est morte, aucun voyant", "sense": "arrêt" },
+    { "type": "Four mixte", "said": "les plats sortent crus", "sense": "ne chauffe plus" },
+    { "type": "Lave-vaisselle à capot", "said": "les assiettes ressortent grasses", "sense": "lave mal" },
+    { "type": "Lave-vaisselle à capot", "said": "la cuve se remplit et rien ne part", "sense": "vidange" },
+    { "type": "Machine à glaçons", "said": "les cubes sont minuscules", "sense": "petits glaçons" }
+  ]
+}
