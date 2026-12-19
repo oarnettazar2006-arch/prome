@@ -285,20 +285,13 @@
     isolation: isolate;
     /* On a phone: the dark and red half only, so that white reads everywhere on it.
        `--bande-y` keeps the strip of the frame and the head under it in one piece. */
-    background:
-      var(--grain) 0 0 / var(--grain-pas) var(--grain-pas) repeat,
-      #160b0a var(--bande) left calc(-140px - var(--bande-y, 0px)) / 250% auto no-repeat;
-    background-blend-mode: soft-light, normal;
+    background: #160b0a var(--bande) left calc(-140px - var(--bande-y, 0px)) / 250% auto no-repeat;
     color: var(--text-frost);
   }
   @media (min-width: 48rem) {
     .bande {
-      background-size:
-        var(--grain-pas) var(--grain-pas),
-        max(100vw, 178dvh) auto;
-      background-position:
-        0 0,
-        calc(var(--bande-x, 0px) * -1) calc(var(--bande-y, 0px) * -1);
+      background-size: max(100vw, 178dvh) auto;
+      background-position: calc(var(--bande-x, 0px) * -1) calc(var(--bande-y, 0px) * -1);
     }
   }
 
@@ -309,11 +302,22 @@
   .verre-cannele {
     position: relative;
     isolation: isolate;
-    background:
-      var(--grain) 0 0 / var(--grain-pas) var(--grain-pas) repeat,
-      #2a1411 var(--matiere) center / cover no-repeat;
-    background-blend-mode: soft-light, normal;
+    background: #2a1411 var(--matiere) center / cover no-repeat;
     color: var(--text-frost);
+  }
+  /* The grain is its own layer, under every veil. Never `background-blend-mode`:
+     Safari on iPhone ignores it and paints the grey tile over the picture. */
+  .bande::after,
+  .matiere::after,
+  .verre-cannele::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -20;
+    border-radius: inherit;
+    background: var(--grain) 0 0 / var(--grain-pas) var(--grain-pas) repeat;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
   }
   /* Dark veil under text set on the material, so that it reads everywhere. */
   .matiere-voile::before {
@@ -464,6 +468,8 @@
   .orbe-liquide {
     position: absolute;
     inset: 0;
+    /* Safari does not round a filtered child with the corners of its parent. */
+    clip-path: circle(50%);
     filter: blur(0.075em) saturate(calc(0.45 + var(--orbe-feu) * 0.55))
       brightness(calc(0.82 + var(--orbe-feu) * 0.14 + var(--niveau) * 0.3));
     transition: filter 500ms ease-out;
