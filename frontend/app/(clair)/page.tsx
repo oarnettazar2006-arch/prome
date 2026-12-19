@@ -21,6 +21,7 @@ const TEMPS: Record<string, string> = {
   "/technicien": "Act right",
   "/direction": "Decide",
   "/journal": "Learn",
+  "/capot": "Check",
 };
 
 // Home: one screen, no scroll. The material fills the window, still: a clean
