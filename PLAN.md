@@ -288,10 +288,16 @@ Bloquée par : A14 · Critère : démo 35 · Infos manquantes : -
 - [x] Le premier appel d'exemple fait entendre le service client, puis le client (demande d'Oscar, 16h48)
 - [x] Le moteur rend la même fiche et la même gravité avec une ou deux voix
 
-### A16 · Le menu et le README ouvrent la journée du technicien · fini · 17h15
-Bloquée par : O22 · Critère : démo 35, schéma 10 · Infos manquantes : -
+### A16 · Fond rouge et rond de PROME dans Safari sur iPhone · fini · 17h15
+Bloquée par : A15 · Critère : démo 35 · Infos manquantes : -
+- [x] Le grain a son propre calque : Safari sur iPhone le peignait en gris par-dessus la photo (vu par Amdy sur son iPhone)
+- [x] Le rond de PROME reste rond sur `/appel`
+
+### A17 · Le menu et le README ouvrent la journée du technicien · fini · 17h15
+Bloquée par : O22, O23 · Critère : démo 35, schéma 10 · Infos manquantes : -
 - [x] « Technician » ouvre `/tournee?tech=E084`, et « Team » ouvre `/equipe`, depuis l'accueil et le menu (demande d'Oscar, 17h03)
 - [x] `README.md` : l'étape 2 et le tableau « Real or simulated » disent ce qui est calculé en direct et ce qui reste sur le téléphone
+- [x] `/technicien` sans machine ouvre la journée de Lucas : l'app iPhone y arrive sans nouvel envoi
 
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
