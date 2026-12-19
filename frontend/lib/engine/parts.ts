@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getMachinesOfClient, getPart, getVisitsOfMachine } from "../data/index.ts";
 import type { Machine, Site, Visit } from "../data/index.ts";
+import { shared } from "../shared.ts";
 import { BASE, PartModel, symptomWords } from "./learning/model.ts";
 import type { Infos, PartCase, Settings } from "./learning/model.ts";
 
@@ -65,7 +66,7 @@ function toCase(v: Visit, type: string | null, marque: string | null): PartCase 
   return { date: v.date, type, marque, symptome: v.symptome, ref: v.piecesCitees[0] };
 }
 
-const casesCache = new Map<string, PartCase[]>();
+const casesCache = shared("cases", () => new Map<string, PartCase[]>());
 
 /** Every finished breakdown with a part cited and a known machine, oldest first. */
 export function casesFromData(sites?: Site[]): PartCase[] {
@@ -93,7 +94,7 @@ export function casesFromData(sites?: Site[]): PartCase[] {
 
 /** Models kept in memory per list of cases. Bounded: the day comes from the request. */
 const MODELS_KEPT = 8;
-const models = new WeakMap<PartCase[], Map<string, PartModel>>();
+const models = shared("models", () => new WeakMap<PartCase[], Map<string, PartModel>>());
 
 function modelFor(cases: PartCase[], before: string, settings: Settings): PartModel {
   let kept = models.get(cases);
@@ -149,14 +150,14 @@ export function rankParts(input: RankInput): RankResult {
 
 // ---------- machines of the dataset ----------
 
-let machinesCache: Machine[] | null = null;
+const kept = shared("machines", () => ({ machines: null as Machine[] | null }));
 
 /**
  * Every machine owned by a client that has at least one visit.
  * The data reader has no "list all" call, so the client ids come from the prepared visit table.
  */
 export function allMachines(): Machine[] {
-  if (machinesCache) return machinesCache;
+  if (kept.machines) return kept.machines;
   const raw = JSON.parse(readFileSync(join(process.cwd(), "lib", "data", "generated", "visites.json"), "utf8")) as {
     cols: string[];
     dict: string[];
@@ -170,6 +171,5 @@ export function allMachines(): Machine[] {
   }
   const out: Machine[] = [];
   for (const id of ids) out.push(...getMachinesOfClient(id));
-  machinesCache = out;
-  return out;
+  return (kept.machines = out);
 }

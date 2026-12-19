@@ -54,11 +54,14 @@ Mesuré le 19.12 entre 11h46 et 11h53 sur le Mac d'Oscar (M4, 16 Go).
 - [x] Cas semblables avec bge-m3 et ChromaDB : 62 % de bonne pièce dans les 3, contre 60 % par le calcul simple
 - [ ] Même essai avec de vraies voix dans l'amphi (Amdy)
 
-### O03 · Appel, fiche et gravité, moteur cloud · à faire · 13h15
-Bloquée par : O01, devis accepté · Critère : démo 35 · Infos manquantes : clés d'API
-- [ ] Transcription, puis fiche vérifiée par un schéma
-- [ ] Client et machine retrouvés, case vide si doute
-- [ ] Gravité avec ses raisons
+### O03 · Appel, fiche et gravité, sur le Mac ou en ligne · fini · 13h15
+Bloquée par : O01 · Critère : démo 35 · Infos manquantes : -
+- [x] Service local `mac/` : transcription, fiche, cas semblables. Aucune API payante
+- [x] Sans le Mac : la fiche est calculée en ligne par des règles, depuis le texte du micro du navigateur
+- [x] Client et machine retrouvés, case vide et question si doute
+- [x] Gravité avec ses raisons, d'après la procédure de Brévane
+- [x] Fiche qui se remplit pendant l'appel (`enCours`), étapes mesurées (`etapes`)
+- [ ] Essai avec de vraies voix dans l'amphi (Amdy)
 
 ### O04 · Propositions : pièces, endroit, technicien · fini · 14h00
 Bloquée par : O01 · Critère : valeur 30 · Infos manquantes : -

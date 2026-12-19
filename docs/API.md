@@ -7,7 +7,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - En local : `http://localhost:3000/api` · en ligne : `<adresse Vercel>/api`
 - Format : JSON. Erreur : `{ "error": { "code": "...", "message": "..." } }`, message simple en français.
 - Fausses données : si `NEXT_PUBLIC_USE_MOCKS=1`, le client lit `frontend/lib/mocks/<route>.json`.
-- Chaque réponse calculée contient `"moteur": "mac"` ou `"moteur": "cloud"`. L'interface l'affiche tel quel.
+- `"moteur": "mac"` : le Mac a calculé au moins une étape de la réponse. `"moteur": "cloud"` : tout a été calculé en ligne, sans le Mac. L'interface l'affiche tel quel. Aucune réponse n'est enregistrée à l'avance.
 - Une case inconnue vaut `null`. Jamais de valeur inventée.
 - Les clients, machines, visites et stocks des exemples viennent du jeu de données. L'ordre des pièces est provisoire : il compte seulement les cas semblables.
 
@@ -18,42 +18,65 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 
 ### `GET /api/moteur`
 - Sortie : `{ "moteur": "mac", "macJoignable": true }`
-- Modèle : non · Statut : à faire (O06). Avant O06, répond toujours `cloud`.
+- Le Mac est joignable si `PROME_MAC_URL` et `PROME_MAC_SECRET` existent, et s'il répond en moins de 0,9 s avec le bon secret. La réponse est gardée 5 s.
+- Modèle : non · Statut : réel (O03)
 
 ### `POST /api/appels`
-- Entrée : audio (`multipart/form-data`, champ `audio`, 2 min et 4 Mo au plus) ou `{ "texte": "..." }` (2 000 caractères au plus)
-- Sortie :
+- Entrée, au choix :
+  - `{ "texte": "..." }`, 2 000 caractères au plus. C'est la voie du micro du navigateur.
+  - `multipart/form-data` avec le champ `audio`, 2 min et 4 Mo au plus. Le Mac doit répondre.
+- `lecons`, facultatif, sur les deux voies (en JSON dans un champ texte pour l'audio) : les leçons rendues par `POST /api/decisions`, 50 au plus. Ici, seule une gravité corrigée compte.
+- Sortie (exemple réel, sans le Mac, premier appel d'une app qui vient de démarrer : elle lit ses fichiers à ce moment) :
 ```json
 {
   "moteur": "cloud",
-  "transcription": "Bonjour, c'est la Boulangerie du Quartier, ma machine à glaçons ne fait plus de glace.",
+  "enCours": false,
+  "transcription": "Bonjour, c'est Crêpes et Co à Nanterre, ma machine à glaçons ne fait plus de glace.",
   "fiche": {
-    "client": {
-      "id": "CLI-11076",
-      "nom": "Boulangerie du Quartier",
-      "ville": "Paris 6e",
-      "sousContrat": false
-    },
-    "machine": {
-      "id": "EQ-116983",
-      "type": "Machine à glaçons",
-      "marque": "Glacéo"
-    },
+    "client": { "id": "CLI-21741", "nom": "Crêpes & Co Sud 50", "ville": "Nanterre", "sousContrat": false },
+    "machine": { "id": "EQ-242112", "type": "Machine à glaçons", "marque": "Frigonord" },
     "symptome": "ne fait plus de glace"
   },
   "gravite": {
     "niveau": "P1",
-    "raisons": [
-      "Panne totale",
-      "10 visites en 12 mois sur cette machine"
-    ]
+    "raisons": ["Panne totale", "6 visites en 12 mois sur cette machine"]
   },
-  "questionsAPoser": []
+  "questionsAPoser": [],
+  "etapes": [
+    { "source": "Fiche", "detail": "Règles, sans modèle", "lignes": null, "dureeMs": 3.09 },
+    { "source": "Clients", "detail": "1 fiche proche sur 5 381", "lignes": 5381, "dureeMs": 279.72 },
+    { "source": "Machines", "detail": "1 machine possible sur 3 chez ce client", "lignes": 3, "dureeMs": 0.09 },
+    { "source": "Visites", "detail": "6 visites en 12 mois sur cette machine", "lignes": 13, "dureeMs": 0.03 },
+    { "source": "Gravité", "detail": "P1, 2 raisons", "lignes": null, "dureeMs": 1.85 }
+  ]
 }
 ```
-- Doute sur le client : `client` vaut `null` et `questionsAPoser` contient la question.
-- Erreurs : `audio_trop_long`, `audio_illisible`, `trop_de_demandes`
-- Modèle : oui (transcription et fiche) · Statut : à faire (O03)
+- **Doute** : la case vaut `null` et `questionsAPoser` contient la question. Jamais un choix au hasard. Exemple : la Boulangerie du Quartier a deux machines à glaçons. Sans la marque, `machine` vaut `null` et la question est « Quelle machine à glaçons : Glacéo ou Kalda ? ».
+- **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score. Une gravité corrigée envoyée dans `lecons` remplace le niveau sur les appels semblables. La première raison le dit : « Consigne humaine, sans score : P2 si le client dit « fait » et « glace ». Prome proposait P1 ». Elle ne baisse jamais un appel qui parle de gaz, de feu ou d'électricité.
+- **`etapes`** : ce qui a été lu, dans l'ordre. Type `Etape` dans `frontend/lib/api/types.ts`. `source` : `Transcription`, `Fiche`, `Clients`, `Machines`, `Visites`, `Gravité`. `lignes` : taille de la source, ou `null`. Une étape qui n'a pas eu lieu n'est pas dans la liste. `dureeMs` est mesuré pendant la requête. Un nom déjà cherché reste en mémoire : sa durée tombe alors près de 0.
+
+**Pendant l'appel : `enCours: true`**
+- Texte : `{ "texte": "<tout depuis le début>", "enCours": true, "fiche": <la dernière fiche reçue> }`.
+- Audio : les champs `audio` (tout depuis le début), `enCours` = `true`, et `fiche` en JSON.
+- Aucun modèle de langue. Le texte passe par des règles. L'audio est d'abord transcrit par le Mac.
+- Renvoie la dernière `fiche` reçue : une case remplie ne change alors que si l'appel la contredit clairement. Le moteur en relit seulement les identifiants et le symptôme.
+- `questionsAPoser` contient seulement les questions avec un choix. Le reste peut encore être dit.
+- Pas encore de voix : réponse normale, fiche vide. Affiche la gravité quand `fiche.symptome` n'est plus `null`.
+- Rythme : une requête à la fois, toutes les 3 à 4 secondes. Puis l'appel final, sans `enCours`, passe par le modèle du Mac.
+
+**Erreurs**
+| Code | Statut | Que faire |
+|---|---|---|
+| `mac_injoignable` | 503 | Envoyer le texte du micro du navigateur |
+| `voix_absente` | 422 | Demander de parler plus près du micro |
+| `audio_illisible` | 415 | Changer de format : WebM, MP4, Ogg, WAV, MP3 |
+| `audio_trop_long`, `texte_trop_long` | 413 | Couper |
+| `requete_invalide`, `texte_vide` | 400 | Corriger l'envoi |
+| `trop_de_demandes` | 429 | Attendre une minute : 80 requêtes par minute et par adresse, dont 20 appels finis |
+
+- Modèles, sur le Mac seulement : Whisper large-v3-turbo et `ministral-3` 3b (`mac/README.md`). Sans le Mac : des règles, aucun modèle. Claude s'y ajoutera entre les deux (O06).
+- Mesuré sur le Mac d'Oscar le 19.12 à 12h32, par l'app : 3,2 à 3,6 s pour 18 s de voix. En cours : 1,2 ms avec du texte, 1,8 s avec de l'audio.
+- Statut : réel (O03). Tests : `npm --prefix frontend run test:engine`.
 
 ### `POST /api/propositions`
 - Entrée : `{ "fiche": {...}, "lecons": [], "date": "2026-12-01", "creneau": "08:00-10:00", "similaires": [{ "ref": "...", "distance": 0.12 }] }`
@@ -97,7 +120,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   "leconsAppliquees": [
     {
       "id": "trouvee-autresMarques",
-      "texte": "Regarder aussi les pannes des autres marques, sur le même type d'appareil.",
+      "texte": "Regarder aussi les pannes des autres marques.",
       "statut": "gardee",
       "appliquee": true,
       "gravite": null
@@ -106,7 +129,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   "raison": null
 }
 ```
-- `leconsAppliquees` : les leçons qui concernent cet appel. Celles que Prome a trouvées seul et gardées comptent toujours, sans rien envoyer. Une pièce corrigée passe en premier si l'examen la garde, sinon `appliquee` vaut `false`. Une gravité corrigée remplit `gravite`.
+- `leconsAppliquees` : les leçons qui concernent cet appel. Celles que Prome a trouvées seul et gardées comptent toujours, sans rien envoyer. Une pièce corrigée passe en premier si l'examen la garde, sinon `appliquee` vaut `false`. Une gravité corrigée remplit `gravite`, avec `appliquee` à `false` : elle ne change pas la liste de pièces, elle compte dans `POST /api/appels`.
 - `casAutresMarques` : cas passés du même type, chez les autres marques, avec une pièce de la même famille.
 - La liste `pieces` en donne 3 (une seule montrée ici). `casSemblables` d'une pièce : cas passés de ce type et de cette marque où elle a servi. `casSemblables` en bas : tous les cas passés de ce type et de cette marque.
 - `magasin` : magasin du site du client. `autreSite` : magasin de l'autre site. `camions` : camions des techniciens présents ce jour, 3 au plus.
@@ -218,35 +241,39 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - Sortie : `{ "lecon": LeconJournal, "calcul": { "faitLe", "dureeMs", "visitesLues" } }`. Exemple réel :
 ```json
 {
-  "id": "piece-machine-a-glacons-frigonord-glace-sonde-uni-100",
+  "id": "piece-machine-a-glacons-frigonord-fait-glace-sonde-uni-100",
   "source": "correction",
-  "texte": "Machine à glaçons Frigonord, si le client dit « glace » : proposer d'abord Sonde de température NTC (SONDE-UNI-100).",
+  "texte": "Machine à glaçons Frigonord, si le client dit « fait » et « glace » : proposer d'abord Sonde de température NTC (SONDE-UNI-100).",
   "statut": "rejetee",
-  "avant": 0.6939,
-  "apres": 0.5918,
-  "nbCasTestes": 49,
-  "mesure": "Pannes de cette machine avec ce mot, dont la pièce était dans les 3 pièces probables : sans la règle, puis avec.",
+  "avant": 0.7097,
+  "apres": 0.6774,
+  "nbCasTestes": 31,
+  "mesure": "Pannes de cette machine avec ces mots, dont la pièce était dans les 3 pièces probables : sans la règle, puis avec.",
   "ecartAttendu": 0.1,
-  "incertitude": 0.0437,
-  "motif": "Écart de -10,2 points pour une barre à 8,7 points : les 10 points attendus sont exclus.",
-  "retest": null,
-  "regle": { "type": "piece", "typeMachine": "Machine à glaçons", "marque": "Frigonord", "mot": "glace", "ref": "SONDE-UNI-100" }
+  "incertitude": 0.0323,
+  "barre": 0.0892,
+  "motif": "-3 points d'écart sur l'année. Les 10 points annoncés sont exclus.",
+  "retest": { "avant": 0.7778, "apres": 0.7778, "incertitude": 0, "nbCas": 9, "confirme": null },
+  "regle": { "type": "piece", "typeMachine": "Machine à glaçons", "marque": "Frigonord", "mots": ["fait", "glace"], "ref": "SONDE-UNI-100" },
+  "limite": null
 }
 ```
 - `statut` : `gardee`, `rejetee`, `pas_assez_de_cas` ou `regle_humaine`. Les taux vont de 0 à 1.
-- Pièce : devient une règle (type, marque, un mot du client, pièce) et passe l'examen. Le mot est choisi sur l'année 1. Garde la leçon et renvoie-la dans `lecons`.
-- Gravité : devient une `regle_humaine`. Tous les scores valent `null`, car l'historique ne dit pas quelle gravité était juste. Le moteur d'appel l'applique avec `humanSeverity` (`lib/engine/learning/correction.ts`).
+- Pièce : devient une règle (type, marque, mots du client, pièce) et passe l'examen. Les mots sont choisis sur l'année 1.
+- `regle.mots` : un mot précis, ou les mots qui ne disent quelque chose qu'ensemble. Écartés : le nom de la machine, et tout mot entendu dans plus d'un quart des appels de ce type. S'il ne reste rien : `mots_trop_courants`.
+- Garde la leçon et renvoie-la dans `lecons` : le serveur ne la retient pas.
+- Gravité : devient une `regle_humaine`. Tous les scores valent `null`, car l'historique ne dit pas quelle gravité était juste. Elle compte dès qu'elle est renvoyée dans `lecons` de `POST /api/appels`.
 - Technicien : le choix est noté, aucune règle n'est tirée sur une personne (`regle` vaut `null`).
 - `raison` est un texte libre de 500 caractères au plus. Il n'est jamais suivi comme une consigne.
-- Erreurs : `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `rien_a_apprendre` (la décision est la proposition).
+- Erreurs : `entree_invalide`, `entree_trop_longue` (413), `piece_inconnue`, `gravite_invalide`, `machine_inconnue`, `symptome_manquant`, `mots_trop_courants`, `rien_a_apprendre` (la décision est la proposition).
 - Modèle : non · Statut : réel (O07)
 
 ### `GET /api/apprentissage`
 - Sortie : `{ "courbe", "courbeMois", "lecons", "recherche", "calcul" }`. Types : `ApprentissageResponse` dans `frontend/lib/api/types.ts`.
 - `courbe` : `[{ "trimestre": "2026-T1", "top3": 0.59, "top3AvecLecons": 0.717, "nbCas": 812 }]`. `courbeMois` : la même chose sur 24 mois, avec `mois`. `top3AvecLecons` vaut `null` avant décembre 2025 : Prome n'avait pas encore la leçon.
-- `lecons` : le journal, au format `LeconJournal` ci-dessus. `source` : `trouvee_seule`, `regle_connue` ou `correction`. `motif` explique le verdict, prêt à afficher. `retest` : second test sur les trois derniers mois.
-- `recherche` : les idées que Prome a essayées seul, avec la barre à passer, et une `phrase` prête à afficher.
-- `calcul` : date, durée et nombre de visites lues. Le journal est calculé à la première demande du serveur, puis gardé en mémoire avec sa date. Aucun résultat n'est lu dans un fichier.
+- `lecons` : le journal, au format `LeconJournal` ci-dessus. `source` : `trouvee_seule`, `regle_connue` ou `correction`. `motif` explique le verdict, prêt à afficher. `barre` : l'écart à dépasser. `limite` : ce que le verdict ne prouve pas, à afficher avec lui, ou `null`. `retest` : les trois derniers mois seuls. Ils font partie de l'année 2 : ils peuvent retirer une règle, jamais la prouver.
+- `recherche` : les idées comparées, avec la barre à passer, et une `phrase` prête à afficher. Nous avons écrit la liste des 14 idées. Prome fait le choix.
+- `calcul` : date, durée et nombre de visites lues. Le journal est calculé au démarrage du serveur (`instrumentation.ts`), puis gardé en mémoire avec sa date. Aucun résultat n'est lu dans un fichier.
 - Les taux comparent des groupes. Aucun score d'une personne n'est renvoyé.
 - Modèle : non · Statut : réel (O07)
 
@@ -260,10 +287,12 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 ### L'examen d'une règle
 - Appris sur l'année 1 (01.12.2024 au 30.11.2025), vérifié sur l'année 2 (01.12.2025 au 30.11.2026). Paris seulement.
 - Chaque règle écrit avant le test ce qu'elle mesure et l'écart attendu : 5 points pour une habitude, 2 points pour la liste de pièces, 10 points pour une correction.
-- `gardee` : l'écart dépasse deux fois l'incertitude. `pas_assez_de_cas` : moins de 30 cas, ou l'écart attendu reste possible. `rejetee` : l'écart attendu est exclu.
-- Une règle gardée est retestée sur les trois derniers mois. Sans effet, elle devient `rejetee`.
+- Une seule barre pour toutes les règles, en nombre de fois l'incertitude. Elle monte avec le nombre de lectures de l'année 2 : 2 pour un seul test, 2,72 pour les 7 du journal, 2,76 pour une correction.
+- `gardee` : l'écart atteint celui annoncé, il dépasse la barre, et la proposition change dans 10 cas au moins.
+- `rejetee` : l'écart annoncé est exclu. `pas_assez_de_cas` : tout le reste, et toujours sous 30 cas.
+- Une règle gardée est regardée sur les trois derniers mois seuls. Écart nul ou négatif : elle n'est pas gardée.
 - Les visites d'un même technicien ou d'un même client ne sont pas indépendantes : l'incertitude en tient compte.
-- Prome cherche seul sur l'année 1 (8 mois pour apprendre, 4 pour comparer). Plus il essaie d'idées, plus la barre monte : 2 fois l'incertitude pour une idée, 3,1 fois pour 27 essais. Seule l'idée retenue passe l'examen de l'année 2, une fois.
+- Prome cherche seul sur l'année 1 (8 mois pour apprendre, 4 pour comparer). Plus il essaie d'idées, plus la barre monte : 3,1 fois l'incertitude pour 27 essais. Seule l'idée retenue passe l'examen de l'année 2, une fois.
 
 ## Historique
 - v1 · 11h40 · création
@@ -274,4 +303,5 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.5 · O10 · brief : `pieceRepetee` sur 12 mois (+ `moinsDeSixMois`), nouveau `faits.tantQueTuEsLa`
 - v1.6 · O10 · une seule règle de répétition pour le brief et `recurrence` des propositions ; « tant que tu es là » à partir de 3 pannes ; motif des 90 jours avec une date parlée
 - v1.7 · O11 · `/api/propositions` : sortie `options` (1 à 3 choix de technicien)
-- v1.8 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `/api/propositions` : `lecons` compte, sorties `leconsAppliquees` et `casAutresMarques`
+- v1.8 · O03 · `POST /api/appels` et `GET /api/moteur` réels ; entrées `enCours` et `fiche` ; sorties `enCours` et `etapes` ; erreurs `mac_injoignable`, `voix_absente`
+- v1.9 · O07 · `/api/decisions`, `/api/apprentissage` et `/api/apprentissage/examen` réels ; statut `pas_assez_de_cas` ; `lecons` compte dans `/api/propositions` (sorties `leconsAppliquees` et `casAutresMarques`) et dans `/api/appels` (gravité corrigée)

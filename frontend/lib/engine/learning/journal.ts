@@ -16,11 +16,13 @@ import type {
   SourceLecon,
 } from "../../api/types.ts";
 import { RequestError } from "../errors.ts";
-import { checkRule, examPartRule, forgetModels, matches, ruleFromDecision } from "./correction.ts";
+import { checkRule, examPartRule, forgetModels, matches, quoted, ruleFromDecision } from "./correction.ts";
 import { learningCurve } from "./curve.ts";
-import { MIN_CASES, MIN_CHANGED, barFor, judge, runExam, type ExamResult, type Measure } from "./exam.ts";
+import { rankParts } from "../parts.ts";
+import { shared } from "../../shared.ts";
+import { DATA_END, MIN_CASES, MIN_CHANGED, barFor, judge, runExam, type ExamResult, type Measure } from "./exam.ts";
 import { loadHistory, type History } from "./history.ts";
-import { BASE, type Settings } from "./model.ts";
+import { BASE, isBase, type Settings } from "./model.ts";
 import { KNOWN_RULES, type KnownRule } from "./rules.ts";
 import { examIdea, searchIdeas, type Idea, type SearchResult } from "./search.ts";
 
@@ -179,8 +181,11 @@ export function buildMemory(h: History): Memory {
   return { search, found, settings, bar, correctionBar: barFor(tries + 1) };
 }
 
-let memory: Memory | null = null;
-const getMemory = (): Memory => (memory ??= buildMemory(loadHistory()));
+const kept = shared("learning", () => ({
+  memory: null as Memory | null,
+  journal: null as ApprentissageResponse | null,
+}));
+const getMemory = (): Memory => (kept.memory ??= buildMemory(loadHistory()));
 
 /** The settings Prome has earned. Used by every proposal. */
 export const learnedSettings = (): Settings => getMemory().settings;
@@ -192,9 +197,6 @@ export const keptLessons = (): LeconJournal[] => getMemory().found.filter((l) =>
 const label = (ref: string) => getPart(ref)?.libelle.trim() ?? ref;
 const machineText = (r: RegleLecon) =>
   r.type === "piece" ? `${r.typeMachine} ${r.marque}` : (r.typeMachine ?? "Toutes les machines");
-
-/** "« fait » et « glace »" */
-const quoted = (words: string[]) => words.map((w) => `« ${w} »`).join(" et ");
 
 export function ruleId(r: RegleLecon): string {
   const slug = [r.typeMachine ?? "", r.type === "piece" ? r.marque : "", ...r.mots, r.type === "piece" ? r.ref : r.niveau]
@@ -252,7 +254,7 @@ export function lessonsFor(
   settings: Settings,
 ): { applied: LeconAppliquee[]; first: string[] } {
   const applied: LeconAppliquee[] =
-    settings === BASE
+    isBase(settings)
       ? []
       : keptLessons().map((l) => ({ id: l.id, texte: l.texte, statut: l.statut, appliquee: true, gravite: null }));
   const first: string[] = [];
@@ -320,7 +322,7 @@ function searchSummary(s: SearchResult, found: LeconJournal[]): RechercheSeule {
 
 /** The whole journal, computed from the visits. */
 export function buildJournal(h: History, m: Memory): Omit<ApprentissageResponse, "calcul"> {
-  const learned = m.settings === BASE ? null : m.settings;
+  const learned = isBase(m.settings) ? null : m.settings;
   return {
     ...learningCurve(h, learned),
     lecons: [...m.found, ...KNOWN_RULES.map((r) => knownLine(h, r, m.bar))],
@@ -328,16 +330,14 @@ export function buildJournal(h: History, m: Memory): Omit<ApprentissageResponse,
   };
 }
 
-let journal: ApprentissageResponse | null = null;
-
 /**
  * GET /api/apprentissage. Computed at the first request of the server, then kept with its date.
  * The search is run again here, so that the time shown is the time of the whole computation.
  */
 export function apprentissage(): ApprentissageResponse {
-  if (journal) return journal;
-  const { result, calcul } = timed((h) => buildJournal(h, (memory = buildMemory(h))));
-  return (journal = { ...result, calcul });
+  if (kept.journal) return kept.journal;
+  const { result, calcul } = timed((h) => buildJournal(h, (kept.memory = buildMemory(h))));
+  return (kept.journal = { ...result, calcul });
 }
 
 /**
@@ -346,6 +346,8 @@ export function apprentissage(): ApprentissageResponse {
  */
 export function prepare(): void {
   apprentissage();
+  // Also what every proposal of the day reads: the cases of the two sites, with the lessons kept.
+  rankParts({ type: "", marque: "", symptome: null, before: DATA_END, settings: learnedSettings() });
 }
 
 /** POST /api/apprentissage/examen: the exam of one rule, run again from the visits. No saved result is used. */

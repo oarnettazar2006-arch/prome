@@ -19,7 +19,7 @@ import type {
   RegleLecon,
 } from "../api/types.ts";
 import { RequestError } from "./errors.ts";
-import { checkRule } from "./learning/correction.ts";
+import { checkLessons } from "./learning/correction.ts";
 import { YEAR2_START } from "./learning/exam.ts";
 import { infosAt } from "./learning/history.ts";
 import { learnedSettings, lessonsFor } from "./learning/journal.ts";
@@ -91,13 +91,7 @@ export function checkRequest(body: unknown): CheckedRequest {
   if (creneau !== null && !SLOT_RX.test(creneau))
     throw new RequestError("creneau_invalide", "Le créneau doit ressembler à 08:00-10:00.");
 
-  if (b.lecons !== undefined && (!Array.isArray(b.lecons) || b.lecons.length > 50))
-    throw new RequestError("entree_invalide", "Les leçons doivent être une liste de 50 au plus.");
-  // Only the rule of a lesson is read. A line of the journal without a rule is skipped.
-  const rules = ((b.lecons as unknown[] | undefined) ?? [])
-    .map((l) => (l as Record<string, unknown> | null)?.regle)
-    .filter((r) => r !== undefined && r !== null)
-    .map(checkRule);
+  const rules = checkLessons(b.lecons);
 
   let similar: SimilarCase[] | undefined;
   if (b.similaires !== undefined) {

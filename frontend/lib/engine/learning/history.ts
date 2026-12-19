@@ -2,6 +2,7 @@
 // change it, and `cut` can remove the future before anything is learned.
 import { getAllVisits, getClient, getPart, getTechnicians } from "../../data/index.ts";
 import type { Client, Machine, Visit } from "../../data/index.ts";
+import { shared } from "../../shared.ts";
 import { allMachines } from "../parts.ts";
 import { rienFait } from "../recurrence.ts";
 import { recurrenceOf } from "../technician.ts";
@@ -99,11 +100,11 @@ export function infosAt(
   };
 }
 
-let cache: History | null = null;
+const kept = shared("history", () => ({ history: null as History | null }));
 
 /** Reads the dataset once, then kept in memory. No result is kept: only the cases. */
 export function loadHistory(): History {
-  if (cache) return cache;
+  if (kept.history) return kept.history;
   const all = getAllVisits();
   const machines = new Map(allMachines().map((m) => [m.id, m]));
   const byMachine = new Map<string, Visit[]>();
@@ -161,7 +162,7 @@ export function loadHistory(): History {
   visits.sort(byDate);
   breakdowns.sort(byDate);
 
-  cache = {
+  kept.history = {
     cases,
     visits,
     breakdowns,
@@ -172,7 +173,7 @@ export function loadHistory(): History {
     rowsRead: all.length,
     exists: (ref) => getPart(ref) !== null,
   };
-  return cache;
+  return kept.history;
 }
 
 /**

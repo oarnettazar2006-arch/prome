@@ -47,6 +47,8 @@ export interface Settings {
   infos: Info[];
 }
 export const BASE: Settings = { otherBrands: false, lyon: false, returns: false, shortWords: false, infos: [] };
+/** True when nothing was learned. Compares the content: the same settings may come from another copy of this module. */
+export const isBase = (s: Settings): boolean => JSON.stringify(s) === JSON.stringify(BASE);
 
 export interface Question {
   type: string;

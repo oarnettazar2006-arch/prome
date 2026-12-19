@@ -6,9 +6,10 @@ import { cut, loadHistory, parisBreakdowns } from "./history.ts";
 import { BASE } from "./model.ts";
 import { KNOWN_RULES, learnFragile, learnHabits } from "./rules.ts";
 import { examIdea, searchIdeas } from "./search.ts";
-import { checkRule, examPartRule, humanSeverity, wordsForPart } from "./correction.ts";
+import { checkLessons, checkRule, examPartRule, humanSeverity, wordsForPart } from "./correction.ts";
 import { learningCurve } from "./curve.ts";
 import { apprentissage, buildMemory, checkDecision, decide, examen, learnedSettings } from "./journal.ts";
+import { answerText } from "../call/index.ts";
 import { RequestError } from "../errors.ts";
 import { checkFiche, checkRequest, proposer } from "../propositions.ts";
 import { getTechnicians } from "../../data/index.ts";
@@ -222,10 +223,12 @@ test("a corrected severity never has a score, and speaks to the next similar cal
   const l = decision({ champ: "gravite", propose: "P2", decide: "P1" });
   assert.equal(l.statut, "regle_humaine");
   for (const k of ["avant", "apres", "nbCasTestes", "ecartAttendu", "incertitude", "barre", "retest"]) assert.equal(l[k], null, k);
-  // Nothing calls `humanSeverity` in POST /api/appels yet: the text must not promise it.
+  // It only counts when the interface sends it with the next call: the text must not promise more.
   assert.doesNotMatch(l.motif, /appliqu/i);
-  assert.equal(humanSeverity(FICHE, [l.regle]).niveau, "P1");
-  assert.equal(humanSeverity({ ...FICHE, symptome: "bruit bizarre" }, [l.regle]), null);
+  const type = "Machine à glaçons";
+  assert.equal(humanSeverity({ type, symptom: FICHE.symptome }, [l.regle]).niveau, "P1");
+  assert.equal(humanSeverity({ type, symptom: "bruit bizarre" }, [l.regle]), null);
+  assert.equal(humanSeverity({ type: "Four mixte", symptom: FICHE.symptome }, [l.regle]), null);
   // The exam route gives no score either.
   assert.equal(examen({ regle: l.regle }).lecon.avant, null);
   const res = proposer(checkRequest({ fiche: FICHE, lecons: [l] }));
@@ -233,6 +236,39 @@ test("a corrected severity never has a score, and speaks to the next similar cal
   assert.equal(applied.gravite, "P1");
   // The list of parts does not depend on a severity.
   assert.equal(applied.appliquee, false);
+});
+
+test("two similar calls: the severity corrected on the first one is proposed on the second", async () => {
+  // First call, through the real engine of POST /api/appels.
+  const first = await answerText("Bonjour, c'est Crêpes et Co à Nanterre, ma machine à glaçons ne fait plus de glace.");
+  assert.equal(first.gravite.niveau, "P1");
+  // The planner disagrees. The lesson goes back as the interface sends it: as JSON.
+  const l = decision({ champ: "gravite", propose: "P1", decide: "P2", fiche: first.fiche });
+  const rules = checkLessons(JSON.parse(JSON.stringify([l])));
+  // Second call: another client, the same kind of machine, the same trouble.
+  const words = "Bonjour, c'est la Boulangerie du Quartier, notre machine à glaçons Glacéo ne fait plus de glace.";
+  const without = await answerText(words);
+  const second = await answerText(words, { rules });
+  assert.notEqual(without.fiche.client.id, first.fiche.client.id);
+  assert.equal(without.gravite.niveau, "P1");
+  assert.equal(second.gravite.niveau, "P2");
+  assert.match(second.gravite.raisons[0], /^Consigne humaine, sans score : P2 si le client dit « fait » et « glace »\. Prome proposait P1$/);
+  assert.deepEqual(second.fiche, without.fiche);
+  // While the caller is still talking, the same rule counts.
+  assert.equal((await answerText(words, { rules, live: true })).gravite.niveau, "P2");
+  // Another trouble, another machine: the rule says nothing.
+  const other = "Bonjour, c'est la Boulangerie du Quartier, notre machine à glaçons Glacéo fuit, il y a une flaque.";
+  assert.deepEqual((await answerText(other, { rules })).gravite, (await answerText(other)).gravite);
+  // Never lower than a danger.
+  const gas = `${words} Et il y a une odeur de brûlé.`;
+  assert.equal((await answerText(gas, { rules })).gravite.niveau, "P1");
+});
+
+test("lessons of a request: bounded, and refused when malformed", () => {
+  assert.deepEqual(checkLessons(undefined), []);
+  assert.deepEqual(checkLessons([{ texte: "une ligne du journal", regle: null }]), []);
+  for (const bad of ["non", Array.from({ length: 51 }, () => ({})), [{ regle: { type: "gravite", typeMachine: null, mots: ["<b>"], niveau: "P1" } }]])
+    assert.throws(() => checkLessons(bad), (e) => e instanceof RequestError && e.code === "entree_invalide");
 });
 
 test("a severity rule needs words that say something about the fault", () => {
@@ -255,7 +291,7 @@ test("a severity rule needs words that say something about the fault", () => {
       continue;
     }
     drawn++;
-    const covered = calls.filter((c) => humanSeverity({ ...FICHE, symptome: c.symptome }, [r])).length;
+    const covered = calls.filter((c) => humanSeverity({ type: c.type, symptom: c.symptome }, [r])).length;
     assert.ok(covered <= calls.length / 4, `${r.mots} covers ${covered} calls`);
   }
   assert.ok(drawn > 0);

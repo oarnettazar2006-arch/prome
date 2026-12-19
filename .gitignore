@@ -10,3 +10,7 @@ coverage/
 .claude/settings.local.json
 .kaoly-tmp/
 .DS_Store
+# Service local du Mac : environnement Python et index construits sur place
+mac/.venv/
+mac/index/
+__pycache__/

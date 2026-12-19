@@ -4,7 +4,15 @@
 // - A technician: the choice is noted, and no rule is drawn about a person.
 // The text of the call and the reason given are data: they are only cut into words, never obeyed.
 import { getMachine, getPart } from "../../data/index.ts";
-import type { DecisionRequest, Fiche, Gravite, RegleGravite, RegleLecon, RegleMotPiece } from "../../api/types.ts";
+import type {
+  DecisionRequest,
+  Fiche,
+  Gravite,
+  GraviteProposee,
+  RegleGravite,
+  RegleLecon,
+  RegleMotPiece,
+} from "../../api/types.ts";
 import { RequestError } from "../errors.ts";
 import { allMachines } from "../parts.ts";
 import { YEAR2_START, runExam, type ExamResult, type Window } from "./exam.ts";
@@ -186,16 +194,37 @@ export function matches(rule: RegleLecon, machine: { type: string | null; marque
   return (rule.typeMachine === null || rule.typeMachine === machine.type) && says(rule.mots, symptome);
 }
 
-/**
- * The severity a person asked for on calls like this one, or null. The last rule wins.
- * Made for the engine of `POST /api/appels`, after its own proposal. Nothing calls it yet (O03).
- */
-export function humanSeverity(fiche: Fiche, rules: RegleLecon[]): RegleGravite | null {
-  const machine = machineOf(fiche);
+/** A call as the severity rules see it. `type`: the machine type, known or only heard. */
+interface Call {
+  type: string | null;
+  symptom: string | null;
+}
+
+/** The severity a person asked for on calls like this one, or null. The last rule wins. */
+export function humanSeverity(call: Call, rules: RegleLecon[]): RegleGravite | null {
   let found: RegleGravite | null = null;
-  for (const r of rules) if (r.type === "gravite" && matches(r, machine, fiche.symptome)) found = r;
+  for (const r of rules) if (r.type === "gravite" && matches(r, { type: call.type, marque: null }, call.symptom)) found = r;
   return found;
 }
+
+/** Start of the reason given by severity.ts for gas, fire or electricity. */
+const DANGER = "Danger";
+
+/**
+ * The proposal of severity.ts, then the word of a person. A person decides, with no score, and the reason says so.
+ * One limit: a rule written for a quiet call never lowers a call that speaks of gas, fire or electricity.
+ */
+export function withHumanSeverity(proposed: GraviteProposee, call: Call, rules: RegleLecon[]): GraviteProposee {
+  const rule = humanSeverity(call, rules);
+  if (!rule) return proposed;
+  if (rule.niveau !== "P1" && proposed.raisons.some((r) => r.startsWith(DANGER))) return proposed;
+  const order = `Consigne humaine, sans score : ${rule.niveau} si le client dit ${quoted(rule.mots)}`;
+  const instead = rule.niveau === proposed.niveau ? "" : `. Prome proposait ${proposed.niveau}`;
+  return { niveau: rule.niveau, raisons: [order + instead, ...proposed.raisons] };
+}
+
+/** "« fait » et « glace »" */
+export const quoted = (words: string[]) => words.map((w) => `« ${w} »`).join(" et ");
 
 let names: { types: Set<string | null>; brands: Set<string | null> } | null = null;
 const knownNames = () =>
@@ -203,6 +232,22 @@ const knownNames = () =>
     types: new Set(allMachines().map((m) => m.type)),
     brands: new Set(allMachines().map((m) => m.marque)),
   });
+
+const MAX_LESSONS = 50;
+
+/**
+ * The rules inside the `lecons` of a request. Only `regle` is read: a line of the journal without a rule is skipped.
+ * Shared by `POST /api/propositions` and `POST /api/appels`.
+ */
+export function checkLessons(v: unknown): RegleLecon[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > MAX_LESSONS)
+    throw new RequestError("entree_invalide", `Les leçons doivent être une liste de ${MAX_LESSONS} au plus.`);
+  return v
+    .map((l) => (l as Record<string, unknown> | null)?.regle)
+    .filter((r) => r !== undefined && r !== null)
+    .map(checkRule);
+}
 
 /**
  * Checks a rule that comes back from the browser. Its verdict is never trusted: the exam is run again.
