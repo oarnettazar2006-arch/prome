@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown, Phone, PhoneOff, Play } from "lucide-react";
 import type { AppelsResponse, MoteurDetail, OptionTechnicien, PropositionsResponse } from "@/lib/api/types";
 import { useAppel } from "@/lib/client";
-import { appelExemple } from "@/lib/mocks/appels";
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { cn } from "@/lib/utils";
 import { en } from "./anglais";
@@ -25,7 +24,12 @@ import s from "./AppelC.module.css";
 
 /** Calls typed in advance. They go to the same engine as a voice, word for word. */
 const EXEMPLES = [
-  { nom: "Crêpes & Co, Nanterre", texte: appelExemple.transcription },
+  {
+    // Both voices, as a phone line gives them: the service picks up, the customer explains.
+    nom: "Crêpes & Co, Nanterre",
+    texte:
+      "Brévane bonjour, service client, je vous écoute. Bonjour, c'est Crêpes et Co à Nanterre. Notre machine à glaçons ne fait plus de glace depuis ce matin, et on a du monde ce soir. Merci de votre appel, nous vous envoyons une équipe au plus vite.",
+  },
   {
     nom: "A customer who forgets the city",
     texte: "Bonjour, c'est Crêpes et Co, notre machine à glaçons ne fait plus de glace.",
@@ -34,7 +38,7 @@ const EXEMPLES = [
 
 // The pace of the simulated call: "Send" at about 6 s after the click, the full table at about 8 s.
 const SONNERIE_MS = 600;
-const PAR_MOT_MS = 170;
+const PAR_MOT_MS = 100;
 const PAR_LIGNE_MS = 250;
 
 /** Who read the call, as the engine says it. */
@@ -395,7 +399,7 @@ export function AppelC() {
     setSim({ exemple: i, phase: "sonne", mots: 0 });
   }
 
-  // The simulated call: it rings, picks up by itself, then the customer's words arrive one by one.
+  // The simulated call: it rings, picks up by itself, then the words of the call arrive one by one.
   // The sentence leaves for the engine at pick up: the form fills from its real answer.
   useEffect(() => {
     if (!sim || sim.phase === "fini") return;
@@ -500,12 +504,12 @@ export function AppelC() {
             ) : null}
           </p>
 
-          {/* The customer's words, as heard: never translated. */}
+          {/* The words of the call, as heard: never translated. */}
           <p aria-live="polite" className="flex min-w-0 flex-1 basis-[18rem] items-center gap-2 text-[14.5px] leading-snug">
             {mots.length > 0 ? (
               <>
                 <Ondes actif={ecoute || simParle} niveau={niveau} className="shrink-0 text-[14px] text-vermilion" />
-                <span lang="fr" className={cn("min-w-0", fini ? "line-clamp-1 text-secondaire" : "line-clamp-2")}>
+                <span lang="fr" className={cn("min-w-0", fini ? "line-clamp-1 text-secondaire" : "line-clamp-6 md:line-clamp-3")}>
                   «&nbsp;
                   {mots.map((m, i) => (
                     <span key={i} className={ecoute || simParle ? "mot" : undefined}>
