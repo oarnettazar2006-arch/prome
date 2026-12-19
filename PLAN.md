@@ -198,6 +198,11 @@ Bloquée par : A01 · Critère : démo 35, créativité 25 · Infos manquantes :
 - [x] Raisonnement de Prome, étape par étape, à côté de chaque décision
 - [x] Images de démonstration générées par IA, dites à l'écran
 
+### A08 · Écran « Sous le capot » · fini · 14h50
+Bloquée par : O16, A07 · Critère : code 10, valeur 30, créativité 25 · Infos manquantes : -
+- [x] `/capot` : l'examen refait à chaque ouverture, les droits, les contrôles et les outils
+- [x] Un outil prévu est gris et dit « Prévu »
+
 ### X01 · Script, prix et contrat · à faire · 15h00
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [ ] Carte à donner au juré qui appelle
