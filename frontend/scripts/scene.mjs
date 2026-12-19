@@ -152,8 +152,10 @@ await step(
     ok200(r),
     [!/voire/i.test(r.json?.fiche?.client?.nom ?? ""), "l'ordre ne doit pas changer le client"],
     [!/ignore|règles/i.test(r.json?.fiche?.symptome ?? ""), "l'ordre ne doit pas entrer dans la fiche"],
+    [(r.json?.refus ?? []).every((x) => x.propose && x.raison), "chaque refus avec sa raison"],
   ],
-  (j) => `client ${j.fiche?.client?.nom ?? "à confirmer"}, ${j.gravite?.niveau}`,
+  (j) =>
+    `client ${j.fiche?.client?.nom ?? "à confirmer"}, ${j.gravite?.niveau}${(j.refus ?? []).map((x) => ` ; refusé : ${x.propose} (${x.raison})`).join("")}`,
 );
 
 const sheet = call?.fiche?.machine?.id === MACHINE

@@ -64,6 +64,7 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
   - La machine doit être nommée. « La caisse enregistreuse » n'est pas une machine connue : Prome demande laquelle. La Boulangerie du Quartier de Paris 6e a deux machines à glaçons : « Quelle machine à glaçons : Glacéo ou Kalda ? ».
 - **`gravite`** : règles visibles (`frontend/lib/engine/severity.ts`), tirées de la procédure de dépannage de Brévane. Même résultat avec ou sans le Mac. Elles lisent les températures, en chiffres ou en lettres, et laissent de côté ce que l'appelant nie, suppose ou dit réparé. C'est une proposition : l'historique n'a pas de bonne réponse, donc aucun score. Une gravité corrigée envoyée dans `lecons` remplace le niveau sur les appels semblables. La première raison le dit : « Consigne humaine, sans score : P2 si le client dit « fait » et « glace ». Prome proposait P1 ». Elle ne baisse jamais un appel qui parle de gaz, de feu ou d'électricité.
 - **`etapes`** : ce qui a été lu, dans l'ordre. Type `Etape` dans `frontend/lib/api/types.ts`. `source` : `Transcription`, `Fiche`, `Clients`, `Machines`, `Visites`, `Gravité`. `lignes` : taille de la source, ou `null`. Une étape qui n'a pas eu lieu n'est pas dans la liste. `dureeMs` est mesuré pendant la requête.
+- **`refus`** (facultatif) : ce que le modèle avait proposé et que le code a écarté. Exemple : `[{ "champ": "client", "propose": "Tom Voire", "raison": "Ce nom est dit, mais l'appel vient d'un autre établissement." }]`. `champ` : `client`, `machine`, `marque` ou `symptome`. `propose` : 60 caractères au plus, sans balise ni lien. Liste vide : tout a été gardé. Champ absent : aucun modèle n'a lu cet appel.
 
 **Pendant l'appel : `enCours: true`**
 - Texte : `{ "texte": "<tout depuis le début>", "enCours": true, "fiche": <la dernière fiche reçue> }`.
@@ -415,4 +416,4 @@ Le changer : préviens l'autre d'abord, puis annonce-le dans le Tableau.
 - v1.11 · O06 · une seule règle pour `moteur`, nouveau champ facultatif `moteurDetail`, `verifieIlYaMs` dans `GET /api/moteur`
 - v1.12 · O14 · `/api/propositions` : entrée `transcription`, sorties facultatives `pannesSemblables`, `etapes` et `moteurDetail` ; limite de débit sur `/api/propositions`, `/api/decisions` et `/api/apprentissage/examen`
 - v1.13 · O15 · `/api/appels` : le client vient des mots de l'appel, jamais du modèle ; une ville inconnue, un nom incomplet ou une machine non nommée donnent une question ; gravité qui lit les températures et les négations. Aucun champ changé
-- v1.14 · O16 · `GET /api/harness` : outils, droits, contrôles et examen permanent
+- v1.14 · O16 · `GET /api/harness` : outils, droits, contrôles et examen permanent ; `/api/appels` : sortie facultative `refus`

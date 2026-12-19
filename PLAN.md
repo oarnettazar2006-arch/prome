@@ -143,7 +143,8 @@ Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Inf
 - [x] Les droits : chaque route demande avant d'agir, un test échoue si une route sort de la liste
 - [x] Les contrôles : chacun relié à sa fonction et à son test
 - [x] L'examen permanent : 60 cas écrits à la main, dans la CI et dans `GET /api/harness`, échecs compris
-- [ ] Les refus visibles dans l'appel et le compte rendu (`refus[]`), après O06 et O15
+- [x] Les refus visibles dans l'appel (`refus[]`) : ce que le modèle proposait, et pourquoi le code l'a écarté
+- [ ] Les refus visibles dans le compte rendu, après O06
 
 ## Amdy · interface et récit
 

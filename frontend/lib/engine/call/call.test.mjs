@@ -245,7 +245,15 @@ test("steps: in order, with numbers read from the files", async () => {
 test("what the model invents is dropped", () => {
   const text = "Bonjour, ma machine à glaçons ne fait plus de glace.";
   const heard = checkForm(text, { client: "Le commerce", type: "Machine à glaçons", marque: "Vulcane", symptome: "compresseur grillé" });
-  assert.deepEqual(heard, { names: [], types: ["Machine à glaçons"], brands: [], symptom: "ne fait plus de glace" });
+  const { model, ...kept } = heard;
+  assert.deepEqual(kept, { names: [], types: ["Machine à glaçons"], brands: [], symptom: "ne fait plus de glace" });
+  // And it is told, with the reason.
+  assert.equal(model.client, null);
+  assert.deepEqual(model.refused, [
+    { champ: "client", propose: "Le commerce", raison: "Ces mots ne nomment aucun établissement." },
+    { champ: "marque", propose: "Vulcane", raison: "Cette marque n'a pas été dite." },
+    { champ: "symptome", propose: "compresseur grillé", raison: "Ces mots n'ont pas été dits." },
+  ]);
   const named = checkForm(text, { client: "Boulangerie Picard", type: null, marque: null, symptome: null });
   assert.deepEqual(named.names, []);
 });

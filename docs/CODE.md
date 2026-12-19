@@ -35,6 +35,7 @@ Le verdict renvoyé par un navigateur n'est jamais cru : l'examen est refait.
 | `tools.ts` | Tout ce que Prome lit, avec les lignes comptées, et les outils prévus, jamais présentés comme branchés |
 | `policy.ts` | Ce que Prome fait seul, ce qu'une personne décide, ce qui n'arrive jamais. Chaque route appelle `allow` avant d'agir |
 | `controls.ts` | Ce qui arrête le modèle. Chaque ligne nomme sa fonction et son test |
+| `refusals.ts` | Ce que le modèle avait proposé et que le code a écarté, en mots courts et sans balise |
 | `evals/` | L'examen permanent : 60 cas écrits à la main (`cases.ts`), corrigés par `run.ts`, lancés par `npm run eval` et par la route |
 | `harness.test.mjs` | Vérifie que chaque ligne affichée est vraie dans le code |
 

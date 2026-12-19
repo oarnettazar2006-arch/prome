@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { getClient, getMachine, getMachinesOfClient, getVisitsOfMachine, norm } from "../../data/index.ts";
 import type { Client, Machine } from "../../data/index.ts";
 import type { AppelsResponse, Etape, Moteur, MoteurDetail, MoteurResponse, RegleLecon } from "../../api/types.ts";
+import { refusedInCall } from "../../harness/refusals.ts";
 import { withHumanSeverity } from "../learning/correction.ts";
 import { EXPORT_DAY, proposeSeverity, recentVisits } from "../severity.ts";
 import { CallError } from "./errors.ts";
@@ -145,6 +146,7 @@ export function buildAnswer(
     },
     gravite,
     questionsAPoser: questions,
+    ...(heard.model && { refus: refusedInCall(heard.model, client, match.near) }),
     etapes,
   };
 }

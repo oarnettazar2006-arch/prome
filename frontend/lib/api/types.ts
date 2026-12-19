@@ -71,6 +71,14 @@ export interface Fiche {
   machine: FicheMachine | null;
   symptome: string | null;
 }
+/** One answer of a model that the code did not keep. */
+export interface Refus {
+  champ: "client" | "machine" | "marque" | "symptome";
+  /** What the model had written: 60 characters at most, without tags nor links. */
+  propose: string;
+  /** One short French sentence, ready to display. */
+  raison: string;
+}
 export interface GraviteProposee {
   niveau: Gravite;
   raisons: string[];
@@ -86,6 +94,8 @@ export interface AppelsResponse {
   gravite: GraviteProposee;
   /** One question for each empty cell. During the call, only the questions that offer a choice. */
   questionsAPoser: string[];
+  /** What the model proposed and the code dropped. Empty: everything was kept. Absent: no model read this call. */
+  refus?: Refus[];
   /** What was read to answer, in order. */
   etapes: Etape[];
 }
