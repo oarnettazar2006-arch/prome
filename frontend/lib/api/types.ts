@@ -29,6 +29,8 @@ export interface MoteurResponse {
   macJoignable: boolean;
   /** The Mac works, but for the stage computer only. */
   macOccupe?: boolean;
+  /** Seconds of voice the Mac accepts from this caller: more for the stage computer. */
+  voixMaxS?: number;
   /** Age of this answer about the Mac. Up to 5 s: the answer of each route is always exact. */
   verifieIlYaMs?: number;
 }

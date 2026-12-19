@@ -6,6 +6,9 @@ import type {
   ComptesRendusResponse,
   DecisionRequest,
   DecisionResponse,
+  Dossier,
+  DossierRequest,
+  DossiersResponse,
   MoteurResponse,
   PropositionsResponse,
   RegleLecon,
@@ -52,8 +55,8 @@ async function ask<T>(path: string, { body, signal, timeoutMs = TIMEOUT_MS }: As
     });
     const data = (await response.json().catch(() => null)) as T | ApiError | null;
     if (response.ok && data) return data as T;
-    const error = (data as ApiError | null)?.error;
-    throw new Fault(error?.code ?? "erreur_interne", error?.message);
+    const refusal = data as (ApiError & { lien?: string | null }) | null;
+    throw new Fault(refusal?.error?.code ?? "erreur_interne", refusal?.error?.message, refusal?.lien);
   } catch (error) {
     if (error instanceof Fault) throw error;
     throw new Fault(late ? "delai" : "reseau");
@@ -76,7 +79,7 @@ async function withLessons<T>(only: RegleLecon["type"] | undefined, send: (lecon
 }
 
 export const getEngine = (signal: AbortSignal) =>
-  ask<MoteurResponse & { macOccupe?: boolean }>("/api/moteur", { signal, timeoutMs: ENGINE_TIMEOUT_MS });
+  ask<MoteurResponse>("/api/moteur", { signal, timeoutMs: ENGINE_TIMEOUT_MS });
 
 export function sendCall(content: Content, { live, previous, signal }: SendOptions<AppelsResponse>) {
   const timeoutMs = live ? LIVE_TIMEOUT_MS : FINAL_TIMEOUT_MS;
@@ -114,4 +117,10 @@ export function sendReport(machineId: string, content: Content, { signal }: Send
 export const getBrief = (machineId: string, date: string, signal: AbortSignal) =>
   ask<BriefResponse>(`/api/machines/${encodeURIComponent(machineId)}/brief?date=${encodeURIComponent(date)}`, { signal });
 
-export const sendDecision = (decision: DecisionRequest) => ask<DecisionResponse>("/api/decisions", { body: decision });
+export const sendDossier = async (dossier: DossierRequest): Promise<Dossier> =>
+  (await ask<DossiersResponse>("/api/dossiers", { body: dossier })).dossiers[0];
+
+export const getDossiers = async (technicien: string, signal: AbortSignal): Promise<Dossier[]> =>
+  (await ask<DossiersResponse>(`/api/dossiers?technicien=${encodeURIComponent(technicien)}`, { signal })).dossiers;
+
+export const sendDecision =(decision: DecisionRequest) => ask<DecisionResponse>("/api/decisions", { body: decision });

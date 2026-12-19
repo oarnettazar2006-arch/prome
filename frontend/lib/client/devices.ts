@@ -15,7 +15,7 @@ const STOP_TIMEOUT_MS = 1_500;
 const QUICK_END_MS = 500;
 const MAX_QUICK_ENDS = 4;
 
-async function record(on: { ended(): void }): Promise<Recorder> {
+async function record(on: Parameters<Devices["record"]>[0]): Promise<Recorder> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Fault("micro_absent");
   let stream: MediaStream;
   try {
@@ -37,9 +37,9 @@ async function record(on: { ended(): void }): Promise<Recorder> {
       if (data.size === 0) return;
       pieces.push(data);
       size += data.size;
-      if (size > MAX_AUDIO_BYTES) on.ended();
+      if (size > MAX_AUDIO_BYTES) on.ended("trop_lourd");
     };
-    stream.getAudioTracks().forEach((track) => (track.onended = () => on.ended()));
+    stream.getAudioTracks().forEach((track) => (track.onended = () => on.ended("micro_coupe")));
     recorder.start(PIECE_MS);
 
     return {

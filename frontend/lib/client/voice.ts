@@ -5,8 +5,12 @@ import type { MoteurResponse } from "../api/types.ts";
 
 /** Rhythm of the requests while the person talks. One at a time. */
 export const LIVE_EVERY_MS = 3_000;
-/** The server refuses more than 2 minutes. The last second of sound still has to fit. */
-export const MAX_LISTENING_MS = 118_000;
+/** The longest call, whoever listens. */
+export const MAX_VOICE_S = 120;
+/** What the Mac accepts from a visitor, until `/api/moteur` says more (`voixMaxS`). */
+export const PUBLIC_VOICE_S = 45;
+/** Listening stops this long before the limit: the last sound still has to fit. */
+export const VOICE_MARGIN_S = 2;
 /** The server refuses more than 4 MB. */
 export const MAX_AUDIO_BYTES = 3.9 * 1024 * 1024;
 export const MAX_TEXT = 2_000;
@@ -39,12 +43,21 @@ export type LocalCode = keyof typeof SENTENCES;
 
 export class Fault extends Error {
   readonly code: string;
+  /** The page to open instead, when the server gives one (`/api/dossiers` without the Mac). */
+  readonly lien: string | null;
 
-  constructor(code: LocalCode | (string & {}), message?: string) {
+  constructor(code: LocalCode | (string & {}), message?: string, lien: string | null = null) {
     super(message ?? SENTENCES[code as LocalCode] ?? SENTENCES.erreur_interne);
     this.code = code;
+    this.lien = lien;
   }
 }
+
+/** Why listening stopped by itself, ready to display. */
+export const limitSentence = (seconds: number): string =>
+  `L'écoute s'est arrêtée seule : la limite est de ${seconds % 60 === 0 ? `${seconds / 60} minutes` : `${seconds} secondes`}. Tout ce qui a été dit est envoyé.`;
+export const TOO_HEAVY = "L'écoute s'est arrêtée seule : l'enregistrement devenait trop lourd. Tout ce qui a été dit est envoyé.";
+export const UNPLUGGED = "Le micro s'est coupé. Tout ce qui a été dit est envoyé.";
 
 export const toFault = (error: unknown): Fault => (error instanceof Fault ? error : new Fault("erreur_interne"));
 
@@ -63,7 +76,7 @@ export function recognitionFault(error: string): LocalCode | null {
 // ---------- who listens ----------
 
 /** The Mac would read a voice sent now. Busy with the stage or another call, it would refuse it. */
-export const macListens = (r: MoteurResponse & { macOccupe?: boolean }): boolean => r.macJoignable && r.macOccupe !== true;
+export const macListens = (r: MoteurResponse): boolean => r.macJoignable && r.macOccupe !== true;
 
 /** The Mac said itself that it cannot read this voice. */
 export const macGone = (code: string): boolean => code === "mac_injoignable" || code === "mac_occupe";

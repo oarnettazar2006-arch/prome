@@ -3,7 +3,9 @@
 // The real microphone is tried in Chrome (docs/CLIENT.md).
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { checkLessons } from "../engine/learning/correction.ts";
+import { VOICE_SECONDS } from "../engine/readers.ts";
 import { reportFromText } from "../engine/report/index.ts";
 import { MAX_LESSONS, MAX_LESSONS_BYTES, keepLesson, lessonsToSend, readable } from "./lessons.ts";
 import { VoiceMachine } from "./machine.ts";
@@ -12,7 +14,7 @@ import { choosePart } from "./report.ts";
 import {
   Fault,
   LIVE_EVERY_MS,
-  MAX_LISTENING_MS,
+  PUBLIC_VOICE_S,
   browserTakesOver,
   cutText,
   macListens,
@@ -30,7 +32,7 @@ const said = (transcription, more = {}) => ({ moteur: "mac", moteurDetail: "regl
 const sound = (name) => ({ size: 1, name });
 
 /** One call with a fake clock. `answer(content, options)` plays the route. */
-function stage(t, { mac = true, recognition = true, answer, next, live = true, micro } = {}) {
+function stage(t, { mac = true, recognition = true, answer, next, live = true, micro, engine = {} } = {}) {
   let time = 0;
   mock.timers.enable({ apis: ["setTimeout"] });
   t.after(() => mock.timers.reset());
@@ -67,7 +69,7 @@ function stage(t, { mac = true, recognition = true, answer, next, live = true, m
     next,
     engine: async () => {
       if (s.mac === null) throw new Fault("reseau");
-      return { moteur: s.mac ? "mac" : "cloud", moteurDetail: s.mac ? "modele_local" : "regles", macJoignable: s.mac };
+      return { moteur: s.mac ? "mac" : "cloud", moteurDetail: s.mac ? "modele_local" : "regles", macJoignable: s.mac, ...engine };
     },
     send: async (content, options) => {
       s.sent.push({ at: time, live: options.live, ...content, previous: options.previous });
@@ -282,7 +284,74 @@ test("the route of the Mac does not answer: the browser listens", async (t) => {
 
 // ---------- the microphone always goes off ----------
 
-test("microphone off: the page is left, a new start, an error, two minutes", async (t) => {
+/** Seconds of listening before the call stops by itself, and what the screen can say. */
+async function untilItStops(s) {
+  s.call.decrocher();
+  await settle();
+  let seconds = 0;
+  while (s.state().etat === "ecoute" && seconds < 200) {
+    s.recognizer?.say("allô");
+    await s.pass(1000);
+    seconds++;
+  }
+  return [seconds, s.state().arretAutomatique, s.state().arretMessage];
+}
+
+test("the voice reaches the limit: the call stops a little before, says why, and nothing is lost", async (t) => {
+  const s = stage(t, { engine: { voixMaxS: 45 }, answer: async () => said("tout ce qui a été dit") });
+  const [seconds, why, sentence] = await untilItStops(s);
+  assert.deepEqual([seconds, why], [43, "duree"]);
+  assert.match(sentence, /45 secondes/);
+  assert.deepEqual([s.state().etat, s.state().incomplet, s.micOpen], ["pret", false, 0]);
+  assert.equal(s.sent.at(-1).audio.name, "0-43000", "all the sound goes with the last request");
+  s.call.recommencer();
+  assert.deepEqual([s.state().arretAutomatique, s.state().arretMessage], [null, null]);
+});
+
+test("the stage computer, and the browser, listen for two minutes", async (t) => {
+  const onStage = stage(t, { engine: { voixMaxS: 120 }, answer: async () => said("ok") });
+  assert.deepEqual((await untilItStops(onStage)).slice(0, 2), [118, "duree"]);
+  mock.timers.reset();
+  const inBrowser = stage(t, { mac: false, engine: { voixMaxS: 45 }, answer: async () => said("ok") });
+  const [seconds, why, sentence] = await untilItStops(inBrowser);
+  assert.deepEqual([seconds, why, inBrowser.hearing], [118, "duree", 0]);
+  assert.match(sentence, /2 minutes/);
+});
+
+test("the Mac says nothing about its limit: the shorter one counts", async (t) => {
+  const s = stage(t, { answer: async () => said("ok") });
+  assert.equal((await untilItStops(s))[0], PUBLIC_VOICE_S - 2);
+});
+
+test("the limits written here are those of the Mac", () => {
+  const python = readFileSync(new URL("../../../mac/app.py", import.meta.url), "utf8");
+  const engine = readFileSync(new URL("../../../mac/engine.py", import.meta.url), "utf8");
+  assert.equal(VOICE_SECONDS.public, Number(/"public": \((\d+)/.exec(python)[1]));
+  assert.match(python, /"stage": \(MAX_SECONDS/);
+  assert.equal(VOICE_SECONDS.stage, Number(/^MAX_SECONDS = (\d+)/m.exec(engine)[1]));
+  assert.equal(PUBLIC_VOICE_S, VOICE_SECONDS.public);
+});
+
+test("the Mac is kept for the stage: a visitor is heard by the browser, from the first word", async (t) => {
+  const engine = { moteur: "cloud", moteurDetail: "regles", macJoignable: true, macOccupe: true };
+  const s = stage(t, { engine, answer: async ({ texte }) => said(texte, { moteur: "cloud" }) });
+  await s.call.askEngine();
+  s.call.decrocher();
+  assert.deepEqual([s.state().ecoute, s.micOpen, s.state().moteur], ["navigateur", 0, "cloud"]);
+  s.recognizer.say("Crêpes et Co");
+  s.call.raccrocher();
+  await settle();
+  assert.deepEqual([s.state().etat, s.sent.at(-1).texte], ["pret", "Crêpes et Co"]);
+});
+
+test("Claude read the call: the light says it", async (t) => {
+  const s = stage(t, { mac: false, answer: async () => said("ok", { moteur: "cloud", moteurDetail: "claude" }) });
+  s.call.envoyerTexte("Allô");
+  await settle();
+  assert.deepEqual([s.state().moteur, s.state().moteurDetail], ["cloud", "claude"]);
+});
+
+test("microphone off: the page is left, a new start, a typed call, too much sound, unplugged", async (t) => {
   const s = stage(t, { answer: async () => said("ok") });
   const open = async () => {
     s.call.decrocher();
@@ -300,12 +369,15 @@ test("microphone off: the page is left, a new start, an error, two minutes", asy
   assert.equal(s.micOpen, 0);
   await settle();
   await open();
-  await s.pass(MAX_LISTENING_MS + 500);
-  assert.deepEqual([s.micOpen, s.state().etat], [0, "pret"]);
-  await open();
-  s.ended(); // 4 MB, or the microphone was unplugged
+  s.ended("trop_lourd");
   await settle();
-  assert.deepEqual([s.micOpen, s.state().etat], [0, "pret"]);
+  assert.deepEqual([s.micOpen, s.state().etat, s.state().arretAutomatique], [0, "pret", "duree"]);
+  assert.match(s.state().arretMessage, /trop lourd/);
+  await open();
+  s.ended("micro_coupe");
+  await settle();
+  assert.deepEqual([s.micOpen, s.state().etat, s.state().arretAutomatique], [0, "pret", null]);
+  assert.match(s.state().arretMessage, /micro/);
 });
 
 test("a microphone that opens after the page is left goes off at once", async (t) => {

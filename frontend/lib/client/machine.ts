@@ -6,12 +6,17 @@ import {
   ENGINE_MEMORY_MS,
   Fault,
   LIVE_EVERY_MS,
-  MAX_LISTENING_MS,
+  MAX_VOICE_S,
+  PUBLIC_VOICE_S,
   RETRY_LOST_MS,
   SILENT_GAP_MS,
+  TOO_HEAVY,
+  UNPLUGGED,
+  VOICE_MARGIN_S,
   browserTakesOver,
   cutText,
   joinWords,
+  limitSentence,
   macGone,
   macListens,
   toFault,
@@ -44,6 +49,10 @@ export interface VoiceState<R, S> {
   /** From the end of the voice to the answer, then to everything. Measured here, network included. */
   dureeReponseMs: number | null;
   dureeMs: number | null;
+  /** "duree": nobody hung up, the voice reached the limit (45 s on the Mac, 2 min for the stage, or 4 MB). */
+  arretAutomatique: "duree" | null;
+  /** Why listening stopped by itself, ready to display. */
+  arretMessage: string | null;
   erreur: Erreur | null;
 }
 
@@ -62,8 +71,8 @@ export interface Recognizer {
   cancel(): void;
 }
 export interface Devices {
-  /** Opens the microphone. Rejects with a `Fault`. `ended`: too much sound, or the microphone was unplugged. */
-  record(on: { ended(): void }): Promise<Recorder>;
+  /** Opens the microphone. Rejects with a `Fault`. `ended`: the sound cannot go on. */
+  record(on: { ended(why: "trop_lourd" | "micro_coupe"): void }): Promise<Recorder>;
   /** `null`: this browser cannot write a voice down. */
   recognize(on: { open(): void; text(text: string): void; failed(fault: Fault): void }): Recognizer | null;
   now(): number;
@@ -105,6 +114,9 @@ interface Run {
   /** Sound nobody could read. It is sent again while the call lasts. */
   lost: Blob | null;
   lostTriedAt: number;
+  startedAt: number;
+  /** Stops the listening before the server refuses it. */
+  limit: ReturnType<typeof setTimeout> | undefined;
   /** The sound is written down up to this moment. */
   coveredAt: number;
   lastLiveAt: number;
@@ -124,6 +136,8 @@ const REST = {
   incomplet: false,
   dureeReponseMs: null,
   dureeMs: null,
+  arretAutomatique: null,
+  arretMessage: null,
   erreur: null,
 } as const;
 
@@ -135,6 +149,8 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
   private run: Run | null = null;
   /** Would the Mac listen, and when did we learn it. */
   private mac: { listens: boolean; at: number } | null = null;
+  /** The voice the Mac accepts from this computer: the stage has more. */
+  private macVoiceS = PUBLIC_VOICE_S;
 
   constructor(job: Job<R, S>, devices: Devices) {
     this.job = job;
@@ -162,7 +178,6 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
     if (this.state.etat === "ecoute" || this.state.etat === "calcul") return;
     const run = this.begin();
     this.set({ ...REST, etat: "ecoute" });
-    this.later(run, MAX_LISTENING_MS, this.raccrocher);
 
     const age = this.mac ? this.devices.now() - this.mac.at : Infinity;
     if (this.mac && !this.mac.listens && age < ENGINE_MEMORY_MS) {
@@ -179,20 +194,24 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
     if (this.job.live) this.planLive(run);
   };
 
-  raccrocher = (): void => {
+  raccrocher = (): void => this.hangUp();
+
+  /** `why`: nobody asked for it. The screen says the reason, and everything said so far is sent as usual. */
+  private hangUp(why: Pick<VoiceState<R, S>, "arretAutomatique" | "arretMessage"> | null = null): void {
     const run = this.run;
     if (!run || run.hungUp) return;
     run.hungUp = true;
     run.liveAbort.abort();
+    clearTimeout(run.limit);
     run.timers.forEach(clearTimeout);
     const endedAt = this.devices.now();
-    this.set({ etat: "calcul" });
+    this.set({ etat: "calcul", ...why });
     void this.lastWords(run).then((content) => {
       if (this.run !== run) return;
       if (content) void this.finish(run, content, endedAt);
       else this.fail(run, new Fault("voix_absente"));
     });
-  };
+  }
 
   /** A typed call or report. Possible at any moment: it replaces what was going on. */
   envoyerTexte = (texte: string): void => {
@@ -221,6 +240,8 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
     try {
       const answer = await this.job.engine(new AbortController().signal);
       listens = macListens(answer);
+      this.macVoiceS = answer.voixMaxS ?? PUBLIC_VOICE_S;
+      if (this.run?.recorder && !this.run.hungUp) this.setLimit(this.run);
       const { etat, reponse } = this.state;
       if (etat === "repos" || (etat === "ecoute" && reponse === null))
         this.set({ moteur: answer.moteur, moteurDetail: answer.moteurDetail ?? null });
@@ -248,6 +269,8 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
       before: "",
       lost: null,
       lostTriedAt: now,
+      startedAt: now,
+      limit: undefined,
       coveredAt: now,
       lastLiveAt: now,
       browserText: "",
@@ -264,6 +287,7 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
     const run = this.run;
     this.run = null;
     if (!run) return;
+    clearTimeout(run.limit);
     run.timers.forEach(clearTimeout);
     run.recorder?.cancel();
     run.recognizer?.cancel();
@@ -288,15 +312,33 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
 
   // ---------- listening ----------
 
+  /** The Mac accepts less voice than the browser: the limit follows who listens, and what the Mac says. */
+  private setLimit(run: Run): void {
+    const seconds = run.source === "mac" ? this.macVoiceS : MAX_VOICE_S;
+    const end = run.startedAt + (seconds - VOICE_MARGIN_S) * 1000;
+    clearTimeout(run.limit);
+    run.limit = setTimeout(
+      () => this.hangUp({ arretAutomatique: "duree", arretMessage: limitSentence(seconds) }),
+      Math.max(0, end - this.devices.now()),
+    );
+  }
+
   private listenOnMac(run: Run): void {
     run.source = "mac";
     const listening = () => this.run === run && !run.hungUp && run.source === "mac";
-    this.devices.record({ ended: () => listening() && this.raccrocher() }).then(
+    const ended = (why: "trop_lourd" | "micro_coupe") => {
+      if (!listening()) return;
+      if (why === "trop_lourd") this.hangUp({ arretAutomatique: "duree", arretMessage: TOO_HEAVY });
+      else this.hangUp({ arretAutomatique: null, arretMessage: UNPLUGGED });
+    };
+    this.devices.record({ ended }).then(
       (recorder) => {
         // The person may have left, or hung up, before the microphone opened.
         if (!listening()) return recorder.cancel();
         run.recorder = recorder;
-        run.coveredAt = this.devices.now();
+        // A permission may have taken long: the voice starts now.
+        run.startedAt = run.coveredAt = this.devices.now();
+        this.setLimit(run);
         this.set({ ecoute: "mac" });
       },
       (error) => {
@@ -319,7 +361,8 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
         if (listening()) this.fail(run, fault);
       },
     });
-    if (!run.recognizer) this.fail(run, new Fault("navigateur_sans_ecoute"));
+    if (run.recognizer) this.setLimit(run);
+    else this.fail(run, new Fault("navigateur_sans_ecoute"));
   }
 
   /** The Mac stops answering during the call. The words it wrote stay, the browser listens to the rest. */
@@ -402,7 +445,7 @@ export class VoiceMachine<R extends VoiceAnswer, S = null> {
 
   private missed(run: Run, code: string): void {
     if (run.source !== "mac") return; // The words are here: the final request will carry them.
-    if (code === "audio_trop_long") return this.raccrocher();
+    if (code === "audio_trop_long") return this.hangUp({ arretAutomatique: "duree", arretMessage: limitSentence(this.macVoiceS) });
     if (!browserTakesOver(code, ++run.misses)) return;
     this.learn(false);
     this.switchToBrowser(run);

@@ -1,10 +1,10 @@
 # docs/CLIENT.md · du micro à la fiche, prêt à afficher
 
 Tenue par la zone Moteur. Code : `frontend/lib/client/`. Les routes derrière : [API.md](API.md).
-Quatre hooks. Chacun donne un état et des actions. L'écran affiche, il ne calcule rien.
+Cinq hooks. Chacun donne un état et des actions. L'écran affiche, il ne calcule rien.
 
 ```ts
-import { useAppel, useBrief, useCompteRendu, useLecons } from "@/lib/client";
+import { useAppel, useBrief, useCompteRendu, useDossiers, useLecons } from "@/lib/client";
 ```
 
 ## `useAppel()` · l'appel
@@ -19,35 +19,41 @@ import { useAppel, useBrief, useCompteRendu, useLecons } from "@/lib/client";
 | `moteur`, `moteurDetail` | Le voyant. Avant l'appel : ce que dit `/api/moteur`. Ensuite : la dernière réponse de l'appel |
 | `incomplet` | `true` : le Mac s'est arrêté pendant l'appel, quelques mots ont pu manquer |
 | `dureeFicheMs`, `dureeMs` | Du raccroché à la fiche, puis du raccroché aux propositions. Mesuré dans le navigateur, réseau compris |
+| `arretAutomatique`, `arretMessage` | `"duree"` quand l'écoute s'est arrêtée seule, avec la phrase à afficher. Sinon `null` |
+| `dossier`, `lien` | Après `choisirTechnicien` : le dossier gardé sur le Mac, et la page du technicien. Mac éteint : `dossier` vaut `null`, `lien` reste donné |
+| `dossierEnCours`, `erreurDossier` | L'envoi du dossier, et pourquoi il n'est pas partagé |
 | `erreur` | `{ code, message }`, message prêt à afficher, ou `null` |
 
-Actions : `decrocher()`, `raccrocher()`, `recommencer()`, `envoyerTexte(texte)`.
+Actions : `decrocher()`, `raccrocher()`, `recommencer()`, `envoyerTexte(texte)`, `choisirTechnicien(option)`.
 
 ```tsx
 "use client";
 import { useAppel } from "@/lib/client";
 
+const LECTEUR = { modele_local: "l'IA du Mac", claude: "Claude, en ligne", regles: "règles simples" };
+
 export function AppelExemple() {
-  const { etat, ecoute, texte, appel, propositions, moteur, moteurDetail, dureeMs, incomplet, erreur, ...actions } = useAppel();
+  const { etat, ecoute, texte, appel, propositions, moteurDetail, dureeMs, erreur, ...a } = useAppel();
   return (
     <section>
-      <p>{etat} · écoute : {ecoute ?? "personne"} · calcul : {moteurDetail === "regles" ? "règles simples" : moteur}</p>
+      <p>{etat} · écoute : {ecoute ?? "personne"} · lecture : {moteurDetail ? LECTEUR[moteurDetail] : "inconnue"}</p>
       {ecoute === "navigateur" && <p>La voix passe par le service du navigateur (Google dans Chrome).</p>}
-      {etat === "ecoute" ? (
-        <button onClick={actions.raccrocher}>Raccrocher</button>
-      ) : (
-        <button onClick={actions.decrocher} disabled={etat === "calcul"}>Décrocher</button>
-      )}
+      <button onClick={etat === "ecoute" ? a.raccrocher : a.decrocher} disabled={etat === "calcul"}>
+        {etat === "ecoute" ? "Raccrocher" : "Décrocher"}
+      </button>
       <p aria-live="polite">{texte}</p>
-      {incomplet && <p>Quelques mots ont pu manquer.</p>}
+      {a.arretMessage && <p role="status">{a.arretMessage}</p>}
+      {a.incomplet && <p>Quelques mots ont pu manquer.</p>}
       {erreur && <p role="alert">{erreur.message}</p>}
       <h2>{appel?.questionsAPoser[0]}</h2>
       <p>{appel?.fiche.client?.nom} · {appel?.fiche.machine?.type} · {appel?.fiche.symptome}</p>
       {appel?.fiche.symptome && <p>{appel.gravite.niveau} : {appel.gravite.raisons.join(", ")}</p>}
       {propositions?.pieces.map((p) => <p key={p.ref}>{p.libelle} : {p.disponibilite.texte}</p>)}
-      {propositions?.options.map((o) => <p key={o.type}>{o.techniciens.map((t) => t.prenom)} : {o.raisons.join(", ")}</p>)}
+      {propositions?.options.map((o) => <button key={o.type} onClick={() => a.choisirTechnicien(o)}>Envoyer {o.techniciens[0].prenom}</button>)}
+      {a.dossier && <p>{a.dossier.technicien?.prenom} a reçu le dossier.</p>}
+      {a.lien && <a href={a.lien}>Page du technicien</a>}
       {dureeMs !== null && <p>Prêt {(dureeMs / 1000).toFixed(1)} s après le raccroché</p>}
-      <form action={(form) => actions.envoyerTexte(String(form.get("texte")))}>
+      <form action={(form) => a.envoyerTexte(String(form.get("texte")))}>
         <textarea name="texte" aria-label="Écrire l'appel" key={etat} defaultValue={texte} />
         <button>Envoyer</button>
       </form>
@@ -61,6 +67,8 @@ export function AppelExemple() {
 - **`pret` avec une `erreur`** : la fiche est là, les propositions ont échoué. Garde la fiche à l'écran.
 - `decrocher()` se lance dans un clic. Certains navigateurs n'ouvrent le micro que là.
 - Les leçons de `useLecons` partent seules avec l'appel et les propositions.
+- **L'écoute s'arrête seule** un peu avant la limite : 45 s avec le Mac pour le public, 2 min pour l'ordinateur de scène ou avec le navigateur, 4 Mo au plus. Tout ce qui a été dit est envoyé. Affiche `arretMessage`.
+- `choisirTechnicien(option)` prend une ligne de `propositions.options`. La rappeler remplace le dossier.
 
 ## `useBrief(machineId, date)` · le brief lu par le téléphone
 
@@ -88,7 +96,7 @@ export function BriefExemple({ machineId, date }: { machineId: string; date: str
 
 ## `useCompteRendu(machineId)` · le compte rendu dicté
 
-Même micro et même secours que l'appel. Mêmes champs `etat`, `ecoute`, `texte`, `moteur`, `moteurDetail`, `incomplet`, `dureeMs`, `erreur`.
+Même micro et même secours que l'appel. Mêmes champs `etat`, `ecoute`, `texte`, `moteur`, `moteurDetail`, `incomplet`, `dureeMs`, `arretAutomatique`, `arretMessage`, `erreur`.
 
 ```tsx
 "use client";
@@ -119,6 +127,31 @@ export function CompteRenduExemple({ machineId }: { machineId: string }) {
 
 - Avec le Mac, le texte arrive à la fin. Avec le navigateur, il s'écrit pendant la dictée.
 - `valider()` change `valide`, et rien d'autre : **aucune route n'enregistre encore le compte rendu**. N'écris pas « envoyé » à l'écran.
+
+## `useDossiers(technicien)` · les dossiers sur le téléphone
+
+```tsx
+"use client";
+import { useDossiers } from "@/lib/client";
+
+export function DossiersExemple({ technicien }: { technicien: string }) {
+  const { etat, dossiers, erreur } = useDossiers(technicien);
+  return (
+    <section>
+      {etat === "chargement" && <p>Les dossiers arrivent.</p>}
+      {erreur && <p role="alert">{erreur.message}</p>}
+      {etat === "pret" && dossiers.length === 0 && <p>Aucun dossier pour le moment.</p>}
+      {dossiers.map((d) => (
+        <a key={d.lien} href={d.lien}>{d.gravite} · {d.client?.nom} · {d.machine.type} · {d.creneau}</a>
+      ))}
+    </section>
+  );
+}
+```
+
+- `technicien` est le matricule : `"E073"`. La liste est relue 5 s après la réponse précédente, quand la page est visible.
+- Les dossiers vivent sur le Mac. Mac éteint : `erreur`, et les derniers dossiers reçus restent affichés.
+- La scène et le public ont chacun leurs dossiers : ouvre aussi `/api/scene?cle=...` sur le téléphone montré sur scène.
 
 ## `useLecons()` · corriger Prome
 
@@ -152,13 +185,13 @@ export function CorrectionExemple({ fiche, propose }: { fiche: Fiche; propose: s
 
 ## Qui écoute
 1. Le Mac répond (`/api/moteur`) : le son part au Mac, toutes les 3 s, une demande à la fois.
-2. Il ne répond pas, ou il est occupé : la reconnaissance vocale du navigateur prend le relais, même au milieu de l'appel. Les mots déjà écrits restent devant.
+2. Il ne répond pas, ou il est réservé à la scène : la reconnaissance vocale du navigateur prend le relais, même au milieu de l'appel. Les mots déjà écrits restent devant.
 3. Si le Mac revient pendant l'appel, il relit le son qu'il avait manqué, et `incomplet` repasse à `false`.
 4. Ni l'un ni l'autre (Firefox sans le Mac) : `erreur.code` vaut `navigateur_sans_ecoute`. Montre le champ de texte.
 
 **Dis la vérité à l'écran.** `ecoute: "navigateur"` dans Chrome : la voix passe par les serveurs de Google. Le son n'y va jamais tant que `ecoute` vaut `mac`.
 
-Le micro s'éteint au raccroché, à la première erreur, quand on quitte la page, après 2 minutes ou 4 Mo.
+Le micro s'éteint au raccroché, à la première erreur, quand on quitte la page, et à la limite de durée.
 
 | `erreur.code` | Quand |
 |---|---|

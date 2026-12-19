@@ -153,7 +153,8 @@ Bloquée par : O06, O15 · Critère : code 10, valeur 30, créativité 25 · Inf
 Bloquée par : O03, O04, O05, O07, O12 · Critère : démo 35, code 10 · Infos manquantes : -
 - [x] `useAppel` : micro, envoi toutes les 3 s, raccroché, propositions (`docs/CLIENT.md`)
 - [x] Sans le Mac, même au milieu de l'appel : le micro du navigateur prend le relais, ou un texte tapé
-- [x] `useBrief`, `useCompteRendu`, `useLecons`, sur le même code
+- [x] `useBrief`, `useCompteRendu`, `useDossiers`, `useLecons`
+- [x] L'écoute s'arrête seule avant la limite du Mac (45 s, 2 min pour la scène), et dit pourquoi
 - [x] Essayé dans Chrome avec une voix de synthèse, avec le Mac puis sans lui
 - [ ] Reconnaissance vocale de Chrome et iPhone : à essayer à la main
 

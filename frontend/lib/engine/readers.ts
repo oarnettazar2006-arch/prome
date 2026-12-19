@@ -2,7 +2,11 @@
 // One order for a call and for a dictated report, and one light that tells the truth about it.
 import type { Etape, MoteurDetail, MoteurResponse } from "../api/types.ts";
 import { healthAge, macState, placeOf } from "./call/mac.ts";
+import { isOnStage } from "./caller.ts";
 import { isClaudeReady, type Tried } from "./claude.ts";
+
+/** What the Mac accepts: `VOICE` in mac/app.py. A test compares the two. */
+export const VOICE_SECONDS = { stage: 120, public: 45 };
 
 export interface Read<T> {
   /** `null`: no model answered, the caller uses its rules. */
@@ -50,6 +54,7 @@ export async function engineNow(): Promise<MoteurResponse> {
     moteurDetail,
     macJoignable: state !== "away",
     macOccupe: state === "busy",
+    voixMaxS: isOnStage() ? VOICE_SECONDS.stage : VOICE_SECONDS.public,
     verifieIlYaMs: healthAge(),
   };
 }

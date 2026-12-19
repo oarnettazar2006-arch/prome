@@ -444,11 +444,11 @@ test("the web page of a closed tunnel is not an answer", async () => {
 });
 
 test("the light: mac, then who reads, then how old the check is", async () => {
-  const off = { moteur: "cloud", moteurDetail: "regles", macJoignable: false, macOccupe: false, verifieIlYaMs: 0 };
+  const off = { moteur: "cloud", moteurDetail: "regles", macJoignable: false, macOccupe: false, voixMaxS: 45, verifieIlYaMs: 0 };
   assert.deepEqual(await engineNow(), off);
   await startMac(healthyMac);
   const { verifieIlYaMs, ...now } = await engineNow();
-  assert.deepEqual(now, { moteur: "mac", moteurDetail: "modele_local", macJoignable: true, macOccupe: false });
+  assert.deepEqual(now, { moteur: "mac", moteurDetail: "modele_local", macJoignable: true, macOccupe: false, voixMaxS: 45 });
   assert.ok(verifieIlYaMs < 5000);
 });
 

@@ -35,7 +35,8 @@ export function useCompteRendu(machineId: string): CompteRenduDicte {
     [machineId],
   );
   // `suite` and `dureeReponseMs` only speak of a call.
-  const { etat, ecoute, texte, reponse, moteur, moteurDetail, incomplet, dureeMs, erreur } = useVoice(machine);
+  const voice = useVoice(machine);
+  const { etat, ecoute, texte, reponse, moteur, moteurDetail, incomplet, dureeMs, arretAutomatique, arretMessage, erreur } = voice;
 
   // What the technician did with this very draft. A new draft starts from zero.
   const [edit, setEdit] = useState<{ of: ComptesRendusResponse; compteRendu: CompteRendu; valide: boolean } | null>(null);
@@ -50,6 +51,8 @@ export function useCompteRendu(machineId: string): CompteRenduDicte {
     moteurDetail,
     incomplet,
     dureeMs,
+    arretAutomatique,
+    arretMessage,
     erreur,
     compteRendu: draft?.compteRendu ?? null,
     signalements: reponse?.signalements ?? [],
