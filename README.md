@@ -2,6 +2,8 @@
 
 **Prome listens to every service call, prepares the technician, and learns from every repair.** No going back.
 
+[![The call screen of Prome, on a laptop and on an iPhone](docs/captures/1-call.jpg)](docs/captures/README.md)
+
 | | |
 |---|---|
 | **Team** | Prome |
@@ -170,7 +172,7 @@ Start with [docs/CODE.md](docs/CODE.md) to find where each decision is taken, an
 | Brévane's data | The official event dataset | The company is fictional |
 | The call | Played live, transcribed live | The dataset has no audio |
 | Job sheet, severity, parts and technicians | Computed every time | |
-| The technician's phone | The engine reads the day, the brief, the likely parts and the van when the page opens (`/api/techniciens/E084`), then the report (`/api/comptes-rendus`) | The report, the photos and the van corrections stay on the phone: the planning does not see them yet, and the screen says so. An earlier example on `/technicien` is a saved copy, labelled as simulated |
+| The technician's phone | The engine reads the day, the brief, the likely parts and the van when the page opens (`/api/techniciens/E084`), then the report (`/api/comptes-rendus`) | The report, the photos and the van corrections stay on the phone: the planning does not see them yet, and the screen says so. An [earlier example](https://prome-plum.vercel.app/technicien?machine=EQ-242112&date=2026-12-01) is a saved copy, labelled as simulated |
 | Who reads the call | The call screen always says it: our Mac, Claude, or plain rules. With the Mac off and no key, plain rules do the work | |
 | Management's screen | Losses and learning are computed live. The engine computes the decision on `/api/decisions/direction` | The decision on screen is a saved copy of that answer, labelled as such. Its effect is a simulation on the past |
 | Improvement over time | Measured on 24 months of Paris visits | |

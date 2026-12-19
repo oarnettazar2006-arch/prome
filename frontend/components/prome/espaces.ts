@@ -39,6 +39,16 @@ export const ESPACES: EspaceConfig[] = [
     pret: true,
   },
   {
+    href: "/equipe",
+    chemin: "/equipe",
+    nom: "Team",
+    titre: "Team",
+    pour: "Who is where today, until when, and who is free.",
+    format: "Desktop",
+    picto: "planning",
+    pret: true,
+  },
+  {
     href: LIEN_JOURNEE,
     chemin: "/technicien",
     nom: "Technician",

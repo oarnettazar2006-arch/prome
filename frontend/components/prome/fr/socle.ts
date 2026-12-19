@@ -17,6 +17,8 @@ export const SOCLE: Lexique = {
     "Spaces, in the order of the loop": "Espaces, dans l'ordre de la boucle",
     // Home tiles: the verb of each space (TEMPS)
     Listen: "Écouter",
+    Plan: "Planifier",
+    Team: "Équipe",
     "Act right": "Agir juste",
     Decide: "Décider",
     Learn: "Apprendre",
@@ -40,6 +42,10 @@ export const SOCLE: Lexique = {
     // Spaces: what each one is for
     "During the call: the action plan and the technician to send.":
       "Pendant l'appel : le plan d'action et le technicien à envoyer.",
+    "Who is where today, until when, and who is free.":
+      "Qui est où aujourd'hui, jusqu'à quand, et qui est libre.",
+    "Team. Who is where today, until when, and who is free.":
+      "Équipe. Qui est où aujourd'hui, jusqu'à quand, et qui est libre.",
     "The day's visits, the brief, the van, the report.":
       "Les visites du jour, le brief, le camion, le rapport.",
     "One decision, with its proof.": "Une seule décision, avec sa preuve.",

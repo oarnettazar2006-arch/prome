@@ -53,18 +53,18 @@ export function Coquille({
       <nav
         aria-label="Spaces"
         className={cn(
-          "z-40 flex shrink-0 items-center gap-1 bg-obsidian px-3 py-1.5 md:sticky md:top-0 md:h-dvh md:w-[var(--rail)] md:flex-col md:gap-0 md:px-0 md:py-3",
+          "z-40 flex shrink-0 items-center bg-obsidian px-1.5 py-1.5 md:sticky md:top-0 md:h-dvh md:w-[var(--rail)] md:flex-col md:gap-0 md:px-0 md:py-3",
           telephoneNu && "max-md:hidden",
         )}
       >
         <Link
           href="/"
           aria-label="PROME home"
-          className="grid size-11 place-items-center text-[30px] text-white transition-transform duration-200 hover:rotate-[36deg] active:scale-[0.94] md:mb-4"
+          className="grid h-11 w-10 place-items-center text-[30px] md:w-11 text-white transition-transform duration-200 hover:rotate-[36deg] active:scale-[0.94] md:mb-4"
         >
           <Embleme />
         </Link>
-        <SurvolFluide className="flex items-center gap-1 [--survol-couleur:rgba(255,255,255,0.12)] md:flex-col md:gap-2">
+        <SurvolFluide className="flex items-center [--survol-couleur:rgba(255,255,255,0.12)] md:flex-col md:gap-2">
           {prets.map((e) => {
             const actif = e.chemin === ici;
             return (

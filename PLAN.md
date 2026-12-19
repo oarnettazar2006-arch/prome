@@ -290,7 +290,7 @@ Bloquée par : A14 · Critère : démo 35 · Infos manquantes : -
 
 ### A16 · Le menu et le README ouvrent la journée du technicien · fini · 17h15
 Bloquée par : O22 · Critère : démo 35, schéma 10 · Infos manquantes : -
-- [x] « Technician » ouvre `/tournee?tech=E084`, depuis l'accueil, le menu et le raccourci de l'app (demande d'Oscar, 17h00)
+- [x] « Technician » ouvre `/tournee?tech=E084`, et « Team » ouvre `/equipe`, depuis l'accueil et le menu (demande d'Oscar, 17h03)
 - [x] `README.md` : l'étape 2 et le tableau « Real or simulated » disent ce qui est calculé en direct et ce qui reste sur le téléphone
 
 ### X01 · Script, prix et contrat · à faire · 15h00

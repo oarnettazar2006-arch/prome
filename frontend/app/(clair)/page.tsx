@@ -19,6 +19,7 @@ const buildTime = new Date(
  */
 const TEMPS: Record<string, string> = {
   "/appel": "Listen",
+  "/equipe": "Plan",
   "/technicien": "Act right",
   "/direction": "Decide",
   "/journal": "Learn",
@@ -74,7 +75,7 @@ export default function Home() {
         </div>
 
         <nav aria-label="Spaces, in the order of the loop">
-          <ul className="grid grid-cols-2 gap-x-5 gap-y-2 lg:grid-cols-5 lg:gap-x-6">
+          <ul className="grid grid-cols-2 gap-x-5 gap-y-2 lg:grid-cols-6 lg:gap-x-5">
             {prets.map((e, i) => (
               <li key={e.href} className="entre" style={{ "--i": i + 6 } as CSSProperties}>
                 <Link
