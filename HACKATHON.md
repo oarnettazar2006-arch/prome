@@ -1,8 +1,10 @@
 # HACKATHON.md · contexte de l'événement
 
-Pré-rempli le 18.12.2026 depuis les pages publiques de l'événement. La partie « Brief du jour » se remplit à l'étape 2 de `kaoly-lancement` (fiche 01 de `kaoly`). Des faits seulement, chacun avec sa source.
+Pré-rempli le 18.12.2026, mis à jour le 19.12 à 11h20 avec le dépôt officiel et la transcription du lancement. Des faits seulement, chacun avec sa source.
 
 ## Sources
+- Dépôt officiel : https://github.com/abhinxx/kaoly-hackathon-2026 (dossier `docs/`). Il fait foi en cas d'écart.
+- Lancement du 19.12 à 09h30 : Tom Voire (Kaoly) et Abhi (co-organisateur, jury).
 - Page de l'événement : https://builderbase.com/event/kaoly-hackathon
 - Site de Kaoly : https://kaoly.fr/en
 - Page Luma de l'événement et posts LinkedIn de l'organisation (16 et 17.12.2026)
@@ -10,8 +12,24 @@ Pré-rempli le 18.12.2026 depuis les pages publiques de l'événement. La partie
 ## L'événement
 - Samedi 19.12.2026, Albert School, 18 rue de Paradis, Paris 10e.
 - 40 à 50 équipes de deux. Une seule arène : pas de track, pas de prix séparé.
-- Le cas : une vraie entreprise traditionnelle européenne, révélée au lancement, avec son jeu de données opérationnelles réel, audité et anonymisé par Kaoly.
-- But annoncé : rendre cette entreprise « AI-native ». Choisir soi-même le problème au plus fort impact et livrer un produit IA en ligne à 17h00.
+- Le cas : une entreprise simulée, construite par Kaoly d'après de vrais audits. Données 100 % synthétiques.
+- But annoncé : rendre cette entreprise « AI-native ». Choisir soi-même le problème au plus fort impact et livrer un produit IA en ligne avant 17h30.
+
+## À rendre sur BuilderBase (5 éléments, `docs/04` officiel)
+1. Nom de l'équipe.
+2. Dépôt GitHub public.
+3. Adresse de l'app en ligne, testable en un clic, sans compte.
+4. Lien de démo : vidéo, slides, captures ou visite interactive.
+5. Schéma de l'orchestration des agents IA : sur BuilderBase et dans `README.md`.
+
+Contrôle avant l'envoi : `python3 scripts/check_submission.py --url <adresse en ligne>`.
+
+**Dit au lancement** : la présentation contient aussi un contrat avec un prix, pour le CEO. Le jury demandera pourquoi ce prix.
+
+## Ce qui disqualifie
+- Une app seulement sur localhost.
+- Des résultats écrits à l'avance et présentés comme du direct.
+- Un projet ou un code d'avant l'événement rendu comme travail du jour.
 
 ## Règles de rendu (page de l'événement)
 1. **En ligne.** Le jury ne clone aucun dépôt et ne lance aucun serveur local. Une app seulement sur localhost est disqualifiée. Hébergement : Vercel, Railway, Render, Cloudflare ou VM d'un sponsor.
@@ -31,13 +49,13 @@ Démo d'abord. Vérifié dans le code. Les 8 à 10 meilleures équipes passent e
 **Joker code** : une équipe au code solide qui manque de temps pour la démo peut quand même être reprise au tour 1.
 
 ## Horaires
-- 09h00 : ouverture, café, badges, Wi-Fi.
-- 09h30 : lancement. Présentation de Kaoly, révélation du cas, explication de la notation.
-- 10h00 : ouverture des données, début des 7 heures de build.
-- 17h00 : gel des rendus. Sur BuilderBase : URL en ligne, dépôt public, lien de démo, schéma du workflow.
-- 17h10 : tour 1. Des binômes de jurés regardent les démos et vérifient le code des meilleurs rendus.
-- 19h00 : finale sur scène, 8 à 10 équipes, 3 min de démo et 2 min de questions.
-- 21h00 : résultats et verre de clôture.
+- 10h00 : début de la construction.
+- 12h30 : pizzas.
+- 17h00 : gel conseillé par l'organisation.
+- **17h30 : limite stricte** de la soumission sur BuilderBase.
+- 17h35 à 19h00 : tour 1. Vérification automatique du dépôt, puis binômes de jurés.
+- 19h00 à 20h15 : finale, 8 à 10 équipes, 3 min de démo et 2 min de questions.
+- 20h35 : résultats.
 
 ## Prix
 - 1er : vols aller-retour Paris San Francisco pour les deux. En plus, d'après l'organisation : deux places dans le programme Murmell Birds et une rencontre avec les fondateurs de Leadbay à San Francisco.
@@ -69,14 +87,22 @@ Démo d'abord. Vérifié dans le code. Les 8 à 10 meilleures équipes passent e
   3. Peut-on utiliser des API et outils externes payants ?
   4. Le CEO de l'entreprise répond-il à des questions pendant la journée ?
   5. Format exact de la soumission BuilderBase ?
-- Réponses :
+- Réponses (dépôt officiel, sauf mention) :
+  1. Oui : il demande de cloner ou de forker le dépôt, données comprises.
+  2. Inconnu.
+  3. Oui : API, données et outils externes permis, à citer dans `README.md`.
+  4. L'entreprise est fictive. Tom et Abhi passent voir les équipes (lancement).
+  5. Les 5 éléments ci-dessus.
 
 ## Brief du jour (étape 2, à remplir à 09h30)
-- Entreprise (anonymisée ou non), secteur, taille :
-- Énoncé, mot pour mot :
-- Fichiers du dataset (détail dans `docs/DONNEES.md`) :
-- Ce que le CEO de l'entreprise a dit de ses douleurs :
-- Ce que la notation précise de plus à l'oral :
+- Entreprise : Brévane Froid & Cuisine, fictive. Dépannage de froid et de cuisine professionnels. 150 personnes, environ 14,2 M€ de ventes par an.
+- Deux sites : Gennevilliers (Paris) et Vénissieux (Lyon, racheté en 2023). Leurs outils n'ont jamais été réunis.
+- Situation : 410 000 € de perte en 2025. Procédure de sauvegarde depuis le 14.10.2026.
+- Contraintes : ni embauche ni licenciement. Pas d'investissement de plus de 10 000 € sans accord du tribunal.
+- Énoncé : ne pas réparer Brévane, construire Brévane 2.0.
+- Boussole : un technicien français, en camion, qui ne parle pas anglais et utilise peu l'ordinateur.
+- À éviter, dit au lancement : un outil d'audit, un chatbot.
+- Jury de la finale, dit au lancement : des CEO. Le produit doit leur donner envie d'acheter.
 
 ## Décodage (fiche 01)
 | Problème vécu | Utilisateurs | Contraintes | Déjà essayé | Livrables | Non-dit |
