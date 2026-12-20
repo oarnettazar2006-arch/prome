@@ -103,6 +103,9 @@ export const JOURNAL: Lexique = {
     Q4: "T4",
   },
   motifs: [
+    // One idea tried alone, read by a screen reader (JournalGraphiques).
+    [/^(.+): ([−+]?[\d.,]+ pts?), kept$/, "$1 : $2, gardée"],
+    [/^(.+): ([−+]?[\d.,]+ pts?)$/, "$1 : $2"],
     // Title and small line of the header
     [/^(\d+) rules kept out of (\d+)$/, "$1 règles gardées sur $2"],
     [/^(\d+) rule kept out of (\d+)$/, "$1 règle gardée sur $2"],

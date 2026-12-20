@@ -12,7 +12,7 @@ Plan commun d'Oscar et Amdy, réuni le 19.12 à 12h00. Tenu par la zone Récit (
 - Wow 1 : un juré appelle en jouant un vrai client. Il raccroche, et la fiche, la gravité, les pièces probables et le brief du technicien sont prêts.
 - Wow 2 : tout a été calculé par un Mac posé en haut de l'amphi.
 - Pistes de la grille servies : capture terrain, et mémoire partagée.
-- Langue de l'interface : anglais (décision d'Amdy le 19/12 à 15h50, comme le deck et le README). Le client parle français au téléphone : sa phrase reste affichée telle qu'entendue. Le moteur répond en français ; l'interface traduit ses phrases fixes à l'affichage (`frontend/components/prome/anglais.ts`). Un bouton FR/EN (demande d'Amdy à 16h20) repasse l'écran en français ; l'anglais reste la langue par défaut.
+- Langue de l'interface : français à l'ouverture (décision d'Amdy le 20/12), anglais par le bouton FR/EN. Le 19/12, jour du hackathon, elle s'ouvrait en anglais, comme le deck et le README. Le code reste écrit en anglais ; l'écran met ses mots en français (`frontend/components/prome/Langue.tsx`). Le client parle français au téléphone : sa phrase reste affichée telle qu'entendue, dans les deux langues.
 
 ## Les écrans
 | Écran | Support | La décision qu'on y prend |

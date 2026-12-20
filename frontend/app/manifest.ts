@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "PROME",
     short_name: "PROME",
-    description: "Every breakdown makes Brévane smarter.",
-    lang: "en",
+    description: "Chaque panne rend Brévane plus intelligente.",
+    lang: "fr",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
@@ -18,9 +18,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/brand/icone-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Technician", url: "/tournee?tech=E084" },
-      { name: "Calls", url: "/appel" },
-      { name: "Management", url: "/direction" },
+      { name: "Technicien", url: "/tournee?tech=E084" },
+      { name: "Appels", url: "/appel" },
+      { name: "Direction", url: "/direction" },
     ],
   };
 }

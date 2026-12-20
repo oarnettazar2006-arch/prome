@@ -11,6 +11,7 @@ import { CapotSchema, type EtapeCapot } from "@/components/prome/CapotSchema";
 import { capotEn } from "@/components/prome/CapotTextes";
 import styles from "@/components/prome/Capot.module.css";
 import { milliers } from "@/components/prome/depuis-api";
+import { TITRES } from "@/components/prome/titres";
 import type {
   ControleHarness,
   DroitHarness,
@@ -22,7 +23,7 @@ import type {
 import { harness } from "@/lib/harness/index";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "PROME · Under the hood" };
+export const metadata: Metadata = { title: TITRES.capot.fr };
 
 /** The AI models among the tools: they get their own step. */
 const IA = new Set(["modeles-locaux", "claude"]);

@@ -309,6 +309,13 @@ Bloquée par : O22, O23 · Critère : démo 35 · Infos manquantes : -
 - [x] « Technician » ouvre `/tournee?tech=E084`, et « Team » ouvre `/equipe`, depuis l'accueil et le menu (demande d'Oscar, 17h03)
 - [x] `/technicien` sans machine ouvre la journée de Lucas : l'app iPhone y arrive sans nouvel envoi
 
+### A18 · Français par défaut · fini · 20/12
+Bloquée par : A13, A17 · Critère : après le hackathon · Infos manquantes : -
+- [x] Le site s'ouvre en français, titres d'onglet compris ; le bouton passe en anglais et l'onglet garde ce choix (demande d'Amdy, 20/12)
+- [x] `/equipe` et `/tournee` ont leur lexique ; les phrases collées ensemble par un écran se traduisent une par une
+- [x] Les mots français attendent que React ait repris la page : plus d'erreur d'hydratation sur un appareil lent
+- [x] Lint, build et écrans vérifiés sur la version de production ; mise en ligne juste après la fusion (accord d'Amdy, 20/12)
+
 ### X01 · Script, prix et contrat · fini · 15h55
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [x] Le juré joue l'appel lui-même : le QR code du deck ouvre `/appel` (X10), à la place d'une carte

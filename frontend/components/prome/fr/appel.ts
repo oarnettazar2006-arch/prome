@@ -330,6 +330,9 @@ export const APPEL: Lexique = {
 
     // ---------- decision-appel.ts ----------
     [/^engine answer of (.+) \(POST \/api\/propositions\)$/, "réponse du moteur au $1 (POST /api/propositions)"],
+    // "data/interventions, engine answer of …", then "POMPE-FRI-100, In stock at Gennevilliers (3), engine answer of …".
+    [/^(\S+), engine answer of (.+) \(POST \/api\/propositions\)$/, "$1, réponse du moteur au $2 (POST /api/propositions)"],
+    [/^([A-Z]\S+), (.+), engine answer of (.+) \(POST \/api\/propositions\)$/, "$1, $2, réponse du moteur au $3 (POST /api/propositions)"],
     [/^Past breakdowns, (.+)$/, "Pannes passées, $1"],
     [/^(\S+) cases?$/, "$1 cas"],
     [/^data\/parc\/parc_equipements\.csv, row (.+)$/, "data/parc/parc_equipements.csv, ligne $1"],

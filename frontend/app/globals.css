@@ -229,6 +229,11 @@
     /* DESIGN.md, part 3: every figure lines up. */
     font-variant-numeric: tabular-nums;
   }
+  /* The server writes the page in English: it stays unseen until its French words
+     are there (`Langue.tsx`), 2.5 s at most (`app/layout.tsx`). */
+  html[data-langue-attente] body {
+    opacity: 0;
+  }
   [data-theme] {
     background-color: var(--bg);
     color: var(--text);

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { AppelC } from "@/components/prome/AppelC";
 import { Coquille } from "@/components/prome/Coquille";
+import { TITRES } from "@/components/prome/titres";
 
-export const metadata: Metadata = { title: "PROME · Customer service and scheduling" };
+export const metadata: Metadata = { title: TITRES.appel.fr };
 
 // Customer service and planning. Stage scale: read from the back of the room.
 // This screen has its own microphone: the floating one is left out, two would be one too many.

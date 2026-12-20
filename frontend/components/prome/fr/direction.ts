@@ -17,7 +17,7 @@ function source(motif: string, fr: string): [RegExp, string][] {
   ];
 }
 
-const MOTEUR_EN = "engine response \\(GET /api/decisions/direction\\)";
+const MOTEUR_EN = "engine (?:response|answer) \\(GET /api/decisions/direction\\)";
 const MOTEUR_FR = "réponse du moteur (GET /api/decisions/direction)";
 const APP_EN = "calculated by the app on (.+?) \\(GET /api/apprentissage\\)";
 const PERTES_EN = "Brévane's files, from (.+?) to (.+?) \\(GET /api/pertes\\)";
@@ -105,6 +105,7 @@ export const DIRECTION_FR: Lexique = {
       "PROME dresse les listes. Une personne vérifie, puis envoie.",
 
     // Avancement.
+    "What PROME did": "Ce que PROME a fait",
     "PROME is running its exams again": "PROME refait ses examens",
     "It rereads two years of visits. A few seconds on the first run.":
       "Il relit deux ans de visites. Quelques secondes au premier passage.",
@@ -296,6 +297,18 @@ export const DIRECTION_FR: Lexique = {
       `$1 références différentes, liste choisie sur l'année 1, plafond de $2, ${MOTEUR_FR}`,
     ),
     ...source(
+      `${NB} different references, list chosen on year 1, ${MOTEUR_EN}`,
+      `$1 références différentes, liste choisie sur l'année 1, ${MOTEUR_FR}`,
+    ),
+    ...source(
+      `cap of (€[\\d,.]+), prices from catalogue_pieces\\.csv, ${MOTEUR_EN}`,
+      `plafond de $1, prix de catalogue_pieces.csv, ${MOTEUR_FR}`,
+    ),
+    ...source(
+      `${NB} Paris breakdowns: lesson learned on year 1, checked on year 2 \\(GET /api/apprentissage\\)\\. Without the lesson: (.+)`,
+      "$1 pannes de Paris : leçon apprise sur l'année 1, vérifiée sur l'année 2 (GET /api/apprentissage). Sans la leçon : $2",
+    ),
+    ...source(
       `Simulation on past data, year from (.+?) to (.+?)\\. With no stock-out: ${NB}\\. With stock-outs: ${NB}\\. List chosen on year 1, effect measured on year 2\\.`,
       "Simulation sur le passé, année du $1 au $2. Sans aucune rupture : $3. Avec les ruptures : $4. Liste choisie sur l'année 1, effet mesuré sur l'année 2.",
     ),
@@ -306,6 +319,8 @@ export const DIRECTION_FR: Lexique = {
     ...source(`(.+?), measured year from (.+?) to (.+?)`, "$1, année mesurée du $2 au $3"),
     ...source(PERTES_EN, "fichiers de Brévane, du $1 au $2 (GET /api/pertes)"),
     ...source(`${NB} cases, ${APP_EN}`, "$1 cas, calculé par l'app le $2 (GET /api/apprentissage)"),
+    // One point of the learning curve: "601 breakdowns, Q4 2026, …".
+    ...source(`${NB} breakdowns, (Q\\d \\d{4}), ${APP_EN}`, "$1 pannes, $2, calculé par l'app le $3 (GET /api/apprentissage)"),
     ...source(
       `visits read in the two files of the dataset, without duplicates, ${APP_EN}`,
       "visites lues dans les deux fichiers du jeu de données, sans doublon, calculé par l'app le $1 (GET /api/apprentissage)",

@@ -12,7 +12,7 @@
 
 [![Prome's call screen on a laptop: the job sheet is filled in and three technicians are compared. On a phone, the question to ask a customer who forgot the city.](docs/captures/1-call.jpg)](https://prome-plum.vercel.app/appel)
 
-**No login, no setup.** Try it in 60 seconds, no microphone needed:
+**No login, no setup.** Try it in 60 seconds, no microphone needed. The site opens in French: press EN at the top to read it in English, with the words below.
 
 1. Open [/appel](https://prome-plum.vercel.app/appel) and click "Play an example call". A crêperie calls, in French. The job sheet, the severity and the comparison of three technicians are computed on the spot, from Brévane's files.
 2. Click "Send Charlotte", then "Open Charlotte's page". It is [the technician's day](https://prome-plum.vercel.app/tournee?tech=E073&machine=EQ-242112&date=2026-12-01) on the phone: the visit, the brief, the likely parts, what is in the van, and the dictated report. Computed live.

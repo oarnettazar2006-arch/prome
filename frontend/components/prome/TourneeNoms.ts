@@ -43,5 +43,23 @@ export function nom(texte: string | null | undefined): string {
   return noter(anglais.charAt(0).toUpperCase() + anglais.slice(1), texte);
 }
 
+const minuscule = (texte: string) => texte.charAt(0).toLowerCase() + texte.slice(1);
+
+/** The same name inside a sentence, without the capital. */
+export function nomBas(texte: string | null | undefined): string {
+  return texte ? noter(nom(texte).toLowerCase(), minuscule(texte)) : "";
+}
+
+/** What the technician reads once the report is approved. Both wordings are kept. */
+export function bilanDeVisite(utilisees: { libelle: string; nombre: number }[], photos: number): string {
+  const prises = photos ? `${photos} photo${photos > 1 ? "s" : ""}. ` : "";
+  const anglais = utilisees.map((p) => `${p.nombre} ${nomBas(p.libelle)}`).join(", ");
+  const francais = utilisees.map((p) => `${p.nombre} ${minuscule(p.libelle)}`).join(", ");
+  return noter(
+    `${anglais ? `Used: ${anglais}. ` : ""}${prises}Your van is up to date.`,
+    `${francais ? `Utilisé : ${francais}. ` : ""}${prises}Ton camion est à jour.`,
+  );
+}
+
 /** "1 visit", "3 visits". */
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n === 1 ? "" : "s"}`;

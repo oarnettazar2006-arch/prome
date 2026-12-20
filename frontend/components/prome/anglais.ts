@@ -127,7 +127,14 @@ export function en(texte: string | null | undefined): string {
   if (exact) return noter(exact, texte);
   let t = texte;
   for (const [motif, vers] of MOTIFS) t = t.replace(motif, vers);
-  return noter(t, texte);
+  // The engine writes "…, Présent ce jour, Libre sur le créneau": no capital inside a sentence.
+  return noter(t, texte.replace(/, (Présent ce jour|Libre sur le créneau)/g, (m) => m.toLowerCase()));
+}
+
+/** "Ice machine Frigonord": the type of a machine, then its brand. */
+export function enMachine({ type, marque }: { type: string | null; marque: string | null }): string {
+  const nom = (...mots: (string | null)[]) => mots.filter(Boolean).join(" ");
+  return noter(nom(en(type), marque), nom(type, marque));
 }
 
 /** A list of sentences of the engine, in English. */

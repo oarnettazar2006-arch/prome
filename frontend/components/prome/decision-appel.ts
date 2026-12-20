@@ -3,10 +3,11 @@
 // marked "house rule" are written here.
 
 import type { AppelsResponse, OptionTechnicien, PropositionsResponse } from "@/lib/api/types";
-import { en, enListe } from "./anglais";
+import { en, enListe, enMachine } from "./anglais";
 import { LIBELLE_OPTION } from "./cheminement-donnees";
 import type { Decision, Preuve } from "./decision";
 import { jourFr, milliers } from "./depuis-api";
+import { noter } from "./langue-memoire";
 
 /** `null` while nobody can be sent: the machine is unknown, or no technician fits. */
 export function decisionDeLAppel(
@@ -21,7 +22,7 @@ export function decisionDeLAppel(
 
   const preuves: Preuve[] = [
     {
-      texte: `Past breakdowns, ${en(machine.type)} ${machine.marque}`,
+      texte: `Past breakdowns, ${enMachine(machine)}`,
       valeur: milliers(p.casSemblables),
       source: `data/interventions, ${source}`,
     },
@@ -56,7 +57,10 @@ export function decisionDeLAppel(
     ],
     detection: p.recurrence
       ? `Repeated breakdown: ${en(p.recurrence.motif)}.`
-      : `${en(machine.type)} ${machine.marque}: ${symptome ? en(symptome) : "breakdown to be specified"}.`,
+      : noter(
+          `${enMachine(machine)}: ${symptome ? en(symptome) : "breakdown to be specified"}.`,
+          `${[machine.type, machine.marque].filter(Boolean).join(" ")}\u00a0: ${symptome ?? "panne à préciser"}.`,
+        ),
     critique: p.recurrence !== null,
     preuves,
     recommandation: [

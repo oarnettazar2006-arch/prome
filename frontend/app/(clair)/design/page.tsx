@@ -13,9 +13,10 @@ import { DecisionCard } from "@/components/prome/DecisionCard";
 import { Attente, Erreur, PromeNeSaitPas, Vide } from "@/components/prome/Etats";
 import { MicButton } from "@/components/prome/MicButton";
 import { Etapes, SourcesBar } from "@/components/prome/SourcesBar";
+import { TITRES } from "@/components/prome/titres";
 import { decisionAppel, decisionDirection } from "@/lib/mocks/decisions";
 
-export const metadata: Metadata = { title: "PROME · Design reference" };
+export const metadata: Metadata = { title: TITRES.design.fr };
 
 const COULEURS: Array<{ nom: string; valeur: string; usage: string; clair?: boolean }> = [
   { nom: "bg-obsidian", valeur: "#0B0B0C", usage: "Dark background: technician, log, stage" },
