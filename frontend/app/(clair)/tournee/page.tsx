@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { Coquille } from "@/components/prome/Coquille";
 import { Attente } from "@/components/prome/Etats";
 import { Tournee } from "@/components/prome/Tournee";
+import { TITRES } from "@/components/prome/titres";
 
-export const metadata: Metadata = { title: "PROME · My day" };
+export const metadata: Metadata = { title: TITRES.tournee.fr };
 
 type Parametres = Promise<{ [cle: string]: string | string[] | undefined }>;
 

@@ -521,6 +521,10 @@ export const CAPOT: Lexique = {
       /^(\d+) calls and dictations written by hand with their expected answer, measured by the app \(GET \/api\/harness\)$/,
       "$1 appels et dictées écrits à la main avec leur réponse attendue, mesuré par l'app (GET /api/harness)",
     ],
+    [
+      /^Source: (\d+) calls and dictations written by hand with their expected answer, measured by the app \(GET \/api\/harness\)$/,
+      "Source : $1 appels et dictées écrits à la main avec leur réponse attendue, mesuré par l'app (GET /api/harness)",
+    ],
     // The five steps, closed.
     [/^(\d+) exported files, (\d+) planned$/, "$1 fichiers exportés, $2 prévus"],
     [/^(\d+) checks in the code$/, "$1 contrôles dans le code"],

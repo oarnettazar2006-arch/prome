@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Embleme } from "./Embleme";
 import { Attente, Erreur } from "./Etats";
 import { useLangue } from "./Langue";
+import { noter } from "./langue-memoire";
 
 const JOUR_PAR_DEFAUT = "2026-12-01";
 const CRENEAUX = ["08:00-10:00", "10:00-12:00", "13:30-15:30", "15:30-17:30"];
@@ -43,6 +44,7 @@ function exemples(membres: MembreEquipe[]): string[] {
 }
 
 function Visite({ visite, preuve }: { visite: VisiteEquipe; preuve: boolean }) {
+  const lieu = (machine: string | null) => [visite.ville, machine].filter(Boolean).join(" · ");
   const machine = visite.machine ? (MACHINE[visite.machine] ?? visite.machine) : null;
   return (
     <div
@@ -50,7 +52,7 @@ function Visite({ visite, preuve }: { visite: VisiteEquipe; preuve: boolean }) {
       className={cn("flex min-w-0 flex-col gap-0.5 border-l-[3px] py-1 pl-3", preuve ? "border-vermilion bg-papier" : "border-ink")}
     >
       <span className="text-[14px] leading-snug font-semibold break-words">{visite.client}</span>
-      <span className="text-[13px] leading-snug text-secondaire">{[visite.ville, machine].filter(Boolean).join(" · ")}</span>
+      <span className="text-[13px] leading-snug text-secondaire">{noter(lieu(machine), lieu(visite.machine))}</span>
       <span className="text-[13px] leading-snug text-secondaire">
         {TYPE[visite.type] ?? visite.type}
         {visite.attendPiece ? <span className="text-edit-texte"> · waiting for a part</span> : null}

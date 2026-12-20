@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Coquille } from "@/components/prome/Coquille";
 import { JournalCases } from "@/components/prome/JournalCases";
 import { JournalCharge } from "@/components/prome/JournalDonnees";
+import { TITRES } from "@/components/prome/titres";
 
-export const metadata: Metadata = { title: "PROME · Night log" };
+export const metadata: Metadata = { title: TITRES.journal.fr };
 
 // Night log: what PROME tested on its own, as six cases on one screen.
 // A case opens on click, with its chart first and the reasons after.

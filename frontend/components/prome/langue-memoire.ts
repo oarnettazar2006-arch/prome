@@ -5,6 +5,17 @@
  * so that the FR mode can show the engine's own French sentence again.
  */
 
+export type Langue = "en" | "fr";
+
+/** What every visitor gets first. The choice made in this tab wins over it. */
+export const LANGUE_PAR_DEFAUT: Langue = "fr";
+
+/** Where the tab keeps its choice (`sessionStorage`). */
+export const CLE_LANGUE = "prome-langue";
+
+/** On `<html>` while the page waits for its French words (`app/layout.tsx`, `globals.css`). */
+export const ATTENTE = "data-langue-attente";
+
 /** One text as the switch compares it: plain spaces, collapsed, trimmed. */
 export function propre(texte: string): string {
   return texte.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim();

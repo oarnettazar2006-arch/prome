@@ -7,7 +7,7 @@ import type { AppelsResponse, MoteurDetail, OptionTechnicien, PropositionsRespon
 import { useAppel } from "@/lib/client";
 import { PIECES_PROBABLES } from "@/lib/mocks/decisions";
 import { cn } from "@/lib/utils";
-import { en } from "./anglais";
+import { en, enMachine } from "./anglais";
 import { Cheminement } from "./Cheminement";
 import { bilanDeLAppel, pasDeLAppel, LIBELLE_OPTION } from "./cheminement-donnees";
 import { Chiffre } from "./Chiffre";
@@ -321,7 +321,7 @@ function Fiche({ appel, revele }: { appel: AppelsResponse | null; revele: number
   const f = appel?.fiche;
   const cases: Array<{ picto: PictoId; nom: string; valeur: React.ReactNode | null }> = [
     { picto: "lieu", nom: "Customer", valeur: f?.client ? `${f.client.nom}, ${f.client.ville}` : null },
-    { picto: "froid", nom: "Machine", valeur: f?.machine ? `${en(f.machine.type)} ${f.machine.marque}` : null },
+    { picto: "froid", nom: "Machine", valeur: f?.machine ? enMachine(f.machine) : null },
     { picto: "alerte", nom: "Breakdown", valeur: f?.symptome ? en(f.symptome) : null },
     {
       picto: "historique",

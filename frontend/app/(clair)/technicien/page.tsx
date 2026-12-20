@@ -5,8 +5,9 @@ import { Coquille } from "@/components/prome/Coquille";
 import { Attente } from "@/components/prome/Etats";
 import { TechnicienPoste } from "@/components/prome/TechnicienPoste";
 import { DATE_PAR_DEFAUT, LIEN_JOURNEE, MACHINE_PAR_DEFAUT } from "@/components/prome/espaces";
+import { TITRES } from "@/components/prome/titres";
 
-export const metadata: Metadata = { title: "PROME · Technician" };
+export const metadata: Metadata = { title: TITRES.technicien.fr };
 
 type Parametres = Promise<{ [cle: string]: string | string[] | undefined }>;
 

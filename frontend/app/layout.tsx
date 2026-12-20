@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Langue } from "@/components/prome/Langue";
+import { ATTENTE, CLE_LANGUE, LANGUE_PAR_DEFAUT } from "@/components/prome/langue-memoire";
 import "./globals.css";
+
+// The server writes the page in English and the browser puts it in French (`Langue.tsx`).
+// This runs before the first paint: the page stays unseen until its French words are there,
+// 2.5 s at most. Nothing is hidden for a tab that chose EN, nor without JavaScript.
+const VOILE = `try{if((sessionStorage.getItem("${CLE_LANGUE}")||"${LANGUE_PAR_DEFAUT}")==="fr"){var h=document.documentElement;h.setAttribute("${ATTENTE}","");setTimeout(function(){h.removeAttribute("${ATTENTE}")},2500)}}catch(e){}`;
 
 // Self-hosted so that builds never depend on reaching Google Fonts.
 // Barlow Condensed: titles, in capitals ("workshop plate"). Inter: everything else.
@@ -37,7 +43,7 @@ const jetbrainsMono = localFont({
 export const metadata: Metadata = {
   title: "PROME",
   description:
-    "PROME works beside every person at Brévane. Every breakdown makes Brévane smarter.",
+    "PROME travaille à côté de chaque personne de Brévane. Chaque panne rend Brévane plus intelligente.",
   applicationName: "PROME",
   // Added to the home screen of a phone, PROME opens full screen, like an app.
   appleWebApp: { capable: true, title: "PROME", statusBarStyle: "black-translucent" },
@@ -51,9 +57,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang={LANGUE_PAR_DEFAUT}
+      // `VOILE` adds an attribute here before React takes the page over.
+      suppressHydrationWarning
       className={`${inter.variable} ${barlowCondensed.variable} ${chiffres.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: VOILE }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <Langue />

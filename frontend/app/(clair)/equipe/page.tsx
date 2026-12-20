@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Coquille } from "@/components/prome/Coquille";
 import { Equipe } from "@/components/prome/Equipe";
+import { TITRES } from "@/components/prome/titres";
 
-export const metadata: Metadata = { title: "PROME · Team" };
+export const metadata: Metadata = { title: TITRES.equipe.fr };
 
 // The planner sees where the technicians are planned today, and asks without calling anybody.
 export default function EquipePage() {

@@ -5,7 +5,7 @@ import type { CompteRenduPiece, FicheMachine, PropositionsResponse, QuestionResp
 import { useBrief, useCompteRendu } from "@/lib/client";
 import { en } from "./anglais";
 import { jourFr } from "./depuis-api";
-import { nom, pluriel } from "./TourneeNoms";
+import { nom, nomBas, pluriel } from "./TourneeNoms";
 import { BOUTON, BOUTON_CLAIR, Bloc, CHAMP, Compteur, demander, phrase } from "./TourneePieces";
 
 /** What the technician must know before ringing the bell: this machine, then the rest of the place. */
@@ -39,7 +39,7 @@ export function BriefDeVisite({ machine, date }: { machine: FicheMachine; date: 
             {faits.panneNonReglee ? <li>Still open: the breakdown of {jourFr(faits.panneNonReglee)} was never settled.</li> : null}
             {ailleurs ? (
               <li>
-                Same place: the {nom(ailleurs.type ?? "machine").toLowerCase()} broke down {ailleurs.nbPannes} times in 12 months.
+                Same place: the {nomBas(ailleurs.type ?? "machine")} broke down {ailleurs.nbPannes} times in 12 months.
                 Have a look while you are there.
               </li>
             ) : null}

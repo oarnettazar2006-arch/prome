@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 import { en } from "./anglais";
 import { jourFr } from "./depuis-api";
 import { Embleme } from "./Embleme";
+import { noter as noterPaire } from "./langue-memoire";
 import { PhoneFrame } from "./PhoneFrame";
 import { Portrait } from "./Portrait";
-import { nom } from "./TourneeNoms";
+import { bilanDeVisite, nom } from "./TourneeNoms";
 import { BOUTON, BOUTON_CLAIR, Bloc, CHAMP, Compteur, demander, phrase } from "./TourneePieces";
 import { BriefDeVisite, DemanderAProme, PiecesPourLaVisite, RapportDeVisite } from "./TourneeVisite";
 
@@ -213,7 +214,7 @@ function Intervention({
           {mission.ville ? `${mission.ville}. ` : ""}
           {mission.genre}
           {mission.priorite ? `, ${mission.priorite}` : ""}. {nomMachine(mission.machine)}
-          {mission.symptome ? `: ${en(mission.symptome)}` : ""}.
+          {mission.symptome ? noterPaire(`: ${en(mission.symptome)}`, `\u00a0: ${mission.symptome}`) : ""}.
         </p>
         {mission.piece ? (
           <p className="text-[15px] font-semibold">
@@ -417,8 +418,7 @@ export function Tournee({ technicien, date, machine }: Props) {
                       for (const p of utilisees) corriger(p.ref, combien(p.ref) - p.nombre);
                       // Stay on this visit: the technician reads the summary before the next one.
                       setChoisie(mission.id);
-                      const pieces = utilisees.map((p) => `${p.nombre} ${nom(p.libelle).toLowerCase()}`).join(", ");
-                      noter(mission, "finie", `${pieces ? `Used: ${pieces}. ` : ""}${photos ? `${photos} photo${photos > 1 ? "s" : ""}. ` : ""}Your van is up to date.`);
+                      noter(mission, "finie", bilanDeVisite(utilisees, photos));
                     }}
                   />
                 ) : null}

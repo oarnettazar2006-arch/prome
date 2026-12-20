@@ -5,32 +5,43 @@ import { cn } from "@/lib/utils";
 import { APPEL } from "./fr/appel";
 import { CAPOT } from "./fr/capot";
 import { DIRECTION_FR } from "./fr/direction";
+import { EQUIPE } from "./fr/equipe";
 import { JOURNAL } from "./fr/journal";
 import { SOCLE } from "./fr/socle";
 import { TECHNICIEN } from "./fr/technicien";
+import { TOURNEE } from "./fr/tournee";
 import type { Lexique } from "./fr/types";
-import { ORIGINES, propre } from "./langue-memoire";
+import { ATTENTE, CLE_LANGUE, LANGUE_PAR_DEFAUT, ORIGINES, propre, type Langue } from "./langue-memoire";
+import { TITRES } from "./titres";
 
 /**
  * The FR/EN switch.
- * The interface is written in English, and English is what every visitor gets first.
+ * The interface is written in English, and French is what every visitor gets first.
  * In FR, this file reads each text on screen and shows its French wording instead:
  * the engine's own French sentence when the text came from the engine (`ORIGINES`),
  * else the wording of the lexicons in `fr/`. A text it does not know stays in English.
- * In EN it does nothing at all.
+ * In EN it only puts the tab title in English.
  */
 
-export type Langue = "en" | "fr";
+/** The choice kept by this tab, else the default. On the server: always the default. */
+function choixDeLOnglet(): Langue {
+  if (typeof window === "undefined") return LANGUE_PAR_DEFAUT;
+  try {
+    const garde = sessionStorage.getItem(CLE_LANGUE);
+    return garde === "en" || garde === "fr" ? garde : LANGUE_PAR_DEFAUT;
+  } catch {
+    return LANGUE_PAR_DEFAUT;
+  }
+}
 
-const CLE = "prome-langue";
-let langue: Langue = "en";
+let langue: Langue = choixDeLOnglet();
 const abonnes = new Set<() => void>();
 
 function choisir(suivante: Langue) {
   if (suivante === langue) return;
   langue = suivante;
   try {
-    sessionStorage.setItem(CLE, suivante);
+    sessionStorage.setItem(CLE_LANGUE, suivante);
   } catch {
     // Private browsing: the choice lasts until the page is reloaded.
   }
@@ -48,7 +59,7 @@ export function useLangue(): Langue {
   return useSyncExternalStore(
     sAbonner,
     () => langue,
-    () => "en",
+    () => LANGUE_PAR_DEFAUT,
   );
 }
 
@@ -69,6 +80,8 @@ const PAR_ECRAN: [string, Pret][] = [
   ["/direction", preparer(DIRECTION_FR)],
   ["/journal", preparer(JOURNAL)],
   ["/capot", preparer(CAPOT)],
+  ["/equipe", preparer(EQUIPE)],
+  ["/tournee", preparer(TOURNEE)],
 ];
 
 /**
@@ -122,36 +135,52 @@ function chiffresFr(texte: string): string {
     .replace(/\bQ([1-4])\b/g, "T$1");
 }
 
+/** The wording of one whole text: the engine's own, a lexicon's, or a pattern's. Figures are left as they are. */
+function connu(texte: string): string | undefined {
+  const entier = ORIGINES.get(texte) ?? exactFr(texte);
+  if (entier !== undefined) return entier;
+  for (const [motif, vers] of motifsFr()) {
+    motif.lastIndex = 0;
+    const trouve = motif.test(texte);
+    motif.lastIndex = 0;
+    if (!trouve) continue;
+    return texte.replace(motif, (...groupes: unknown[]) =>
+      vers.replace(/\$(\d)/g, (_m, i: string) => unMorceau(String(groupes[Number(i)] ?? ""))),
+    );
+  }
+  return undefined;
+}
+
+/** The variable part of a pattern can be a text of its own: a machine, a sentence, a source. */
 function unMorceau(texte: string): string {
   const cle = propre(texte);
-  return ORIGINES.get(cle) ?? exactFr(cle) ?? texte;
+  return connu(cle) ?? parPhrases(cle) ?? texte;
+}
+
+/**
+ * Several sentences that a screen put side by side: "Senior level. Same site as the customer."
+ * Each one is known alone, with its full stop or without. One that is not known stays as it is.
+ */
+function parPhrases(texte: string): string | undefined {
+  const phrases = texte.split(". ");
+  if (phrases.length === 1 && !texte.endsWith(".")) return undefined;
+  let change = false;
+  const rendues = phrases.map((phrase, i) => {
+    const finie = i < phrases.length - 1 || phrase.endsWith(".");
+    const nue = finie && phrase.endsWith(".") ? phrase.slice(0, -1) : phrase;
+    const avecPoint = finie ? connu(`${nue}.`) : undefined;
+    const francais = avecPoint ?? connu(nue);
+    if (francais !== undefined) change = true;
+    return avecPoint ?? `${francais ?? nue}${finie ? "." : ""}`;
+  });
+  return change ? rendues.join(" ") : undefined;
 }
 
 /** The French wording of one text, or null when there is nothing to change. */
 function versFr(brut: string): string | null {
   const texte = propre(brut);
   if (!texte) return null;
-  let francais = ORIGINES.get(texte);
-  if (francais === undefined) {
-    const exact = exactFr(texte);
-    if (exact !== undefined) {
-      francais = chiffresFr(exact);
-    } else {
-      for (const [motif, vers] of motifsFr()) {
-        motif.lastIndex = 0;
-        const trouve = motif.test(texte);
-        motif.lastIndex = 0;
-        if (!trouve) continue;
-        francais = chiffresFr(
-          texte.replace(motif, (...groupes: unknown[]) =>
-            vers.replace(/\$(\d)/g, (_m, i: string) => unMorceau(String(groupes[Number(i)] ?? ""))),
-          ),
-        );
-        break;
-      }
-      francais ??= chiffresFr(texte);
-    }
-  }
+  const francais = ORIGINES.get(texte) ?? chiffresFr(connu(texte) ?? parPhrases(texte) ?? texte);
   if (francais === texte) return null;
   const debut = /^\s*/.exec(brut)?.[0] ?? "";
   const fin = /\s*$/.exec(brut)?.[0] ?? "";
@@ -224,48 +253,118 @@ function parcourir(racine: Node, surTexte: (n: Text) => void, surElement: (e: El
   }
 }
 
+/**
+ * True when React has taken over every text on screen. A block sent after the rest of the
+ * page is taken over after it, and much later on a slow phone. React leaves a mark on each
+ * element it holds. Should a new version rename that mark, the body has none: nothing to wait for.
+ */
+function toutRepris(): boolean {
+  const marque = Object.keys(document.body).find((cle) => cle.startsWith("__reactFiber$"));
+  if (!marque) return true;
+  const marche = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = marche.nextNode(); n; n = marche.nextNode()) {
+    const element = n.parentElement;
+    if (element && !(marque in element) && n.nodeValue?.trim() && !element.closest("script,style,noscript")) return false;
+  }
+  return true;
+}
+
+let pagePrete = false;
+/** Past this wait (ms), the French comes first: React draws the late block again by itself. */
+const PATIENCE = 2000;
+
+/**
+ * Runs `suite` once the whole page has been received and React has taken it over.
+ * A text changed earlier would not be the one React expects, and React would draw its block again.
+ * Gives back what cancels the wait.
+ */
+function quandPagePrete(suite: () => void): () => void {
+  if (pagePrete) {
+    suite();
+    return () => {};
+  }
+  let repos = 0;
+  const auRepos = typeof window.requestIdleCallback === "function";
+  const partir = () => {
+    const limite = performance.now() + PATIENCE;
+    const attendre = () => {
+      repos = auRepos ? window.requestIdleCallback(essayer, { timeout: 200 }) : window.setTimeout(essayer, 60);
+    };
+    const essayer = () => {
+      if (!toutRepris() && performance.now() < limite) return attendre();
+      pagePrete = true;
+      suite();
+    };
+    attendre();
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", partir, { once: true });
+  else partir();
+  return () => {
+    document.removeEventListener("DOMContentLoaded", partir);
+    if (auRepos) window.cancelIdleCallback(repos);
+    else window.clearTimeout(repos);
+  };
+}
+
+/** Puts the screen in French and keeps it there. Gives back what returns to English. */
+function tenirEnFr(): () => void {
+  parcourir(document.body, texteEnFr, attributsEnFr);
+  const veille = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.type === "characterData") {
+        if (m.target.nodeType === Node.TEXT_NODE) texteEnFr(m.target as Text);
+      } else if (m.type === "attributes") {
+        attributsEnFr(m.target as Element);
+      } else {
+        m.addedNodes.forEach((n) => parcourir(n, texteEnFr, attributsEnFr));
+      }
+    }
+  });
+  veille.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ATTRIBUTS,
+  });
+  return () => {
+    veille.disconnect();
+    parcourir(document.body, texteEnAnglais, attributsEnAnglais);
+  };
+}
+
+/** The tab title comes in French from the server: in EN it is swapped, on each screen. */
+function tenirTitreEnAnglais(): () => void {
+  const poser = (de: Langue, vers: Langue) => {
+    const titre = Object.values(TITRES).find((t) => t[de] === document.title);
+    if (titre) document.title = titre[vers];
+  };
+  poser("fr", "en");
+  const veille = new MutationObserver(() => poser("fr", "en"));
+  veille.observe(document.head, { subtree: true, childList: true, characterData: true });
+  return () => {
+    veille.disconnect();
+    poser("en", "fr");
+  };
+}
+
 /** Mounted once, in the root layout. Renders nothing: it keeps the screen in the chosen language. */
 export function Langue() {
   const choisie = useLangue();
 
-  // The choice of this tab comes back after a reload, once the page has settled.
   useEffect(() => {
-    let gardee: string | null = null;
-    try {
-      gardee = sessionStorage.getItem(CLE);
-    } catch {
-      gardee = null;
-    }
-    if (gardee !== "fr") return;
-    const minuteur = window.setTimeout(() => choisir("fr"), 1200);
-    return () => window.clearTimeout(minuteur);
-  }, []);
-
-  useEffect(() => {
+    // While React takes the page over, `choisie` is still the default: the tab may have kept another one.
+    if (choisie !== langue) return;
     document.documentElement.lang = choisie;
-    if (choisie !== "fr") return;
-    parcourir(document.body, texteEnFr, attributsEnFr);
-    const veille = new MutationObserver((mutations) => {
-      for (const m of mutations) {
-        if (m.type === "characterData") {
-          if (m.target.nodeType === Node.TEXT_NODE) texteEnFr(m.target as Text);
-        } else if (m.type === "attributes") {
-          attributsEnFr(m.target as Element);
-        } else {
-          m.addedNodes.forEach((n) => parcourir(n, texteEnFr, attributsEnFr));
-        }
-      }
-    });
-    veille.observe(document.body, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ATTRIBUTS,
+    if (choisie === "en") return tenirTitreEnAnglais();
+    let lacher = () => {};
+    const annuler = quandPagePrete(() => {
+      lacher = tenirEnFr();
+      document.documentElement.removeAttribute(ATTENTE);
     });
     return () => {
-      veille.disconnect();
-      parcourir(document.body, texteEnAnglais, attributsEnAnglais);
+      annuler();
+      lacher();
     };
   }, [choisie]);
 
