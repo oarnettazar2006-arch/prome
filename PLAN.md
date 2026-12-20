@@ -316,6 +316,11 @@ Bloquée par : A13, A17 · Critère : après le hackathon · Infos manquantes : 
 - [x] Les mots français attendent que React ait repris la page : plus d'erreur d'hydratation sur un appareil lent
 - [x] Lint, build et écrans vérifiés sur la version de production ; mise en ligne juste après la fusion (accord d'Amdy, 20/12)
 
+### A19 · Plus d'anglais quand le serveur se réveille · fini · 20/12
+Bloquée par : A18 · Critère : après le hackathon · Infos manquantes : -
+- [x] Première visite après une pause, page du moteur : le visiteur lit « PROME ouvre la page… », puis le français, jamais l'anglais
+- [x] Vérifié sur la version de production avec un serveur ralenti de 4,5 s, à 1280 et 390 px ; l'ancien réglage montrait 2 s d'anglais
+
 ### X01 · Script, prix et contrat · fini · 15h55
 Bloquée par : - · Critère : démo 35, valeur 30 · Infos manquantes : langue du pitch
 - [x] Le juré joue l'appel lui-même : le QR code du deck ouvre `/appel` (X10), à la place d'une carte
