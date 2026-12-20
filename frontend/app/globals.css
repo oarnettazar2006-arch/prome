@@ -230,9 +230,28 @@
     font-variant-numeric: tabular-nums;
   }
   /* The server writes the page in English: it stays unseen until its French words
-     are there (`Langue.tsx`), 2.5 s at most (`app/layout.tsx`). */
+     are there (`Langue.tsx`), 10 s at most (`app/layout.tsx`). */
   html[data-langue-attente] body {
     opacity: 0;
+  }
+  /* Past 0.8 s, the visitor reads that the page is coming instead of a blank screen. */
+  html[data-langue-attente]::before {
+    content: "PROME ouvre la page…";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 16px;
+    opacity: 0;
+    animation: langue-attente 160ms 800ms forwards;
+  }
+  @keyframes langue-attente {
+    to {
+      opacity: 1;
+    }
   }
   [data-theme] {
     background-color: var(--bg);

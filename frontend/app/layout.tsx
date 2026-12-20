@@ -6,8 +6,9 @@ import "./globals.css";
 
 // The server writes the page in English and the browser puts it in French (`Langue.tsx`).
 // This runs before the first paint: the page stays unseen until its French words are there,
-// 2.5 s at most. Nothing is hidden for a tab that chose EN, nor without JavaScript.
-const VOILE = `try{if((sessionStorage.getItem("${CLE_LANGUE}")||"${LANGUE_PAR_DEFAUT}")==="fr"){var h=document.documentElement;h.setAttribute("${ATTENTE}","");setTimeout(function(){h.removeAttribute("${ATTENTE}")},2500)}}catch(e){}`;
+// 10 s at most. A server that wakes up takes about 5 s to send the end of a page: a line says so
+// meanwhile (`globals.css`). Nothing is hidden for a tab that chose EN, nor without JavaScript.
+const VOILE = `try{if((sessionStorage.getItem("${CLE_LANGUE}")||"${LANGUE_PAR_DEFAUT}")==="fr"){var h=document.documentElement;h.setAttribute("${ATTENTE}","");setTimeout(function(){h.removeAttribute("${ATTENTE}")},10000)}}catch(e){}`;
 
 // Self-hosted so that builds never depend on reaching Google Fonts.
 // Barlow Condensed: titles, in capitals ("workshop plate"). Inter: everything else.
